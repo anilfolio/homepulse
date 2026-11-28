@@ -6,17 +6,15 @@ import { UsersTab } from "@/components/rbac/UsersTab";
 import { RolesPermissionsTab } from "@/components/rbac/RolesPermissionsTab";
 import { UserAuditModal } from "@/components/rbac/UserAuditModal";
 import { Card } from "@/components/ui/Card";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import {
   Users as UsersIcon,
   ShieldCheck,
   Lock,
-  UserPlus,
   Key,
   Clock,
   Layers,
   RotateCcw,
-  Shield,
-  Activity,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -35,44 +33,39 @@ function UserManagementContent() {
   ];
 
   return (
-    <div className="w-full max-w-full mx-auto space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              User Management & Roles (RBAC)
-            </h1>
-            <span className="bg-teal-50 text-brand-teal text-xs font-semibold px-2 py-0.5 rounded-full border border-teal-200/60 inline-flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              HIPAA Compliant
-            </span>
+    <div className="w-full max-w-full mx-auto space-y-5 animate-in fade-in duration-500">
+      <PageHeroHeader
+        eyebrow="HIPAA Access Governance & Least Privilege"
+        title="User Management & Roles (RBAC)"
+        subtitle="Manage agency-wide staff accounts, multi-branch scope assignments, and 15-role permission matrices."
+        stats={[
+          { label: "Active Users", value: activeUsersCount, accent: "mint" },
+          { label: "Super Admins", value: adminUsersCount, accent: "blue" },
+          { label: "Security Roles", value: roles.length, accent: "mint" },
+          { label: "Pending Invites", value: pendingInvitesCount, accent: pendingInvitesCount > 0 ? "amber" : "mint" },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsSystemAuditOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-full text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Clock className="w-3.5 h-3.5 text-[#57EAB6]" />
+              System Audit Log
+            </button>
+            <button
+              type="button"
+              onClick={resetAllToDefaults}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/15 rounded-full text-xs font-medium transition-colors cursor-pointer"
+              title="Reset all RBAC user and role state back to initial seed defaults"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset Defaults
+            </button>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Manage agency-wide user accounts, branch scope assignments, and configure 15-role granular access matrices.
-          </p>
-        </div>
-
-        {/* Global Action Header Buttons */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => setIsSystemAuditOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs shadow-[0_6px_32px_rgba(0,0,0,0.06)] font-semibold transition-colors"
-          >
-            <Clock className="w-4 h-4 text-brand-teal" />
-            System Audit Log
-          </button>
-
-          <button
-            onClick={resetAllToDefaults}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-500 border border-slate-200 rounded-xl text-xs font-medium shadow-[0_6px_32px_rgba(0,0,0,0.06)] transition-colors"
-            title="Reset all RBAC user and role state back to initial seed defaults"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Reset Defaults
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Overview Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">

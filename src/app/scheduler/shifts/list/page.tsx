@@ -11,6 +11,7 @@ import { ArrowUpDown, ArrowUp, ArrowDown, Clock, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import {
+  buildCreateShiftInputFromModal,
   mapAgencyCaregiversToScheduling,
   mapAgencyVisitsToShifts,
 } from "@/lib/scheduling/agencyShiftAdapter";
@@ -36,7 +37,8 @@ function SortIcon({
 }
 
 export default function ScheduledShiftsListPage() {
-  const { state, assignShift, triggerCallOff, createShift } = useAgencyStore();
+  const { state, assignShift, autoAssignBestCaregiver, triggerCallOff, createShift } =
+    useAgencyStore();
   const [activeFilter, setActiveFilter] = useState("All Shifts");
   const [caregiverFilter, setCaregiverFilter] = useState("");
   const [patientFilter, setPatientFilter] = useState("");
@@ -117,23 +119,23 @@ export default function ScheduledShiftsListPage() {
     }
   };
 
-  const handleCreateShift = (newShift: Shift) => {
-    const client =
-      state.clients.find((c) =>
-        c.name.toLowerCase().includes(newShift.patientName.toLowerCase())
-      ) ?? state.clients[0];
-    if (!client) return;
+  const handleCreateShift = (newShift: Shift, options?: { autoMatch?: boolean }) => {
+    const built = buildCreateShiftInputFromModal(newShift, state.clients);
+    if (!built) return;
 
-    createShift({
-      clientId: client.id,
-      caregiverId: null,
-      scheduledStart: "09:00 AM",
-      scheduledEnd: "01:00 PM",
-      scheduledHours: 4,
-      requiredSkills: newShift.requiredSkills,
-      region: newShift.region,
-    });
-    toast.success(`Shift created for ${client.name}.`);
+    const created = createShift(built.input);
+    if (created && options?.autoMatch) {
+      const matched = autoAssignBestCaregiver(created.id);
+      toast.success(
+        matched
+          ? `Shift ${created.shiftNumber} created & auto-matched for ${built.client.name}.`
+          : `Shift ${created.shiftNumber} created for ${built.client.name}.`
+      );
+      return;
+    }
+    if (created) {
+      toast.success(`Shift ${created.shiftNumber} created for ${built.client.name}.`);
+    }
   };
 
   const selectedShift = shifts.find((s) => s.id === selectedShiftId) || null;

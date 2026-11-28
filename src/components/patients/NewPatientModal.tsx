@@ -10,7 +10,8 @@ interface NewPatientModalProps {
 }
 
 export function NewPatientModal({ isOpen, onClose }: NewPatientModalProps) {
-  const { createIntakeReferral } = useAgencyStore();
+  const { createIntakeReferral, addClient } = useAgencyStore();
+  const [admitDirectly, setAdmitDirectly] = useState(true);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [dob, setDob] = useState("");
@@ -34,22 +35,40 @@ export function NewPatientModal({ isOpen, onClose }: NewPatientModalProps) {
     const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
     const urgencyLevel = priority === "expedited" || priority === "urgent" ? "High" : "Medium";
 
-    createIntakeReferral({
-      workflowType: "Referral",
-      clientName: fullName,
-      dob: dob || undefined,
-      phone: phone || undefined,
-      address: address || undefined,
-      gender: gender || undefined,
-      facilityName: source,
-      payer: insurance || "Medicare",
-      urgency: urgencyLevel,
-      notes: [diagnosis && `Primary Dx: ${diagnosis}`, memberId && `Member ID: ${memberId}`]
-        .filter(Boolean)
-        .join(" • "),
-    });
-
-    toast.success(`${fullName} added to Intake & Clinical Pending Assessment queue`);
+    if (admitDirectly) {
+      const normalizedPayer =
+        insurance.toLowerCase().includes("medicaid")
+          ? "Medicaid"
+          : insurance.toLowerCase().includes("private")
+          ? "Private Pay"
+          : insurance.toLowerCase().includes("commercial")
+          ? "Commercial"
+          : "Medicare";
+      addClient({
+        name: fullName,
+        address: address || "120 Healthcare Way",
+        phone: phone || "(555) 234-5678",
+        payer: normalizedPayer,
+        fallRiskLevel: urgencyLevel === "High" ? "High" : "Medium",
+      });
+      toast.success(`${fullName} admitted to Active Clients & synced to Scheduling/Billing.`);
+    } else {
+      createIntakeReferral({
+        workflowType: "Referral",
+        clientName: fullName,
+        dob: dob || undefined,
+        phone: phone || undefined,
+        address: address || undefined,
+        gender: gender || undefined,
+        facilityName: source,
+        payer: insurance || "Medicare",
+        urgency: urgencyLevel,
+        notes: [diagnosis && `Primary Dx: ${diagnosis}`, memberId && `Member ID: ${memberId}`]
+          .filter(Boolean)
+          .join(" • "),
+      });
+      toast.success(`${fullName} added to Intake & Clinical Pending Assessment queue`);
+    }
     setIsSubmitting(false);
     setFirstName("");
     setLastName("");
@@ -294,6 +313,17 @@ export function NewPatientModal({ isOpen, onClose }: NewPatientModalProps) {
                   </div>
                 </div>
               </div>
+              <label className="mt-2 flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer text-xs font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={admitDirectly}
+                  onChange={(e) => setAdmitDirectly(e.target.checked)}
+                  className="w-4 h-4 accent-[#141D3C]"
+                />
+                <span>
+                  Admit immediately to Active Patients Directory (syncs to Scheduling, Billing &amp; Dashboard)
+                </span>
+              </label>
             </div>
           </div>
         </div>

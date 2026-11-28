@@ -3,24 +3,19 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, ListFilter, Kanban, CheckSquare } from "lucide-react";
+import { useRouter } from "next/navigation";
 
-import { initialReferrals } from "../../components/referrals/MockData";
 import { Referral } from "../../components/referrals/types";
-
 import { KpiCardsRow } from "../../components/referrals/KpiCardsRow";
 import { PipelineBoard } from "../../components/referrals/PipelineBoard";
 import { SourcePerformanceChart } from "../../components/referrals/SourcePerformanceChart";
 import { OnlineReferralQueue } from "../../components/referrals/OnlineReferralQueue";
 import { RecentlyDeclinedList } from "../../components/referrals/RecentlyDeclinedList";
-import { useRouter } from "next/navigation";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+
 const container = {
   hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.04,
-    },
-  },
+  show: { opacity: 1, transition: { staggerChildren: 0.04 } },
 };
 
 const item = {
@@ -33,37 +28,63 @@ type ViewMode = "pipeline" | "list" | "tasks";
 export default function ReferralsPage() {
   const [viewMode, setViewMode] = useState<ViewMode>("pipeline");
   const router = useRouter();
-  const [referrals, setReferrals] = useState<Referral[]>(initialReferrals);
+  const { state, updateReferral } = useAgencyStore();
+
+  const handleSetReferrals: React.Dispatch<React.SetStateAction<Referral[]>> = (updater) => {
+    const nextList =
+      typeof updater === "function" ? updater(state.referrals) : updater;
+    nextList.forEach((nextRef) => {
+      const prevRef = state.referrals.find((r) => r.id === nextRef.id);
+      if (prevRef && prevRef !== nextRef) {
+        updateReferral({ ...prevRef, ...nextRef });
+      }
+    });
+  };
 
   return (
     <div className="w-full mx-auto space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-xl font-bold text-text-primary">Referrals & Intake</h2>
-          <p className="text-sm text-text-secondary mt-1">3 active referrals in pipeline</p>
+          <h2 className="text-xl font-bold text-text-primary">Referrals &amp; Intake</h2>
+          <p className="text-sm text-text-secondary mt-1 tabular-nums">
+            {state.referrals.length} live referral(s) synced across Partner, Intake, and Clinical Queues
+          </p>
         </div>
 
         <div className="flex items-center gap-4">
-          {/* View Toggles */}
           <div className="flex items-center gap-2 bg-white p-1 rounded-full border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)]">
             <button
+              type="button"
               onClick={() => setViewMode("pipeline")}
-              className={`p-2 rounded-full transition-colors ${viewMode === "pipeline" ? "bg-brand-teal/20 text-brand-teal shadow-[0_6px_32px_rgba(0,0,0,0.06)]" : "text-slate-500 hover:text-slate-700"}`}
+              className={`p-2 rounded-full transition-colors cursor-pointer ${
+                viewMode === "pipeline"
+                  ? "bg-brand-teal/20 text-brand-teal"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
               title="Pipeline View"
             >
               <Kanban className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => setViewMode("list")}
-              className={`p-2 rounded-full transition-colors ${viewMode === "list" ? "bg-brand-teal/20 text-brand-teal shadow-[0_6px_32px_rgba(0,0,0,0.06)]" : "text-slate-500 hover:text-slate-700"}`}
+              className={`p-2 rounded-full transition-colors cursor-pointer ${
+                viewMode === "list"
+                  ? "bg-brand-teal/20 text-brand-teal"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
               title="List View"
             >
               <ListFilter className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => setViewMode("tasks")}
-              className={`p-2 rounded-full transition-colors ${viewMode === "tasks" ? "bg-brand-teal/20 text-brand-teal shadow-[0_6px_32px_rgba(0,0,0,0.06)]" : "text-slate-500 hover:text-slate-700"}`}
+              className={`p-2 rounded-full transition-colors cursor-pointer ${
+                viewMode === "tasks"
+                  ? "bg-brand-teal/20 text-brand-teal"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
               title="My Tasks"
             >
               <CheckSquare className="w-4 h-4" />
@@ -71,8 +92,9 @@ export default function ReferralsPage() {
           </div>
 
           <button
+            type="button"
             onClick={() => router.push("/intake/referrals/new")}
-            className="inline-flex items-center gap-2 bg-brand-teal hover:bg-teal-600 active:scale-95 transition-all text-white px-4 py-2.5 rounded-full text-sm font-medium shadow-[0_6px_24px_rgba(14,163,131,0.25)] hover:shadow-lg"
+            className="inline-flex items-center gap-2 bg-brand-teal hover:bg-teal-600 active:scale-95 transition-all text-white px-4 py-2.5 rounded-full text-sm font-medium shadow-sm cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             New Referral
@@ -81,17 +103,18 @@ export default function ReferralsPage() {
       </div>
 
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
-        {/* Row 1: KPI Strip */}
         <motion.div variants={item}>
           <KpiCardsRow />
         </motion.div>
 
-        {/* Row 2: Pipeline Board */}
         <motion.div variants={item}>
-          <PipelineBoard viewMode={viewMode} referrals={referrals} setReferrals={setReferrals} />
+          <PipelineBoard
+            viewMode={viewMode}
+            referrals={state.referrals}
+            setReferrals={handleSetReferrals}
+          />
         </motion.div>
 
-        {/* Row 3: Performance & Queue */}
         <motion.div variants={item} className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           <div className="xl:col-span-2">
             <SourcePerformanceChart />
@@ -102,8 +125,6 @@ export default function ReferralsPage() {
           </div>
         </motion.div>
       </motion.div>
-
-
     </div>
   );
 }

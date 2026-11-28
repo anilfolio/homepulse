@@ -21,6 +21,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export default function VisitDetailsPage() {
@@ -53,26 +54,6 @@ export default function VisitDetailsPage() {
     );
   }
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "Unfilled":
-      case "Call-Off":
-        return "bg-rose-500/10 text-rose-700 border-rose-500/20";
-      case "Completed":
-        return "bg-emerald-500/10 text-emerald-700 border-emerald-500/20";
-      case "In Progress":
-        return "bg-blue-500/10 text-blue-700 border-blue-500/20";
-      case "Offer Sent":
-        return "bg-amber-500/10 text-amber-700 border-amber-500/20";
-      case "Incomplete":
-        return "bg-orange-500/10 text-orange-700 border-orange-500/20";
-      case "Scheduled":
-        return "bg-brand-teal/10 text-teal-800 border-brand-teal/20";
-      default:
-        return "bg-slate-500/10 text-slate-700 border-slate-500/20";
-    }
-  };
-
   const isDispatched = visit.status !== "Unfilled" && visit.status !== "Call-Off";
   const isInProgress =
     visit.status === "In Progress" ||
@@ -102,35 +83,35 @@ export default function VisitDetailsPage() {
   };
 
   return (
-    <div className="w-full animate-in fade-in duration-500">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+    <div className="w-full space-y-5 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <Link
             href="/scheduler/dispatch/visits"
-            className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-brand-teal transition-colors mb-2"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-brand-teal transition-colors mb-2"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5" />
             Back to Visits
           </Link>
-          <div className="flex items-center gap-3 mt-1">
-            <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
-              Visit Details
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+              Visit Details — {client?.name ?? visit.clientId}
             </h1>
-            <span className="text-xs font-mono text-slate-500 bg-slate-100 px-2 py-1 rounded-lg">
-              {visit.id}
+            <span className="text-xs font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg">
+              {visit.evvId}
             </span>
-            <span className={clsx("px-3 py-1 rounded-full text-xs font-semibold border", getStatusColor(visit.status))}>
-              {visit.status}
-            </span>
+            <Badge variant="brand">{visit.status}</Badge>
           </div>
+          <p className="text-xs text-slate-500 mt-1">
+            {visit.visitDateLabel} · {visit.region} · {visit.scheduledStart} – {visit.scheduledEnd} ({visit.scheduledHours} hrs)
+          </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {visit.status !== "Completed" && visit.status !== "Call-Off" && (
             <button
               type="button"
               onClick={handleTriggerCallOff}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-sm shadow-[0_8px_30px_rgb(0,0,0,0.04)] active:scale-95 transition-all"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm cursor-pointer transition-all"
             >
               <XCircle className="w-4 h-4 text-rose-500" />
               Flag Call-Off
@@ -138,7 +119,7 @@ export default function VisitDetailsPage() {
           )}
           <Link
             href={`/scheduler/dispatch/visits/${visit.id}/edit`}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-teal hover:bg-teal-600 text-white font-semibold text-sm shadow-[0_6px_32px_rgba(0,0,0,0.04)] shadow-brand-teal/25 active:scale-95 transition-all"
+            className="bg-brand-teal hover:bg-teal-700 text-white inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-colors"
           >
             <Edit2 className="w-4 h-4" />
             Edit Visit

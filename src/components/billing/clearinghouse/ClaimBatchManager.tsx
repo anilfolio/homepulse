@@ -2,129 +2,254 @@
 
 import React, { useState } from "react";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { FileUp, FileDown, CheckCircle, FileWarning, Play } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { FileUp, FileDown, CheckCircle, Play, Sparkles, Download } from "lucide-react";
 import { clsx } from "clsx";
+import { toast } from "sonner";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+
+interface BatchEntry {
+  id: string;
+  type: string;
+  count: number;
+  amount: number;
+  status: string;
+  date: string;
+  provider: string;
+}
+
+interface EraEntry {
+  id: string;
+  amount: number;
+  paidCount: number;
+  deniedCount: number;
+  date: string;
+}
 
 export function ClaimBatchManager() {
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [batches, setBatches] = useState([
-    { id: "BATCH-8922", type: "837P Professional", count: 42, amount: 12450.00, status: "Transmitted", date: "Today, 09:15 AM", provider: "Waystar" },
-    { id: "BATCH-8921", type: "837I Institutional", count: 18, amount: 28900.00, status: "Accepted", date: "Yesterday, 16:30 PM", provider: "Waystar" },
-  ]);
+  const {
+    state,
+    autoGenerateClaimsFromCompletedVisits,
+    transmitClaims837Batch,
+    reconcileEra835Batch,
+  } = useAgencyStore();
 
-  const [eras, setEras] = useState([
-    { id: "ERA-835-102", amount: 11200.00, status: "Auto-Posted", date: "Today, 07:00 AM" },
-    { id: "ERA-835-101", amount: 28500.00, status: "Exceptions", date: "Yesterday, 07:00 AM", exceptions: 2 },
-  ]);
+  const [batches, setBatches] = useState<BatchEntry[]>([]);
+  const [eras, setEras] = useState<EraEntry[]>([]);
 
-  const handleGenerate = () => {
-    setIsGenerating(true);
-    setTimeout(() => {
-      setIsGenerating(false);
-      setBatches([
-        { id: "BATCH-8923", type: "837P Professional", count: 15, amount: 4800.00, status: "Transmitted", date: "Just now", provider: "Waystar" },
-        ...batches
-      ]);
-    }, 1500);
+  const readyDraftClaims = state.claims.filter(
+    (c) => c.status === "Draft" && c.scrubStatus === "Passed"
+  );
+  const readyDraftTotal = readyDraftClaims.reduce((s, c) => s + c.amount, 0);
+
+  const inFlightClaims = state.claims.filter(
+    (c) => c.status === "Submitted" || c.status === "Pending"
+  );
+  const inFlightTotal = inFlightClaims.reduce((s, c) => s + c.amount, 0);
+
+  const paidClaimsTotal = state.claims
+    .filter((c) => c.status === "Paid")
+    .reduce((s, c) => s + c.amount, 0);
+
+  const handleGenerateAndTransmit837 = () => {
+    const autoBuilt = autoGenerateClaimsFromCompletedVisits();
+    const res = transmitClaims837Batch();
+    if (res.count === 0) {
+      toast.info(
+        autoBuilt > 0
+          ? `Built ${autoBuilt} draft claim(s) — run transmit again if cleared.`
+          : "No clean Draft claims awaiting 837P transmission."
+      );
+      return;
+    }
+
+    setBatches((prev) => [
+      {
+        id: res.batchId,
+        type: "X12 837P Professional",
+        count: res.count,
+        amount: res.totalAmount,
+        status: "Transmitted",
+        date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        provider: "Waystar EDI",
+      },
+      ...prev,
+    ]);
+    toast.success(`Transmitted ${res.batchId}`, {
+      description: `${res.count} claim(s) · $${res.totalAmount.toLocaleString()} sent to clearinghouse.`,
+    });
+  };
+
+  const handleAutoPost835 = () => {
+    const res = reconcileEra835Batch();
+    if (res.paidCount === 0 && res.deniedCount === 0) {
+      toast.info("No Submitted or Pending claims awaiting 835 ERA posting.");
+      return;
+    }
+    setEras((prev) => [
+      {
+        id: `ERA-835-${Math.floor(100 + Math.random() * 899)}`,
+        amount: res.totalPaid,
+        paidCount: res.paidCount,
+        deniedCount: res.deniedCount,
+        date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      },
+      ...prev,
+    ]);
+    toast.success("835 ERA Auto-Posting Complete", {
+      description: `${res.paidCount} Paid ($${res.totalPaid.toLocaleString()}) · ${res.deniedCount} routed to Denial Queue.`,
+    });
+  };
+
+  const handleDownload837File = () => {
+    const rows = [
+      ["ClaimID", "Patient", "Payer", "ServiceCode", "AuthNumber", "AmountUSD", "Status"],
+      ...state.claims.map((c) => [
+        c.id,
+        `"${c.patientName}"`,
+        c.payer,
+        c.serviceCode,
+        c.authNumber,
+        String(c.amount),
+        c.status,
+      ]),
+    ];
+    const csv = rows.map((r) => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `homepulse-837p-claims-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success("Downloaded 837P EDI claim manifest CSV.");
   };
 
   return (
-    <Card className="bg-white backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] h-full">
+    <Card className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs h-full">
       <CardHeader
-        title="837 Generation & 835 ERA"
+        title="837P Outbound &amp; 835 ERA Auto-Reconciliation"
+        action={
+          <button
+            type="button"
+            onClick={handleDownload837File}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-full cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export 837 CSV
+          </button>
+        }
       />
-      <div className="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-4">
+
+      <div className="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-4 tabular-nums">
         {/* Outbound 837 */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-              <FileUp className="w-4 h-4 text-blue-500" />
-              Outbound Claims (837)
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <FileUp className="w-4 h-4 text-[#3F5BD9]" />
+              Outbound 837P Queue
             </h3>
             <button
-              onClick={handleGenerate}
-              disabled={isGenerating}
-              className="flex items-center gap-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-full transition-colors disabled:opacity-50"
+              type="button"
+              onClick={handleGenerateAndTransmit837}
+              className="hp-primary-btn inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-full cursor-pointer"
             >
-              {isGenerating ? (
-                <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <Play className="w-3.5 h-3.5" />
-              )}
-              {isGenerating ? "Generating..." : "Generate New Batch"}
+              <Play className="w-3.5 h-3.5" />
+              Transmit Ready ({readyDraftClaims.length})
             </button>
           </div>
 
-          <div className="space-y-3">
-            <AnimatePresence initial={false}>
-              {batches.map((batch) => (
-                <motion.div
-                  key={batch.id}
-                  initial={{ opacity: 0, height: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, height: "auto", scale: 1 }}
-                  className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col gap-2"
-                >
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <div className="text-sm font-bold text-slate-900">{batch.id}</div>
-                      <div className="text-xs text-slate-500">{batch.type} • {batch.count} claims</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-sm font-bold text-slate-800">${batch.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
-                      <div className="text-[10px] text-slate-400">{batch.date}</div>
-                    </div>
-                  </div>
-                  <div className="flex justify-between items-center mt-1 pt-2 border-t border-slate-200/50">
-                    <div className="text-xs font-medium text-slate-600">via {batch.provider}</div>
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
-                      <CheckCircle className="w-3 h-3" />
-                      {batch.status}
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+          <div className="bg-[#EEF2FF]/60 border border-[#C7D2FE] rounded-xl p-3.5 flex items-center justify-between">
+            <div>
+              <div className="text-xs font-bold text-[#141D3C]">
+                {readyDraftClaims.length} Cleared Draft Claim(s) Ready
+              </div>
+              <div className="text-[11px] text-[#3F5BD9]">
+                EVV scrubbed &amp; authorization matched
+              </div>
+            </div>
+            <div className="text-base font-extrabold text-[#141D3C]">
+              ${readyDraftTotal.toLocaleString()}
+            </div>
           </div>
-        </div>
 
-        {/* Inbound 835 */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-              <FileDown className="w-4 h-4 text-green-500" />
-              Inbound Remittance (835)
-            </h3>
-          </div>
-          <div className="space-y-3">
-            {eras.map((era) => (
-              <div key={era.id} className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col gap-2">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <div className="text-sm font-bold text-slate-900">{era.id}</div>
-                    <div className="text-xs text-slate-500">Remittance Advice</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-sm font-bold text-slate-800">${era.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
-                    <div className="text-[10px] text-slate-400">{era.date}</div>
-                  </div>
-                </div>
-                <div className="flex justify-between items-center mt-1 pt-2 border-t border-slate-200/50">
-                  <div className="text-xs font-medium text-slate-600">Parsed & Matched</div>
-                  <div className={clsx(
-                    "flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-md",
-                    era.exceptions ? "text-amber-600 bg-amber-50" : "text-green-600 bg-green-50"
-                  )}>
-                    {era.exceptions ? <FileWarning className="w-3 h-3" /> : <CheckCircle className="w-3 h-3" />}
-                    {era.status}
-                    {era.exceptions && ` (${era.exceptions})`}
-                  </div>
+          {batches.map((batch) => (
+            <div
+              key={batch.id}
+              className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center"
+            >
+              <div>
+                <div className="text-xs font-bold text-slate-900">{batch.id}</div>
+                <div className="text-[11px] text-slate-500">
+                  {batch.type} · {batch.count} claims · {batch.provider}
                 </div>
               </div>
-            ))}
-          </div>
+              <div className="text-right">
+                <div className="text-xs font-bold text-slate-900">
+                  ${batch.amount.toLocaleString()}
+                </div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                  <CheckCircle className="w-3 h-3" /> {batch.status}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
 
+        {/* Inbound 835 ERA */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <FileDown className="w-4 h-4 text-emerald-600" />
+              Inbound 835 ERA Posting
+            </h3>
+            <button
+              type="button"
+              onClick={handleAutoPost835}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#141D3C] bg-[#57EAB6] hover:bg-[#46D9A5] px-3.5 py-1.5 rounded-full cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Auto-Post 835 ({inFlightClaims.length})
+            </button>
+          </div>
+
+          <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between">
+            <div>
+              <div className="text-xs font-bold text-emerald-900">
+                {inFlightClaims.length} Submitted / Pending Claim(s)
+              </div>
+              <div className="text-[11px] text-emerald-700">
+                Settled to date: ${paidClaimsTotal.toLocaleString()}
+              </div>
+            </div>
+            <div className="text-base font-extrabold text-emerald-800">
+              ${inFlightTotal.toLocaleString()}
+            </div>
+          </div>
+
+          {eras.map((era) => (
+            <div
+              key={era.id}
+              className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center"
+            >
+              <div>
+                <div className="text-xs font-bold text-slate-900">{era.id}</div>
+                <div className="text-[11px] text-slate-500">
+                  {era.paidCount} Paid · {era.deniedCount} Denied · {era.date}
+                </div>
+              </div>
+              <span
+                className={clsx(
+                  "text-xs font-bold px-2 py-0.5 rounded",
+                  era.deniedCount > 0
+                    ? "bg-amber-50 text-amber-700"
+                    : "bg-emerald-50 text-emerald-700"
+                )}
+              >
+                +${era.amount.toLocaleString()}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     </Card>
   );

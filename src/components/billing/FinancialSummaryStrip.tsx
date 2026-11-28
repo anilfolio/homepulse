@@ -1,100 +1,107 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import React, { useMemo } from "react";
 import { Card } from "@/components/ui/Card";
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { clsx } from "clsx";
-
-function AnimatedNumber({ value, prefix = "", suffix = "" }: { value: number; prefix?: string; suffix?: string }) {
-  const [displayValue, setDisplayValue] = useState(value);
-
-  const formattedValue = value >= 1000 ? Math.round(displayValue).toLocaleString("en-US") : (Math.round(displayValue * 10) / 10).toLocaleString("en-US", { minimumFractionDigits: value % 1 !== 0 ? 1 : 0, maximumFractionDigits: 1 });
-
-  return (
-    <span>
-      {prefix}{formattedValue}{suffix}
-    </span>
-  );
-}
-
-const metrics = [
-  {
-    title: "Total Revenue",
-    value: 614000,
-    prefix: "$",
-    trend: "+5.2%",
-    trendDir: "up",
-    subtext: "vs. last period",
-    color: "text-brand-teal"
-  },
-  {
-    title: "Outstanding AR",
-    value: 27200,
-    prefix: "$",
-    trend: "-3.1%",
-    trendDir: "down",
-    subtext: "lower is better",
-    color: "text-red-500"
-  },
-  {
-    title: "Denial Rate",
-    value: 4.2,
-    suffix: "%",
-    trend: "-0.4%",
-    trendDir: "down",
-    subtext: "target < 5%",
-    color: "text-red-500"
-  },
-  {
-    title: "Avg. DSO",
-    value: 38,
-    suffix: " days",
-    trend: "-2%",
-    trendDir: "down",
-    subtext: "target < 45",
-    color: "text-amber-500"
-  },
-  {
-    title: "Claims Submitted",
-    value: 312,
-    trend: "+7.1%",
-    trendDir: "up",
-    subtext: "this period",
-    color: "text-brand-teal"
-  },
-  {
-    title: "Collections Rate",
-    value: 96.8,
-    suffix: "%",
-    trend: "+0.6%",
-    trendDir: "up",
-    subtext: "of billed",
-    color: "text-brand-teal"
-  }
-];
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export function FinancialSummaryStrip() {
+  const { state } = useAgencyStore();
+
+  const metrics = useMemo(() => {
+    const claims = state.claims;
+    const totalBilled = claims.reduce((s, c) => s + c.amount, 0);
+    const paidAmount = claims
+      .filter((c) => c.status === "Paid")
+      .reduce((s, c) => s + c.amount, 0);
+    const outstandingAr = claims
+      .filter((c) => c.status === "Submitted" || c.status === "Pending" || c.status === "Draft")
+      .reduce((s, c) => s + c.amount, 0);
+    const deniedCount = claims.filter((c) => c.status === "Denied").length;
+    const denialRate =
+      claims.length > 0 ? Math.round((deniedCount / claims.length) * 1000) / 10 : 0;
+    const passedScrub = claims.filter((c) => c.scrubStatus === "Passed").length;
+    const cleanRate =
+      claims.length > 0 ? Math.round((passedScrub / claims.length) * 1000) / 10 : 100;
+    const collectionsRate =
+      totalBilled > 0 ? Math.round((paidAmount / totalBilled) * 1000) / 10 : 0;
+
+    return [
+      {
+        title: "Total Billed Pipeline",
+        display: `$${totalBilled.toLocaleString("en-US")}`,
+        trend: `${claims.length} claims`,
+        up: true,
+        subtext: "in active cycle",
+        color: "text-[#3F5BD9]",
+      },
+      {
+        title: "Outstanding AR",
+        display: `$${outstandingAr.toLocaleString("en-US")}`,
+        trend: "Draft/Sub/Pend",
+        up: false,
+        subtext: "awaiting ERA",
+        color: "text-amber-600",
+      },
+      {
+        title: "Paid Collections",
+        display: `$${paidAmount.toLocaleString("en-US")}`,
+        trend: `${collectionsRate}%`,
+        up: true,
+        subtext: "collected",
+        color: "text-emerald-600",
+      },
+      {
+        title: "Denial Rate",
+        display: `${denialRate}%`,
+        trend: `${deniedCount} denied`,
+        up: denialRate <= 5,
+        subtext: "target < 5%",
+        color: denialRate > 5 ? "text-rose-600" : "text-emerald-600",
+      },
+      {
+        title: "Pre-Bill Clean Rate",
+        display: `${cleanRate}%`,
+        trend: `${passedScrub}/${claims.length}`,
+        up: true,
+        subtext: "EVV passed",
+        color: "text-emerald-600",
+      },
+      {
+        title: "Unbilled Completed",
+        display: String(
+          state.visits.filter((v) => v.status === "Completed" && !v.claimId).length
+        ),
+        trend: "Ready to 837",
+        up: true,
+        subtext: "auto-claim pool",
+        color: "text-[#3F5BD9]",
+      },
+    ];
+  }, [state.claims, state.visits]);
+
   return (
-    <div className="grid w-full sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+    <div className="grid w-full sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 tabular-nums">
       {metrics.map((metric, i) => (
         <Card
           key={i}
-          className="flex flex-col justify-between bg-white backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 transition-all duration-300 relative overflow-hidden"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: i * 0.1 }}
+          className="flex flex-col justify-between bg-white rounded-2xl p-4 border border-slate-200 shadow-xs"
         >
-          <div className="text-xs font-medium text-slate-500 mb-2">{metric.title}</div>
-          <div className="text-xl font-semibold text-slate-900 mb-1 tracking-tight">
-            <AnimatedNumber value={metric.value} prefix={metric.prefix} suffix={metric.suffix} />
+          <div className="text-xs font-medium text-slate-500 mb-1.5">{metric.title}</div>
+          <div className="text-xl font-bold text-slate-900 mb-1 tracking-tight">
+            {metric.display}
           </div>
-          <div className="flex items-center gap-1 text-xs mt-auto">
-            <span className={clsx("flex items-center font-medium", metric.color)}>
-              {metric.trendDir === "up" ? <ArrowUp className="w-3 h-3 mr-0.5" /> : <ArrowDown className="w-3 h-3 mr-0.5" />}
+          <div className="flex items-center gap-1 text-[11px] mt-auto">
+            <span className={clsx("flex items-center font-semibold", metric.color)}>
+              {metric.up ? (
+                <ArrowUp className="w-3 h-3 mr-0.5" />
+              ) : (
+                <ArrowDown className="w-3 h-3 mr-0.5" />
+              )}
               {metric.trend}
             </span>
-            <span className="text-slate-400 ml-1">{metric.subtext}</span>
+            <span className="text-slate-400 truncate">{metric.subtext}</span>
           </div>
         </Card>
       ))}

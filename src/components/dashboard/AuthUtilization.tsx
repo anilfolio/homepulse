@@ -4,53 +4,93 @@ import React from "react";
 import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export function AuthUtilization() {
+  const { state } = useAgencyStore();
+  const totalClients = state.clients.length;
+
+  let atRiskCount = 0;
+  let approachingCount = 0;
+  let onTrackCount = 0;
+  let expiringSoonCount = 0;
+  let expiredCount = 0;
+
+  state.clients.forEach((client) => {
+    const usedPct =
+      client.authorizedUnitsTotal > 0
+        ? ((client.authorizedUnitsTotal - client.authorizedUnitsRemaining) /
+            client.authorizedUnitsTotal) *
+          100
+        : 0;
+    if (usedPct >= 90) atRiskCount += 1;
+    else if (usedPct >= 75) approachingCount += 1;
+    else onTrackCount += 1;
+
+    if (client.authExpiresInDays <= 0) expiredCount += 1;
+    else if (client.authExpiresInDays <= 14) expiringSoonCount += 1;
+  });
+
+  const pct = (count: number) =>
+    totalClients > 0 ? Math.round((count / totalClients) * 100) : 0;
+
   return (
-    <Card className="flex flex-col h-full bg-white backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 transition-all duration-300 relative overflow-hidden">
-      <CardHeader title="Authorization utilization" action={<Link href="/reports"><span className="text-brand-teal text-sm font-medium hover:underline cursor-pointer">Report →</span></Link>} />
+    <Card className="flex flex-col h-full">
+      <CardHeader
+        title="Authorization Utilization"
+        action={
+          <Link href="/billing/authorizations">
+            <span className="text-[#3F5BD9] text-xs font-semibold hover:underline cursor-pointer">
+              Report →
+            </span>
+          </Link>
+        }
+      />
 
-      <div className="flex-1 space-y-4">
-        {/* At Risk */}
-        <div className="bg-white border border-border-subtle rounded-xl p-3 shadow-[0_6px_32px_rgba(0,0,0,0.06)]">
+      <div className="flex-1 space-y-3.5">
+        <div className="bg-rose-50/50 border border-rose-200/70 rounded-xl p-3">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-semibold text-accent-red">At Risk (90%+)</span>
-            <span className="text-xs font-medium bg-accent-red/10 text-accent-red px-2 py-0.5 rounded-md">12 Patients</span>
+            <span className="text-xs font-semibold text-rose-700">At Risk (90%+ Used)</span>
+            <span className="text-[11px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-md tabular-nums">
+              {atRiskCount} Client{atRiskCount === 1 ? "" : "s"}
+            </span>
           </div>
-          <ProgressBar progress={94} color="bg-accent-red" />
+          <ProgressBar progress={Math.max(atRiskCount > 0 ? 18 : 0, pct(atRiskCount))} color="bg-rose-500" />
         </div>
 
-        {/* Approaching */}
-        <div className="bg-white border border-border-subtle rounded-xl p-3 shadow-[0_6px_32px_rgba(0,0,0,0.06)]">
+        <div className="bg-amber-50/50 border border-amber-200/70 rounded-xl p-3">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-semibold text-accent-amber">Approaching (75-90%)</span>
-            <span className="text-xs font-medium bg-accent-amber/10 text-accent-amber px-2 py-0.5 rounded-md">28 Patients</span>
+            <span className="text-xs font-semibold text-amber-700">Approaching (75–90%)</span>
+            <span className="text-[11px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-md tabular-nums">
+              {approachingCount} Client{approachingCount === 1 ? "" : "s"}
+            </span>
           </div>
-          <ProgressBar progress={82} color="bg-accent-amber" />
+          <ProgressBar progress={Math.max(approachingCount > 0 ? 18 : 0, pct(approachingCount))} color="bg-amber-500" />
         </div>
 
-        {/* On Track */}
-        <div className="bg-white border border-border-subtle rounded-xl p-3 shadow-[0_6px_32px_rgba(0,0,0,0.06)]">
+        <div className="bg-emerald-50/50 border border-emerald-200/70 rounded-xl p-3">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-semibold text-brand-teal">On Track (&lt;75%)</span>
-            <span className="text-xs font-medium bg-brand-teal/10 text-brand-teal px-2 py-0.5 rounded-md">845 Patients</span>
+            <span className="text-xs font-semibold text-emerald-700">On Track (&lt;75%)</span>
+            <span className="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-md tabular-nums">
+              {onTrackCount} Client{onTrackCount === 1 ? "" : "s"}
+            </span>
           </div>
-          <ProgressBar progress={45} color="bg-brand-teal" />
+          <ProgressBar progress={pct(onTrackCount)} color="bg-emerald-500" />
         </div>
       </div>
 
-      <div className="grid grid-cols-3 divide-x divide-border-subtle mt-6 pt-4 border-t border-border-subtle text-center">
+      <div className="grid grid-cols-3 divide-x divide-slate-200 mt-5 pt-4 border-t border-slate-100 text-center tabular-nums">
         <div>
-          <div className="text-lg font-bold text-text-primary">885</div>
-          <div className="text-xs text-text-secondary">Active Auths</div>
+          <div className="text-lg font-bold text-slate-900">{totalClients}</div>
+          <div className="text-[11px] text-slate-500">Active Auths</div>
         </div>
         <div>
-          <div className="text-lg font-bold text-text-primary">14</div>
-          <div className="text-xs text-text-secondary">Expiring Soon</div>
+          <div className="text-lg font-bold text-amber-600">{expiringSoonCount}</div>
+          <div className="text-[11px] text-slate-500">Expiring Soon</div>
         </div>
         <div>
-          <div className="text-lg font-bold text-text-primary">3</div>
-          <div className="text-xs text-text-secondary">Expired</div>
+          <div className="text-lg font-bold text-rose-600">{expiredCount}</div>
+          <div className="text-[11px] text-slate-500">Expired</div>
         </div>
       </div>
     </Card>

@@ -19,6 +19,7 @@ import { EvvCompliance } from "@/components/dashboard/EvvCompliance";
 import { WastedHours } from "@/components/dashboard/WastedHours";
 import { AiInsights } from "@/components/dashboard/AiInsights";
 import { BottomGlance } from "@/components/dashboard/BottomGlance";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { buildExecutiveBriefing } from "@/lib/engine/aiCopilotSimulator";
 
@@ -49,35 +50,48 @@ export default function DashboardPage() {
     day: "numeric",
   }).format(new Date());
 
+  const verifiedCount = state.visits.filter((v) => v.evvCompliance === "Verified").length;
+  const evvPct =
+    state.visits.length > 0 ? Math.round((verifiedCount / state.visits.length) * 100) : 100;
+  const totalClaimsAmount = state.claims.reduce((s, c) => s + c.amount, 0);
+
   return (
-    <div className="w-full mx-auto space-y-6">
-      {/* Greeting Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-        <div>
-          <h2 className="text-xl font-bold text-text-primary">Good morning, Sarah!</h2>
-          <p className="text-sm text-text-secondary mt-1">
-            {today} • {briefingItems.length} live operational insight(s) ready
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/caregivers-tracker"
-            target="_blank"
-            className="inline-flex items-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 active:scale-95 transition-all text-slate-700 px-4 py-2.5 rounded-full text-sm font-medium shadow-[0_6px_32px_rgba(0,0,0,0.04)] hover:shadow-[0_6px_32px_rgba(0,0,0,0.06)]"
-          >
-            <MapPin className="w-4 h-4 text-brand-teal" />
-            Track Caregivers
-          </Link>
-          <button
-            type="button"
-            onClick={() => setShowBriefingModal(true)}
-            className="flex items-center gap-2 bg-brand-teal text-white text-sm font-medium px-4 py-2.5 rounded-full hover:bg-brand-teal/90 transition-colors shadow-[0_6px_32px_rgba(0,0,0,0.06)] shadow-brand-teal/20 whitespace-nowrap cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4 text-white" />
-            AI Briefing ({briefingItems.length})
-          </button>
-        </div>
-      </div>
+    <div className="w-full mx-auto space-y-5">
+      <PageHeroHeader
+        eyebrow={`Executive Overview · ${today}`}
+        title="Agency Executive Dashboard"
+        subtitle={`${briefingItems.length} live AI operational insight(s) · Full real-time telemetry across Caregivers, EVV, and Revenue.`}
+        stats={[
+          { label: "Active Visits", value: state.visits.length, accent: "blue" },
+          { label: "EVV Verified", value: `${evvPct}%`, accent: "mint" },
+          { label: "Claims Pipeline", value: `$${(totalClaimsAmount / 1000).toFixed(1)}k`, accent: "mint" },
+          {
+            label: "AI Briefings",
+            value: briefingItems.length,
+            accent: briefingItems.length > 0 ? "amber" : "mint",
+          },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/caregivers-tracker"
+              target="_blank"
+              className="inline-flex items-center gap-2 bg-white/10 border border-white/20 hover:bg-white/20 text-white px-4 py-2 rounded-full text-xs font-semibold transition-all"
+            >
+              <MapPin className="w-3.5 h-3.5 text-[#57EAB6]" />
+              Track Caregivers
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowBriefingModal(true)}
+              className="inline-flex items-center gap-2 bg-[#57EAB6] hover:bg-[#46D9A5] text-[#141D3C] text-xs font-bold px-4 py-2 rounded-full transition-colors shadow-md cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              AI Briefing ({briefingItems.length})
+            </button>
+          </div>
+        }
+      />
 
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-4">
         <motion.div variants={item}>

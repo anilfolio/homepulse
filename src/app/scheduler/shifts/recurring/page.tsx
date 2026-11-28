@@ -13,7 +13,14 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
-import { CreatePatternModal } from "@/components/scheduling/CreatePatternModal";
+import {
+  CreatePatternModal,
+  type PatternGeneratePayload,
+} from "@/components/scheduling/CreatePatternModal";
+import {
+  calculateHoursBetween,
+  formatTime24ToLabel,
+} from "@/lib/scheduling/agencyShiftAdapter";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 interface RecurringPattern {
@@ -92,6 +99,37 @@ export default function RecurringPatternsPage() {
       p.primaryCaregiver.toLowerCase().includes(search.toLowerCase())
   );
 
+  const handleSavePattern = (payload: PatternGeneratePayload) => {
+    const client = state.clients.find((c) => c.id === payload.clientId);
+    if (!client) return;
+
+    const scheduledStart = formatTime24ToLabel(payload.startTime);
+    const scheduledEnd = formatTime24ToLabel(payload.endTime);
+    const scheduledHours = calculateHoursBetween(payload.startTime, payload.endTime);
+    const slotsToCreate = Math.min(payload.days.length, 3);
+
+    for (let i = 0; i < slotsToCreate; i++) {
+      const created = createShift({
+        clientId: client.id,
+        caregiverId: payload.caregiverId,
+        scheduledStart,
+        scheduledEnd,
+        scheduledHours,
+        requiredSkills: ["CNA", "Personal Care"],
+        region: "Springfield North",
+        visitDateLabel: payload.days[i],
+        visitNotes: `Recurring ${payload.days.join("/")} cadence`,
+      });
+      if (created && !payload.caregiverId && payload.autoBroadcast) {
+        autoAssignBestCaregiver(created.id);
+      }
+    }
+
+    toast.success(
+      `Generated ${slotsToCreate} recurring shift(s) (${payload.days.join("/")}) for ${client.name}.`
+    );
+  };
+
   return (
     <div className="w-full animate-in fade-in duration-500 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -101,7 +139,7 @@ export default function RecurringPatternsPage() {
             Recurring Patterns
           </h1>
           <p className="text-xs text-slate-500">
-            Live client care frequency rules connected to Smart Dispatch &amp; Authorization buffers.
+            Live client care frequency templates linked with Overtime Burn Protection &amp; Smart Auto-Staffing.
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -246,6 +284,7 @@ export default function RecurringPatternsPage() {
           setIsModalOpen(false);
           setEditingPattern(null);
         }}
+        onSavePattern={handleSavePattern}
         pattern={editingPattern}
       />
     </div>

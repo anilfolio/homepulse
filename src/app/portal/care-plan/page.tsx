@@ -19,6 +19,7 @@ import clsx from "clsx";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 
 type Tab = "overview" | "medications" | "todos";
 
@@ -80,22 +81,23 @@ export default function PortalCarePlanPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold text-text-primary flex items-center gap-2">
-            {isClient ? "My Care Plan" : `Care Plan — ${client?.name ?? "Client"}`}
-          </h1>
-          <p className="text-xs text-text-secondary mt-1">
-            {client?.carePlanVersion
-              ? `Version ${client.carePlanVersion} (Updated ${client.carePlanUpdatedAt ?? "Recently"})`
-              : "Live goals, daily visit tasks, and medication reminders synced with Clinical."}
-          </p>
-        </div>
-        <div className="w-10 h-10 bg-[#b8e1d3] rounded-full flex items-center justify-center text-brand-teal shrink-0">
-          <Heart className="w-5 h-5" />
-        </div>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-5">
+      <PageHeroHeader
+        eyebrow={`Care Plan Version ${client?.carePlanVersion ?? "1.0"}`}
+        title={isClient ? "My Personalized Care Plan" : `Care Plan — ${client?.name ?? "Client"}`}
+        subtitle="Live clinical goals, daily caregiver visit tasks, and medication oversight synchronized directly with your RN Supervisor."
+        stats={[
+          { label: "Active Goals", value: goals.length, accent: "mint" },
+          { label: "Scheduled Tasks", value: tasks.length, accent: "blue" },
+          { label: "Medication Checks", value: medications.length },
+          { label: "Plan Status", value: "Signed & Live", accent: "mint" },
+        ]}
+        actions={
+          <div className="w-11 h-11 bg-[#57EAB6]/20 border border-[#57EAB6]/40 rounded-2xl flex items-center justify-center text-[#57EAB6] shrink-0">
+            <Heart className="w-5 h-5" />
+          </div>
+        }
+      />
 
       {/* Tabs */}
       <div className="flex items-center p-1.5 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.06)] rounded-2xl overflow-x-auto border border-slate-200 w-full sm:w-max max-w-full">

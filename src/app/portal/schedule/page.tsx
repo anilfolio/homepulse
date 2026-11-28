@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { AgencyShiftVisit } from "@/types/agency";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 
 export default function PortalSchedulePage() {
   const { currentUser } = useAuth();
@@ -54,23 +55,28 @@ export default function PortalSchedulePage() {
   const todayCg = todaysVisit ? getCaregiverById(todaysVisit.caregiverId) : undefined;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 relative">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold text-text-primary">{isClient ? "My Schedule" : "Schedule"}</h1>
-          <p className="text-xs text-text-secondary mt-1">
-            Live visits synced with Scheduler Dispatch &amp; EVV check-in status.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setPanelType("change-request")}
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-border-subtle hover:bg-slate-50 text-text-primary rounded-xl text-sm font-medium transition-colors shadow-[0_2px_8px_rgba(0,0,0,0.04)] w-full sm:w-auto"
-        >
-          <MessageSquare className="w-4 h-4" />
-          Request Change
-        </button>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-5 relative">
+      <PageHeroHeader
+        eyebrow="Live Home Care Schedule"
+        title={isClient ? "My Care Visits & Calendar" : "Care Schedule & Arrival Status"}
+        subtitle="Track caregiver arrival windows, completed visit logs, and submit schedule adjustment requests live to Dispatch."
+        stats={[
+          { label: "Total Scheduled Visits", value: allClientVisits.length, accent: "blue" },
+          { label: "Today's Window", value: todaysVisit?.scheduledStart ?? "None", accent: "mint" },
+          { label: "Upcoming Visits", value: upcomingVisits.length },
+          { label: "Assigned CG", value: todayCg?.name?.split(",")[0] ?? "Assigned", accent: "mint" },
+        ]}
+        actions={
+          <button
+            type="button"
+            onClick={() => setPanelType("change-request")}
+            className="hp-primary-btn text-white flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer"
+          >
+            <MessageSquare className="w-4 h-4" />
+            Request Change
+          </button>
+        }
+      />
 
       <div className="space-y-6">
         {todaysVisit && (

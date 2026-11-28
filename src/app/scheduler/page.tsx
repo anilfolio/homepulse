@@ -10,6 +10,7 @@ import { CompactCoverageMap } from "@/components/scheduler/CompactCoverageMap";
 import { WeekAtAGlance } from "@/components/scheduler/WeekAtAGlance";
 import { CreateShiftModal } from "@/components/scheduling/CreateShiftModal";
 import { type Shift } from "@/lib/scheduling/mockData";
+import { buildCreateShiftInputFromModal } from "@/lib/scheduling/agencyShiftAdapter";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { toast } from "sonner";
 
@@ -19,6 +20,7 @@ export default function SchedulerDashboardPage() {
     getClientById,
     getRankedCandidates,
     assignShift,
+    autoAssignBestCaregiver,
     autoFillAllUnfilled,
     acceptBackfillOffer,
     triggerCallOff,
@@ -147,24 +149,23 @@ export default function SchedulerDashboardPage() {
     toast.warning("Simulated call-off — Top-3 ranked replacement offers dispatched.");
   };
 
-  const handleCreateShift = (newShift: Shift) => {
-    const matchedClient =
-      state.clients.find((c) =>
-        c.name.toLowerCase().includes(newShift.patientName.toLowerCase())
-      ) ?? state.clients[0];
+  const handleCreateShift = (newShift: Shift, options?: { autoMatch?: boolean }) => {
+    const built = buildCreateShiftInputFromModal(newShift, state.clients);
+    if (!built) return;
 
-    const created = createShift({
-      clientId: matchedClient.id,
-      caregiverId: null,
-      scheduledStart: newShift.startTime.slice(11, 16) || "09:00 AM",
-      scheduledEnd: newShift.endTime.slice(11, 16) || "01:00 PM",
-      scheduledHours: 4,
-      requiredSkills: newShift.requiredSkills,
-      region: newShift.region || "Springfield North",
-    });
+    const created = createShift(built.input);
+    if (created && options?.autoMatch) {
+      const matched = autoAssignBestCaregiver(created.id);
+      showToast(
+        matched
+          ? `Created & auto-matched shift ${created.shiftNumber} for ${built.client.name}`
+          : `Created open shift ${created.shiftNumber} for ${built.client.name}`
+      );
+      return;
+    }
 
     if (created) {
-      showToast(`Created open shift ${created.shiftNumber} for ${matchedClient.name}`);
+      showToast(`Created open shift ${created.shiftNumber} for ${built.client.name}`);
     }
   };
 
@@ -195,7 +196,7 @@ export default function SchedulerDashboardPage() {
             href="/scheduler/tracker"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2.5 min-h-[44px] rounded-full bg-white hover:bg-teal-50/50 text-slate-800 font-semibold text-xs sm:text-sm border border-slate-200 :shadow-[0_6px_32px_rgba(0,0,0,0.04)] hover:border-brand-teal/40 transition-all cursor-pointer text-center"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2.5 min-h-[44px] rounded-full bg-white hover:bg-teal-50/50 text-slate-800 font-semibold text-xs sm:text-sm border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] hover:border-brand-teal/40 transition-all cursor-pointer text-center"
           >
             <div className="w-5 h-5 rounded-full bg-teal-50 border border-brand-teal/30 flex items-center justify-center text-brand-teal shrink-0">
               <MapPin className="w-3 h-3" />
@@ -206,7 +207,7 @@ export default function SchedulerDashboardPage() {
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-full bg-brand-teal hover:bg-teal-600 text-white font-bold text-xs sm:text-sm :shadow-[0_6px_32px_rgba(0,0,0,0.04)] shadow-brand-teal/25 active:scale-95 transition-all cursor-pointer"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-full bg-brand-teal hover:bg-teal-600 text-white font-bold text-xs sm:text-sm shadow-[0_6px_32px_rgba(0,0,0,0.04)] shadow-brand-teal/25 active:scale-95 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
             <span className="truncate">Create Shift</span>

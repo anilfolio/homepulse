@@ -10,6 +10,7 @@ export interface CaregiverPayrollShiftDetail {
   evvCompliance: AgencyShiftVisit["evvCompliance"];
   billingStatus: AgencyShiftVisit["billingStatus"];
   mileage: number;
+  heldFromPay: boolean;
 }
 
 export interface CaregiverPayrollRow {
@@ -21,8 +22,12 @@ export interface CaregiverPayrollRow {
   otHours: number;
   dtHours: number;
   totalHours: number;
+  heldHours: number;
   travelMiles: number;
   mileageReimbursement: number;
+  adjustmentUsd: number;
+  billedRevenue: number;
+  grossMarginPct: number;
   evvVerifiedCount: number;
   exceptionCount: number;
   grossPay: number;
@@ -31,11 +36,22 @@ export interface CaregiverPayrollRow {
   shifts: CaregiverPayrollShiftDetail[];
 }
 
+export interface PayrollCalculationOptions {
+  dailyOtEnabled?: boolean;
+  doubleTimeEnabled?: boolean;
+  holdEvvExceptions?: boolean;
+  surgeMultiplier?: number;
+  adjustments?: Record<string, number>;
+}
+
 export interface PayrollSummaryMetrics {
   totalEvvHours: number;
   totalOvertimeHours: number;
+  totalHeldHours: number;
   totalMileageReimbursement: number;
   totalGrossPayroll: number;
+  totalBilledRevenue: number;
+  agencyGrossMarginPct: number;
   evvVerifiedPercent: number;
   rows: CaregiverPayrollRow[];
 }
@@ -44,13 +60,22 @@ const MILEAGE_RATE_USD = 0.67;
 
 /**
  * Reconciles EVV-verified / active shifts from AgencyStore into live payroll
- * calculations with daily (>8h) & weekly (>40h) overtime and mileage reimbursement.
+ * calculations with configurable daily/weekly OT, EVV hold gates, adjustments, and gross margin.
  */
 export function calculateAgencyPayroll(
   caregivers: AgencyCaregiver[],
   visits: AgencyShiftVisit[],
-  clients: AgencyClient[]
+  clients: AgencyClient[],
+  options: PayrollCalculationOptions = {}
 ): PayrollSummaryMetrics {
+  const {
+    dailyOtEnabled = true,
+    doubleTimeEnabled = true,
+    holdEvvExceptions = false,
+    surgeMultiplier = 1,
+    adjustments = {},
+  } = options;
+
   const clientMap = new Map(clients.map((c) => [c.id, c]));
 
   const rows: CaregiverPayrollRow[] = caregivers.map((cg) => {
@@ -74,35 +99,67 @@ export function calculateAgencyPayroll(
       evvCompliance: v.evvCompliance,
       billingStatus: v.billingStatus,
       mileage: v.mileageRecorded ?? Number((cg.distanceMiles * 1.4).toFixed(1)),
+      heldFromPay: holdEvvExceptions && v.evvCompliance === "Exception",
     }));
 
-    // Combine baseline weekly hours with newly completed/in-progress shift hours
-    const completedShiftHours = workedVisits.reduce((sum, v) => sum + v.scheduledHours, 0);
-    const totalHours = Number(
-      Math.max(cg.weeklyHoursScheduled, completedShiftHours).toFixed(1)
+    const heldHours = Number(
+      shifts
+        .filter((s) => s.heldFromPay)
+        .reduce((sum, s) => sum + s.hours, 0)
+        .toFixed(1)
     );
 
-    const dailyOt = workedVisits.reduce(
-      (sum, v) => sum + Math.max(0, v.scheduledHours - 8),
-      0
+    const payableVisits = holdEvvExceptions
+      ? workedVisits.filter((v) => v.evvCompliance !== "Exception")
+      : workedVisits;
+
+    const completedShiftHours = payableVisits.reduce((sum, v) => sum + v.scheduledHours, 0);
+    const totalHours = Number(
+      Math.max(
+        holdEvvExceptions ? Math.max(0, cg.weeklyHoursScheduled - heldHours) : cg.weeklyHoursScheduled,
+        completedShiftHours
+      ).toFixed(1)
     );
+
+    const dailyOt = dailyOtEnabled
+      ? payableVisits.reduce((sum, v) => sum + Math.max(0, v.scheduledHours - 8), 0)
+      : 0;
     const weeklyOt = Math.max(0, totalHours - cg.maxWeeklyHours);
     const otHours = Number(Math.max(dailyOt, weeklyOt).toFixed(1));
-    const dtHours = workedVisits.reduce(
-      (sum, v) => sum + Math.max(0, v.scheduledHours - 12),
-      0
-    );
+    const dtHours = doubleTimeEnabled
+      ? Number(
+          payableVisits
+            .reduce((sum, v) => sum + Math.max(0, v.scheduledHours - 12), 0)
+            .toFixed(1)
+        )
+      : 0;
     const baseHours = Number(Math.max(0, totalHours - otHours - dtHours).toFixed(1));
 
     const travelMiles = Number(
-      shifts.reduce((sum, s) => sum + s.mileage, 0).toFixed(1)
+      shifts.reduce((sum, s) => sum + (s.heldFromPay ? 0 : s.mileage), 0).toFixed(1)
     );
     const mileageReimbursement = Number((travelMiles * MILEAGE_RATE_USD).toFixed(2));
+    const adjustmentUsd = Number((adjustments[cg.id] ?? 0).toFixed(2));
 
-    const regularPay = baseHours * cg.hourlyRate;
-    const otPay = otHours * cg.hourlyRate * 1.5;
-    const dtPay = dtHours * cg.hourlyRate * 2.0;
-    const grossPay = Number((regularPay + otPay + dtPay + mileageReimbursement).toFixed(2));
+    const effectiveRate = cg.hourlyRate * surgeMultiplier;
+    const regularPay = baseHours * effectiveRate;
+    const otPay = otHours * effectiveRate * 1.5;
+    const dtPay = dtHours * effectiveRate * 2.0;
+    const grossPay = Number(
+      Math.max(0, regularPay + otPay + dtPay + mileageReimbursement + adjustmentUsd).toFixed(2)
+    );
+
+    const shiftBillTotal = payableVisits.reduce((sum, v) => {
+      const cl = clientMap.get(v.clientId);
+      return sum + v.scheduledHours * (cl?.hourlyBillRate ?? 34);
+    }, 0);
+    const billedRevenue = Number(
+      Math.max(shiftBillTotal, totalHours * 34).toFixed(2)
+    );
+    const grossMarginPct =
+      billedRevenue > 0
+        ? Math.round(((billedRevenue - grossPay) / billedRevenue) * 1000) / 10
+        : 0;
 
     const evvVerifiedCount = workedVisits.filter(
       (v) => v.evvCompliance === "Verified"
@@ -120,8 +177,12 @@ export function calculateAgencyPayroll(
       otHours,
       dtHours,
       totalHours,
+      heldHours,
       travelMiles,
       mileageReimbursement,
+      adjustmentUsd,
+      billedRevenue,
+      grossMarginPct,
       evvVerifiedCount,
       exceptionCount,
       grossPay,
@@ -142,12 +203,22 @@ export function calculateAgencyPayroll(
   const totalOvertimeHours = Number(
     rows.reduce((sum, r) => sum + r.otHours + r.dtHours, 0).toFixed(1)
   );
+  const totalHeldHours = Number(
+    rows.reduce((sum, r) => sum + r.heldHours, 0).toFixed(1)
+  );
   const totalMileageReimbursement = Number(
     rows.reduce((sum, r) => sum + r.mileageReimbursement, 0).toFixed(2)
   );
   const totalGrossPayroll = Number(
     rows.reduce((sum, r) => sum + r.grossPay, 0).toFixed(2)
   );
+  const totalBilledRevenue = Number(
+    rows.reduce((sum, r) => sum + r.billedRevenue, 0).toFixed(2)
+  );
+  const agencyGrossMarginPct =
+    totalBilledRevenue > 0
+      ? Math.round(((totalBilledRevenue - totalGrossPayroll) / totalBilledRevenue) * 1000) / 10
+      : 0;
 
   const totalWorked = rows.reduce(
     (sum, r) => sum + r.evvVerifiedCount + r.exceptionCount,
@@ -160,8 +231,11 @@ export function calculateAgencyPayroll(
   return {
     totalEvvHours,
     totalOvertimeHours,
+    totalHeldHours,
     totalMileageReimbursement,
     totalGrossPayroll,
+    totalBilledRevenue,
+    agencyGrossMarginPct,
     evvVerifiedPercent,
     rows,
   };

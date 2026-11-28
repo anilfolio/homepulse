@@ -11,7 +11,7 @@
   --color-accent-purple: #8B5CF6;
   --color-accent-blue: #6C88FF;
   --color-accent-orange: #F97316;
-  --color-accent-green: #57EAB6;
+  --color-accent-green: #10B981;
   --color-accent-red: #EF4444;
   --color-accent-amber: #F59E0B;
   --color-surface: #FFFFFF;
@@ -20,7 +20,7 @@
   --color-text-primary: #141D3C;
   --color-text-secondary: #5E6D8A;
 
-  /* Harmonize teal and emerald with new brand blue and mint */
+  /* Harmonized brand blue & mint palette */
   --color-teal-50: #EEF2FF;
   --color-teal-100: #E0E7FF;
   --color-teal-200: #C7D2FE;
@@ -34,18 +34,51 @@
 
   --color-emerald-400: #7EF1C8;
   --color-emerald-500: #57EAB6;
-  --color-emerald-600: #36D49D;
+  --color-emerald-600: #10B981;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background-color: var(--color-page-bg);
+  background-image:
+    radial-gradient(at 88% 4%, rgba(108, 136, 255, 0.09) 0px, transparent 42%),
+    radial-gradient(at 12% 92%, rgba(87, 234, 182, 0.08) 0px, transparent 45%);
+  background-attachment: fixed;
   color: var(--color-text-primary);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-navy-command {
+  background: linear-gradient(135deg, #141D3C 0%, #1B2752 55%, #0E152E 100%);
+  border: 1px solid rgba(108, 136, 255, 0.24);
+  box-shadow: 0 14px 40px -8px rgba(20, 29, 60, 0.24);
+}
+
+.hp-glass-panel {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(226, 230, 243, 0.95);
+  box-shadow: 0 6px 28px rgba(20, 29, 60, 0.04);
+}
+
+.hp-primary-btn {
+  background: linear-gradient(135deg, #6C88FF 0%, #5371F3 100%);
+  box-shadow: 0 6px 18px -4px rgba(108, 136, 255, 0.45);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hp-primary-btn:hover {
+  background: linear-gradient(135deg, #5A77FF 0%, #3F5BD9 100%);
+  box-shadow: 0 10px 24px -4px rgba(108, 136, 255, 0.55);
+  transform: translateY(-1px);
 }
 
 /* Custom Scrollbar Utilities */
@@ -91,4 +124,3 @@ body {
 .thin-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(108, 136, 255, 0.75);
 }
-

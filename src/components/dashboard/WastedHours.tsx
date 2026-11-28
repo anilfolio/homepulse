@@ -2,68 +2,117 @@
 
 import React from "react";
 import Link from "next/link";
-import { Card, CardHeader } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Avatar } from "@/components/ui/Avatar";
+import { Card } from "@/components/ui/Card";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export function WastedHours() {
+  const { state, getCaregiverById } = useAgencyStore();
+
+  const varianceVisits = state.visits.filter(
+    (v) => Math.abs(v.timeVarianceMinutes) > 0 || v.status === "Call-Off"
+  );
+
+  const totalWastedMins = state.visits.reduce(
+    (sum, v) => sum + Math.abs(v.timeVarianceMinutes || 0),
+    0
+  );
+  const totalWastedHrs = Math.round((totalWastedMins / 60) * 10) / 10;
+  const estCostImpact = Math.round(totalWastedHrs * 24);
+
+  const lateClockInsHrs = Math.round(
+    (state.visits
+      .filter((v) => v.timeVarianceMinutes > 0)
+      .reduce((s, v) => s + v.timeVarianceMinutes, 0) /
+      60) *
+      10
+  ) / 10;
+  const earlyOutsHrs = Math.round(
+    (state.visits
+      .filter((v) => v.timeVarianceMinutes < 0)
+      .reduce((s, v) => s + Math.abs(v.timeVarianceMinutes), 0) /
+      60) *
+      10
+  ) / 10;
+  const callOffCount = state.visits.filter((v) => v.status === "Call-Off").length;
+
   return (
-    <Card className="flex flex-col h-full bg-white backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 transition-all duration-300 relative overflow-hidden">
+    <Card className="flex flex-col h-full">
       <div className="flex justify-between items-start mb-4">
         <div>
-          <h3 className="text-lg font-bold text-slate-900">Wasted Hours</h3>
-          <p className="text-sm text-text-secondary mt-0.5">Schedule vs actual EVV — this week</p>
+          <h3 className="text-base font-bold text-slate-900">Variance &amp; Leakage</h3>
+          <p className="text-xs text-slate-500 mt-0.5">Schedule vs actual EVV punches</p>
         </div>
-        <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-100 text-xs font-semibold text-amber-600 shrink-0">
-          Cost leakage
+        <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-100 text-[11px] font-semibold text-amber-700 shrink-0">
+          Cost Leakage
         </div>
       </div>
 
-      <div className="mb-6">
+      <div className="mb-5 tabular-nums">
         <div className="flex items-baseline gap-1.5 mb-1">
-          <div className="text-[40px] leading-none font-bold text-amber-500 tracking-tighter">14.6</div>
-          <div className="text-2xl text-amber-500 font-medium">hrs</div>
-        </div>
-        <div className="text-[13px] text-text-secondary">Est. cost impact <span className="font-bold text-slate-900">$467</span></div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-3 mb-6">
-        <div className="bg-white rounded-xl p-3 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
-          <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">Late Clock-ins</div>
-          <div className="text-base font-bold text-slate-900 tracking-tight">9.2 hrs</div>
-        </div>
-        <div className="bg-white rounded-xl p-3 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
-          <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">Early Clock-outs</div>
-          <div className="text-base font-bold text-slate-900 tracking-tight">3.1 hrs</div>
-        </div>
-        <div className="bg-white rounded-xl p-3 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
-          <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">Late Clock-outs</div>
-          <div className="text-base font-bold text-slate-900 tracking-tight">2.3 hrs</div>
-        </div>
-      </div>
-
-      <div className="mt-auto">
-        <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Top Offenders</div>
-        <div className="space-y-2.5">
-          <div className="flex justify-between items-center bg-white border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.04)] rounded-xl p-3 hover:shadow-[0_4px_20px_rgba(0,0,0,0.08)] transition-shadow">
-            <div>
-              <div className="text-[13px] font-medium text-slate-800 tracking-tight mb-0.5">Carlos Mendez</div>
-              <div className="text-[11px] text-text-secondary">Schedule 08:00 → 12:00 • Actual 08:24 → 11:48</div>
-            </div>
-            <div className="px-2.5 py-1 bg-amber-100/60 text-amber-600 border border-amber-200/50 rounded-full text-[11px] font-semibold shrink-0">-36m</div>
+          <div className="text-3xl font-bold text-amber-600 tracking-tight">
+            {totalWastedHrs.toFixed(1)}
           </div>
-          <div className="flex justify-between items-center bg-white border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.04)] rounded-xl p-3 hover:shadow-[0_4px_20px_rgba(0,0,0,0.08)] transition-shadow">
-            <div>
-              <div className="text-[13px] font-medium text-slate-800 tracking-tight mb-0.5">Rachel Kim</div>
-              <div className="text-[11px] text-text-secondary">Schedule 09:00 → 13:00 • Actual 09:18 → 12:52</div>
-            </div>
-            <div className="px-2.5 py-1 bg-amber-100/60 text-amber-600 border border-amber-200/50 rounded-full text-[11px] font-semibold shrink-0">-26m</div>
-          </div>
+          <div className="text-lg text-amber-600 font-semibold">hrs</div>
+        </div>
+        <div className="text-xs text-slate-500">
+          Est. payroll variance <span className="font-bold text-slate-900">${estCostImpact}</span>
         </div>
       </div>
 
-      <div className="mt-5">
-        <Link href="/scheduling"><span className="text-brand-teal text-sm font-medium cursor-pointer hover:underline">View all wasted-time exceptions →</span></Link>
+      <div className="grid grid-cols-3 gap-2.5 mb-5 tabular-nums">
+        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+          <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+            Late Punches
+          </div>
+          <div className="text-sm font-bold text-slate-900">{lateClockInsHrs.toFixed(1)} hrs</div>
+        </div>
+        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+          <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+            Early Outs
+          </div>
+          <div className="text-sm font-bold text-slate-900">{earlyOutsHrs.toFixed(1)} hrs</div>
+        </div>
+        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+          <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+            Call-Offs
+          </div>
+          <div className="text-sm font-bold text-rose-600">{callOffCount} shifts</div>
+        </div>
+      </div>
+
+      <div className="mt-auto space-y-2">
+        <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+          Recent Variance Flags
+        </div>
+        {varianceVisits.slice(0, 2).map((v) => {
+          const cg = getCaregiverById(v.caregiverId);
+          return (
+            <div
+              key={v.id}
+              className="flex justify-between items-center bg-white border border-slate-200 rounded-xl p-2.5"
+            >
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-slate-800 truncate">
+                  {cg?.name ?? v.calledOffByName ?? "Unassigned Shift"}
+                </div>
+                <div className="text-[11px] text-slate-500 tabular-nums truncate">
+                  {v.shiftNumber} · {v.scheduledStart} – {v.scheduledEnd}
+                </div>
+              </div>
+              <span className="px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full text-[11px] font-semibold tabular-nums shrink-0">
+                {v.timeVarianceMinutes !== 0 ? `${v.timeVarianceMinutes}m` : "Call-Off"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 pt-3 border-t border-slate-100">
+        <Link href="/evv-monitoring">
+          <span className="text-[#3F5BD9] text-xs font-semibold cursor-pointer hover:underline">
+            Review time-variance queue →
+          </span>
+        </Link>
       </div>
     </Card>
   );

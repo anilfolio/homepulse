@@ -5,53 +5,92 @@ import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Avatar } from "@/components/ui/Avatar";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export function CaregiverOvertime() {
+  const { state } = useAgencyStore();
+
+  const overtimeList = state.caregivers
+    .filter((cg) => cg.weeklyHoursScheduled > cg.maxWeeklyHours)
+    .map((cg) => ({
+      ...cg,
+      otHours: Math.round((cg.weeklyHoursScheduled - cg.maxWeeklyHours) * 10) / 10,
+    }));
+
+  const approachingCount = state.caregivers.filter(
+    (cg) =>
+      cg.weeklyHoursScheduled <= cg.maxWeeklyHours &&
+      cg.weeklyHoursScheduled >= cg.maxWeeklyHours * 0.9
+  ).length;
+
+  const totalOtHours = overtimeList.reduce((acc, c) => acc + c.otHours, 0);
+  const estOtCost = overtimeList.reduce(
+    (acc, c) => acc + c.otHours * c.hourlyRate * 1.5,
+    0
+  );
+  const underLimitPct =
+    state.caregivers.length > 0
+      ? Math.round(
+          ((state.caregivers.length - overtimeList.length) / state.caregivers.length) *
+            100
+        )
+      : 100;
+
   return (
-    <Card className="flex flex-col h-full bg-white backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 transition-all duration-300 relative overflow-hidden">
-      <CardHeader title="Caregiver overtime" action={<Link href="/scheduling"><span className="text-brand-teal text-sm font-medium hover:underline cursor-pointer">Schedule →</span></Link>} />
+    <Card className="flex flex-col h-full">
+      <CardHeader
+        title="Caregiver Overtime"
+        action={
+          <Link href="/scheduler/caregivers/availability">
+            <span className="text-[#3F5BD9] text-xs font-semibold hover:underline cursor-pointer">
+              Matrix →
+            </span>
+          </Link>
+        }
+      />
 
-      <div className="flex-1 space-y-3">
-        {/* Alerts */}
-        <div className="bg-accent-red/5 border border-accent-red/20 rounded-xl p-3 flex gap-3 items-center">
-          <Avatar src="" fallback="J" size="sm" />
-          <div className="flex-1 min-w-0">
-            <div className="font-medium text-sm text-text-primary">Jessica Miller</div>
-            <div className="text-xs text-accent-red flex items-center gap-1">
-              <AlertCircle className="w-3 h-3" /> 42.5 hrs (2.5 hrs OT)
+      <div className="flex-1 space-y-2.5">
+        {overtimeList.length > 0 ? (
+          overtimeList.slice(0, 3).map((cg) => (
+            <div
+              key={cg.id}
+              className="bg-rose-50/70 border border-rose-200 rounded-xl p-3 flex gap-3 items-center"
+            >
+              <Avatar src={cg.avatarUrl || ""} fallback={cg.name.charAt(0)} size="sm" />
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-sm text-slate-900 truncate">{cg.name}</div>
+                <div className="text-xs text-rose-600 flex items-center gap-1 tabular-nums">
+                  <AlertCircle className="w-3 h-3 shrink-0" />
+                  {cg.weeklyHoursScheduled} hrs ({cg.otHours} hrs OT)
+                </div>
+              </div>
             </div>
+          ))
+        ) : (
+          <div className="bg-emerald-50 border border-emerald-200/80 text-emerald-700 rounded-xl p-3.5 flex items-center gap-2 text-xs font-semibold">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            Zero overtime breaches active across roster
           </div>
-        </div>
+        )}
 
-        <div className="bg-accent-red/5 border border-accent-red/20 rounded-xl p-3 flex gap-3 items-center">
-          <Avatar src="" fallback="T" size="sm" />
-          <div className="flex-1 min-w-0">
-            <div className="font-medium text-sm text-text-primary">Thomas Wright</div>
-            <div className="text-xs text-accent-red flex items-center gap-1">
-              <AlertCircle className="w-3 h-3" /> 41.0 hrs (1.0 hr OT)
-            </div>
-          </div>
-        </div>
-
-        {/* Healthy pill */}
-        <div className="mt-4 bg-accent-green/10 text-accent-green rounded-xl p-3 flex items-center gap-2 text-sm font-medium">
-          <CheckCircle2 className="w-4 h-4" />
-          98% of staff under 40 hours
+        <div className="bg-[#EEF2FF] text-[#3F5BD9] rounded-xl p-3 flex items-center gap-2 text-xs font-semibold tabular-nums">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          {underLimitPct}% of staff under {state.caregivers[0]?.maxWeeklyHours ?? 40}h threshold
         </div>
       </div>
 
-      <div className="space-y-2 mt-6 pt-4 border-t border-border-subtle text-sm">
+      <div className="space-y-2 mt-5 pt-4 border-t border-slate-100 text-xs tabular-nums">
         <div className="flex justify-between">
-          <span className="text-text-secondary">Total OT Hours</span>
-          <span className="font-semibold text-text-primary">14.5 hrs</span>
+          <span className="text-slate-500">Total OT Hours</span>
+          <span className="font-bold text-slate-900">{totalOtHours.toFixed(1)} hrs</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-text-secondary">Est. OT Cost</span>
-          <span className="font-semibold text-accent-red">$543.75</span>
+          <span className="text-slate-500">Est. OT Cost (1.5x)</span>
+          <span className="font-bold text-rose-600">${estOtCost.toFixed(2)}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-text-secondary">Approaching OT</span>
-          <span className="font-semibold text-accent-amber">5 staff</span>
+          <span className="text-slate-500">Approaching OT (90%+)</span>
+          <span className="font-bold text-amber-600">{approachingCount} staff</span>
         </div>
       </div>
     </Card>

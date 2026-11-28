@@ -10,13 +10,15 @@ import { CreateShiftModal } from "@/components/scheduling/CreateShiftModal";
 import { toast } from "sonner";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import {
+  buildCreateShiftInputFromModal,
   mapAgencyCaregiversToScheduling,
   mapAgencyVisitsToShifts,
 } from "@/lib/scheduling/agencyShiftAdapter";
 import type { Shift } from "@/lib/scheduling/mockData";
 
 export default function ScheduledShiftsCalendarPage() {
-  const { state, assignShift, triggerCallOff, createShift } = useAgencyStore();
+  const { state, assignShift, autoAssignBestCaregiver, triggerCallOff, createShift } =
+    useAgencyStore();
   const [viewMode, setViewMode] = useState<"Day" | "Week" | "Month">("Day");
   const [activeFilter, setActiveFilter] = useState("All Shifts");
 
@@ -51,23 +53,23 @@ export default function ScheduledShiftsCalendarPage() {
     toast.warning("Call-off triggered — backfill offers dispatched.");
   };
 
-  const handleCreateShift = (newShift: Shift) => {
-    const client =
-      state.clients.find((c) =>
-        c.name.toLowerCase().includes(newShift.patientName.toLowerCase())
-      ) ?? state.clients[0];
-    if (!client) return;
+  const handleCreateShift = (newShift: Shift, options?: { autoMatch?: boolean }) => {
+    const built = buildCreateShiftInputFromModal(newShift, state.clients);
+    if (!built) return;
 
-    createShift({
-      clientId: client.id,
-      caregiverId: null,
-      scheduledStart: "10:00 AM",
-      scheduledEnd: "02:00 PM",
-      scheduledHours: 4,
-      requiredSkills: newShift.requiredSkills,
-      region: newShift.region,
-    });
-    toast.success(`Shift created for ${client.name}.`);
+    const created = createShift(built.input);
+    if (created && options?.autoMatch) {
+      const matched = autoAssignBestCaregiver(created.id);
+      toast.success(
+        matched
+          ? `Shift ${created.shiftNumber} scheduled & auto-matched for ${built.client.name}.`
+          : `Shift ${created.shiftNumber} created for ${built.client.name}.`
+      );
+      return;
+    }
+    if (created) {
+      toast.success(`Shift ${created.shiftNumber} created for ${built.client.name}.`);
+    }
   };
 
   const selectedShift = shifts.find((s) => s.id === selectedShiftId) || null;
@@ -103,6 +105,7 @@ export default function ScheduledShiftsCalendarPage() {
         viewMode={viewMode}
         setViewMode={setViewMode}
         openShiftsCount={openShiftsCount}
+        totalShiftsCount={shifts.length}
         onCreateShift={() => setIsCreateModalOpen(true)}
       />
 

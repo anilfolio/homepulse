@@ -2,8 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, MapPin, UserCircle, ArrowRight } from "lucide-react";
+import { Search, MapPin, ArrowRight, ShieldAlert, Clock } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export default function FieldClientsPage() {
@@ -22,26 +24,34 @@ export default function FieldClientsPage() {
     );
   }, [state.clients, searchQuery]);
 
+  const highRiskCount = state.clients.filter((c) => c.fallRiskLevel === "High").length;
+  const authWatchCount = state.clients.filter((c) => c.authorizedUnitsRemaining <= 16).length;
+
   return (
-    <div className="w-full animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Field Client Roster</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Live clients synced with active caregiver schedules, fall risk monitoring, and 360 care charts.
-          </p>
-        </div>
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search clients or payer..."
-            className="pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal/20 focus:border-brand-teal w-full sm:w-64"
-          />
-        </div>
-      </div>
+    <div className="w-full space-y-5 animate-in fade-in duration-500">
+      <PageHeroHeader
+        eyebrow="Field Territory Roster"
+        title="Assigned Client Telemetry & Charts"
+        subtitle="Monitor home environments, fall-risk precautions, authorization unit burn, and assigned caregivers across your territory."
+        stats={[
+          { label: "Active Territory Clients", value: state.clients.length, accent: "blue" },
+          { label: "High Fall Risk", value: highRiskCount, accent: highRiskCount > 0 ? "rose" : "mint" },
+          { label: "Auth Watch (<=16u)", value: authWatchCount, accent: authWatchCount > 0 ? "amber" : "mint" },
+          { label: "Supervisory Ready", value: state.supervisoryVisits.filter((v) => v.status === "completed").length, accent: "mint" },
+        ]}
+        actions={
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search client or payer..."
+              className="pl-10 pr-4 py-2 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[#57EAB6]/50 w-full sm:w-64"
+            />
+          </div>
+        }
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredClients.map((client) => {
@@ -49,44 +59,72 @@ export default function FieldClientsPage() {
             (v) => v.clientId === client.id && v.caregiverId !== null
           );
           const primaryCg = latestVisit ? getCaregiverById(latestVisit.caregiverId) : undefined;
+          const unitPct = Math.min(
+            100,
+            Math.round(
+              (client.authorizedUnitsRemaining / Math.max(1, client.authorizedUnitsTotal)) * 100
+            )
+          );
 
           return (
             <Card
               key={client.id}
-              className="p-4 shadow-sm border-slate-200 hover:shadow-md hover:border-brand-teal/40 transition-all cursor-pointer flex flex-col justify-between gap-3"
+              interactive
+              className="p-5 flex flex-col justify-between gap-4 border-slate-200/90"
               onClick={() => router.push(`/patients/${client.id}`)}
             >
-              <div className="flex items-start gap-4">
-                <UserCircle className="w-10 h-10 text-brand-teal shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-bold text-slate-900 text-base truncate">{client.name}</h3>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                        client.fallRiskLevel === "High"
-                          ? "bg-rose-50 text-rose-700 border border-rose-200"
-                          : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {client.fallRiskLevel} Risk
+              <div className="space-y-3">
+                <div className="flex items-start gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#141D3C] to-[#2B3D78] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
+                    {client.name
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((n) => n[0])
+                      .join("")}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-bold text-slate-900 text-base truncate">{client.name}</h3>
+                      <Badge variant={client.fallRiskLevel === "High" ? "error" : "default"}>
+                        {client.fallRiskLevel === "High" && <ShieldAlert className="w-3 h-3" />}
+                        {client.fallRiskLevel} Risk
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1 truncate">
+                      <MapPin className="w-3 h-3 text-[#6C88FF] shrink-0" /> {client.address}, {client.cityStateZip}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-slate-50/90 border border-slate-200/70 p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Authorized Units</span>
+                    <span className="font-bold text-slate-800 tabular-nums">
+                      {client.authorizedUnitsRemaining} / {client.authorizedUnitsTotal} u ({unitPct}%)
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1 truncate">
-                    <MapPin className="w-3 h-3 shrink-0" /> {client.address}, {client.cityStateZip}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    <span className="bg-slate-100 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded-md">
-                      Caregiver: {primaryCg?.name ?? "Awaiting Assignment"}
+                  <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${unitPct <= 25 ? "bg-amber-500" : "bg-[#6C88FF]"}`}
+                      style={{ width: `${unitPct}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-slate-500 flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> Primary CG
                     </span>
-                    <span className="bg-indigo-50 text-indigo-700 text-[10px] font-semibold px-2 py-0.5 rounded-md">
-                      {client.payer} • {client.authorizedUnitsRemaining}u left
+                    <span className="font-semibold text-slate-800 truncate max-w-[160px]">
+                      {primaryCg?.name ?? "Awaiting Assign"}
                     </span>
                   </div>
                 </div>
               </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-brand-teal">
-                <span>Open 360 Client Chart</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#3F5BD9]">
+                <span>{client.payer} • {client.serviceCode}</span>
+                <span className="inline-flex items-center gap-1">
+                  Open 360 Chart <ArrowRight className="w-3.5 h-3.5" />
+                </span>
               </div>
             </Card>
           );

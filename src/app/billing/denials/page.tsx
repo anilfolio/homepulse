@@ -1,19 +1,33 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Card } from "@/components/ui/Card";
-import { XCircle, RefreshCw, Sparkles, CheckCircle2 } from "lucide-react";
+import { XCircle, RefreshCw, Sparkles, CheckCircle2, FileText, DollarSign, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
+import { Card } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export default function DenialsPage() {
   const { state, moveClaimStatus, generateAiAppealDraft, logAuditEvent } = useAgencyStore();
   const [appealDrafts, setAppealDrafts] = useState<Record<string, string>>({});
+  const [payerFilter, setPayerFilter] = useState<string>("All");
 
   const deniedClaims = useMemo(
     () => state.claims.filter((c) => c.status === "Denied"),
     [state.claims]
   );
+
+  const filteredDenials = useMemo(
+    () =>
+      payerFilter === "All"
+        ? deniedClaims
+        : deniedClaims.filter((c) => c.payer === payerFilter),
+    [deniedClaims, payerFilter]
+  );
+
+  const deniedVolume = deniedClaims.reduce((sum, c) => sum + c.amount, 0);
+  const draftsCount = Object.keys(appealDrafts).length + deniedClaims.filter((c) => Boolean(c.appealDraft)).length;
 
   const handleResubmit = (claimId: string, patientName: string) => {
     moveClaimStatus(claimId, "Submitted");
@@ -34,69 +48,104 @@ export default function DenialsPage() {
   };
 
   return (
-    <div className="w-full animate-in fade-in duration-500 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Claims Denials Management</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Live denied claims from Revenue Cycle pipeline with 1-click AI appeal drafting &amp; clearinghouse resubmission.
-          </p>
-        </div>
-        <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 w-fit">
-          {deniedClaims.length} Denied Claim(s)
-        </span>
-      </div>
+    <div className="w-full space-y-5 animate-in fade-in duration-500">
+      <PageHeroHeader
+        eyebrow="Revenue Cycle Protection"
+        title="Claims Denials Recovery Console"
+        subtitle="Real-time denied claim triage powered by EVV telemetry cross-referencing and automated AI payer appeal drafting."
+        stats={[
+          { label: "Open Denied Claims", value: deniedClaims.length, accent: deniedClaims.length > 0 ? "rose" : "mint" },
+          { label: "Revenue at Risk", value: `$${deniedVolume.toLocaleString()}`, accent: "amber" },
+          { label: "AI Appeal Drafts", value: draftsCount, accent: "blue" },
+          { label: "EVV Backing Rate", value: "100%", accent: "mint" },
+        ]}
+        actions={
+          <div className="flex items-center gap-1.5 bg-white/10 p-1 rounded-xl border border-white/15">
+            {["All", "Medicare", "Medicaid", "Commercial"].map((payer) => (
+              <button
+                key={payer}
+                type="button"
+                onClick={() => setPayerFilter(payer)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  payerFilter === payer
+                    ? "bg-white text-[#141D3C] shadow-xs"
+                    : "text-slate-200 hover:text-white hover:bg-white/10"
+                }`}
+              >
+                {payer}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
-      {deniedClaims.length === 0 ? (
-        <Card className="p-10 text-center border-emerald-200 bg-emerald-50/40">
-          <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
-          <h3 className="font-bold text-slate-900">Zero Denied Claims Open</h3>
-          <p className="text-sm text-slate-500 mt-1">All denied claims have been appealed, corrected, or resubmitted.</p>
+      {filteredDenials.length === 0 ? (
+        <Card className="p-12 text-center border-emerald-200/80 bg-emerald-50/40">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+            <CheckCircle2 className="w-6 h-6" />
+          </div>
+          <h3 className="font-bold text-slate-900 text-base">Zero Denied Claims in Queue</h3>
+          <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+            All filtered denied claims have been resolved, appealed, or cleanly resubmitted to the clearinghouse.
+          </p>
         </Card>
       ) : (
         <div className="space-y-4">
-          {deniedClaims.map((claim) => {
+          {filteredDenials.map((claim) => {
             const draft = appealDrafts[claim.id] || claim.appealDraft;
             return (
-              <Card key={claim.id} className="p-5 shadow-sm border-slate-200 space-y-4">
-                <div className="flex flex-col md:flex-row justify-between items-start gap-4">
-                  <div className="flex gap-4">
-                    <div className="mt-1 bg-rose-100 p-2.5 rounded-xl text-rose-600 h-fit shrink-0">
-                      <XCircle className="w-6 h-6" />
+              <Card key={claim.id} className="p-5 sm:p-6 space-y-4 border-slate-200/90">
+                <div className="flex flex-col lg:flex-row justify-between items-start gap-4">
+                  <div className="flex gap-4 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                      <XCircle className="w-5 h-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0 space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-bold text-slate-900 text-lg">Claim #{claim.id}</h3>
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                          {claim.serviceCode} • ${claim.amount.toFixed(2)}
+                        <h3 className="font-bold text-slate-900 text-base sm:text-lg tracking-tight">
+                          Claim #{claim.id}
+                        </h3>
+                        <Badge variant="brand">{claim.payer}</Badge>
+                        <Badge variant="neutral">{claim.serviceCode}</Badge>
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-900 tabular-nums bg-slate-100 px-2.5 py-0.5 rounded-full">
+                          <DollarSign className="w-3 h-3 text-slate-500" />
+                          {claim.amount.toFixed(2)}
                         </span>
                       </div>
-                      <div className="text-sm text-slate-700 mt-1.5 space-y-0.5">
-                        <p>
-                          <strong>Client:</strong> {claim.patientName} • <strong>Payer:</strong> {claim.payer}
-                        </p>
-                        <p>
-                          <strong>Date of Service:</strong> {claim.date} • <strong>Auth #:</strong> {claim.authNumber}
-                        </p>
+                      <div className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span>
+                          <strong className="text-slate-800">Client:</strong> {claim.patientName}
+                        </span>
+                        <span>
+                          <strong className="text-slate-800">DOS:</strong> {claim.date}
+                        </span>
+                        <span>
+                          <strong className="text-slate-800">Auth #:</strong>{" "}
+                          <span className="font-mono text-xs">{claim.authNumber}</span>
+                        </span>
                       </div>
-                      <div className="mt-3 bg-rose-50 text-rose-800 p-3 rounded-lg border border-rose-100 text-sm font-medium">
-                        <strong>Denial Reason:</strong>{" "}
-                        {claim.denialReason || "Missing EVV attestation / payer modifier alignment needed."}
+                      <div className="mt-2 bg-rose-50/90 text-rose-900 p-3 rounded-xl border border-rose-200/80 text-xs sm:text-sm flex items-start gap-2">
+                        <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Denial Reason:</strong>{" "}
+                          {claim.denialReason || "Missing EVV attestation or payer modifier alignment required."}
+                        </span>
                       </div>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full lg:w-auto justify-end">
                     <button
                       type="button"
                       onClick={() => handleGenerateAppeal(claim.id)}
-                      className="bg-indigo-50 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-xl text-xs font-semibold hover:bg-indigo-100 transition-colors flex items-center gap-1.5"
+                      className="bg-indigo-50 text-[#3F5BD9] border border-indigo-200 px-4 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-100 transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" /> Draft AI Appeal
                     </button>
                     <button
                       type="button"
                       onClick={() => handleResubmit(claim.id, claim.patientName)}
-                      className="bg-brand-teal text-white px-4 py-2 rounded-xl text-xs font-semibold hover:bg-teal-600 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                      className="hp-primary-btn text-white px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" /> Correct &amp; Resubmit
                     </button>
@@ -104,9 +153,9 @@ export default function DenialsPage() {
                 </div>
 
                 {draft && (
-                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
-                    <div className="font-bold text-indigo-700 mb-1 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5" /> AI-Generated Appeal Letter
+                  <div className="p-4 bg-gradient-to-br from-slate-50 to-indigo-50/40 border border-indigo-200/70 rounded-xl text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
+                    <div className="font-bold text-[#3F5BD9] mb-1.5 flex items-center gap-1.5">
+                      <FileText className="w-3.5 h-3.5" /> AI-Generated Payer Appeal Letter (EVV Attested)
                     </div>
                     {draft}
                   </div>

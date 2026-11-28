@@ -10,16 +10,19 @@ export function cn(...inputs: ClassValue[]) {
 interface CardProps extends HTMLMotionProps<"div"> {
   className?: string;
   noPadding?: boolean;
+  interactive?: boolean;
 }
 
 export const Card = React.forwardRef<HTMLDivElement, CardProps>(
-  ({ className, children, noPadding = false, ...props }, ref) => {
+  ({ className, children, noPadding = false, interactive = false, ...props }, ref) => {
     return (
       <motion.div
         ref={ref}
         className={cn(
-          "bg-white/70 backdrop-blur-xl rounded-2xl border border-white shadow-[0_6px_32px_rgba(0,0,0,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 relative overflow-hidden",
-          !noPadding && "",
+          "bg-white/95 backdrop-blur-xl rounded-2xl border border-[#E2E6F3]/95 shadow-[0_6px_28px_rgba(20,29,60,0.04)] transition-all duration-200 relative overflow-hidden",
+          !noPadding && "p-5",
+          interactive &&
+            "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(20,29,60,0.08)] hover:border-[#6C88FF]/50",
           className
         )}
         {...props}
@@ -43,12 +46,12 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center justify-between mb-4", className)}>
-      <div>
-        <h3 className="text-base font-semibold text-text-primary">{title}</h3>
-        {subtitle && <p className="text-sm text-text-secondary mt-0.5">{subtitle}</p>}
+    <div className={cn("flex items-center justify-between gap-3 mb-4", className)}>
+      <div className="min-w-0">
+        <h3 className="text-base font-semibold text-slate-900 tracking-tight truncate">{title}</h3>
+        {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
       </div>
-      {action && <div className="text-sm">{action}</div>}
+      {action && <div className="text-sm shrink-0">{action}</div>}
     </div>
   );
 }

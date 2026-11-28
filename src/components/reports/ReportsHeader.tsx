@@ -1,5 +1,10 @@
+"use client";
+
 import React from "react";
-import { Calendar, FileDown } from "lucide-react";
+import { Calendar, FileDown, Download } from "lucide-react";
+import { toast } from "sonner";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 interface ReportsHeaderProps {
   savedCount?: number;
@@ -7,42 +12,111 @@ interface ReportsHeaderProps {
   onBuildCustom?: () => void;
 }
 
-export function ReportsHeader({ savedCount, scheduledCount, onBuildCustom }: ReportsHeaderProps) {
+export function ReportsHeader({
+  savedCount = 0,
+  scheduledCount = 0,
+  onBuildCustom,
+}: ReportsHeaderProps) {
+  const { state, logAuditEvent } = useAgencyStore();
+
+  const handleExportExecutiveCsv = () => {
+    const rows = [
+      ["Section", "Metric", "Value"],
+      ["Operations", "Total Scheduled Visits", String(state.visits.length)],
+      [
+        "Operations",
+        "Open / Call-Off Shifts",
+        String(
+          state.visits.filter((v) => v.status === "Unfilled" || v.status === "Call-Off")
+            .length
+        ),
+      ],
+      [
+        "Compliance",
+        "EVV Verified Visits",
+        String(state.visits.filter((v) => v.evvCompliance === "Verified").length),
+      ],
+      [
+        "Compliance",
+        "Open Incidents",
+        String(state.incidents.filter((i) => i.status !== "Closed").length),
+      ],
+      ["Workforce", "Active Caregivers", String(state.caregivers.length)],
+      [
+        "Revenue",
+        "Total Claims Queue USD",
+        String(state.claims.reduce((s, c) => s + c.amount, 0)),
+      ],
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `homepulse-executive-summary-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    logAuditEvent({
+      action: "EXPORT",
+      resourceType: "Compliance",
+      resourceId: "EXEC-CSV",
+      summary: "Exported Agency Executive Summary CSV.",
+    });
+    toast.success("Executive Summary CSV downloaded & HIPAA audit logged.");
+  };
+
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3">
-      <div>
-        <h1 className="text-base font-semibold text-slate-900 mb-1">Reports & Analytics</h1>
-        {savedCount !== undefined && scheduledCount !== undefined && (
-          <p className="text-xs text-slate-500">
-            {savedCount} saved reports · {scheduledCount} scheduled
-          </p>
-        )}
-      </div>
+    <PageHeroHeader
+      eyebrow="Business Intelligence & Compliance Exports"
+      title="Executive Reports & Analytics"
+      subtitle={`${savedCount} saved templates · ${scheduledCount} automated schedules · Real-time Agency Store metrics.`}
+      className="mb-4"
+      stats={[
+        { label: "Saved Reports", value: savedCount, accent: "blue" },
+        { label: "Scheduled Feeds", value: scheduledCount, accent: "mint" },
+        { label: "Live Visits Tracked", value: state.visits.length, accent: "mint" },
+      ]}
+      actions={
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-3.5 py-2 text-white">
+            <Calendar className="w-3.5 h-3.5 text-[#57EAB6]" />
+            <select className="bg-transparent border-none text-white text-xs focus:ring-0 cursor-pointer outline-none font-semibold">
+              <option value="last30" className="text-slate-900">
+                Last 30 Days
+              </option>
+              <option value="thisMonth" className="text-slate-900">
+                This Month
+              </option>
+              <option value="thisQuarter" className="text-slate-900">
+                This Quarter
+              </option>
+              <option value="ytd" className="text-slate-900">
+                Year to Date
+              </option>
+            </select>
+          </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        {/* Global Date Range Selector */}
-        <div className="flex items-center gap-2 bg-white rounded-full px-4 py-2 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)]">
-          <Calendar className="w-4 h-4 text-slate-400" />
-          <select className="bg-transparent border-none text-slate-700 text-sm focus:ring-0 cursor-pointer outline-none font-medium">
-            <option value="last30">Last 30 Days</option>
-            <option value="thisMonth">This Month</option>
-            <option value="lastMonth">Last Month</option>
-            <option value="thisQuarter">This Quarter</option>
-            <option value="ytd">Year to Date</option>
-          </select>
-        </div>
-
-        {/* Generate Report Button */}
-        {onBuildCustom && (
           <button
-            onClick={onBuildCustom}
-            className="flex items-center gap-2 bg-brand-teal hover:bg-brand-teal/90 text-white px-5 py-2 rounded-full font-medium transition-colors shadow-[0_6px_32px_rgba(0,0,0,0.06)]"
+            type="button"
+            onClick={handleExportExecutiveCsv}
+            className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer"
           >
-            <FileDown className="w-4 h-4" />
-            <span>Generate Report</span>
+            <Download className="w-3.5 h-3.5 text-[#57EAB6]" />
+            Export CSV
           </button>
-        )}
-      </div>
-    </div>
+
+          {onBuildCustom && (
+            <button
+              type="button"
+              onClick={onBuildCustom}
+              className="inline-flex items-center gap-1.5 bg-[#57EAB6] hover:bg-[#46D9A5] text-[#141D3C] px-4 py-2 rounded-full text-xs font-bold transition-colors shadow-md cursor-pointer"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>Custom Builder</span>
+            </button>
+          )}
+        </div>
+      }
+    />
   );
 }

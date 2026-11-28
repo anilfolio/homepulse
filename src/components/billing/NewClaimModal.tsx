@@ -1,6 +1,11 @@
-import React, { useState } from "react";
+"use client";
+
+import React, { useMemo, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { Upload } from "lucide-react";
+import { toast } from "sonner";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { AgencyClaim } from "@/types/agency";
+import { loadAgencyMasterSettings } from "@/lib/settings/agencySettingsStore";
 
 interface NewClaimModalProps {
   isOpen: boolean;
@@ -8,121 +13,190 @@ interface NewClaimModalProps {
 }
 
 export function NewClaimModal({ isOpen, onClose }: NewClaimModalProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { state, createClaim } = useAgencyStore();
+  const [clientId, setClientId] = useState(() => state.clients[0]?.id ?? "");
+  const [visitId, setVisitId] = useState<string>("");
+  const [payerOverride, setPayerOverride] = useState<AgencyClaim["payer"] | "">("");
+  const [serviceCodeOverride, setServiceCodeOverride] = useState("");
+  const [amountOverride, setAmountOverride] = useState("");
+  const [authOverride, setAuthOverride] = useState("");
+  const [serviceDate, setServiceDate] = useState("2026-07-22");
+
+  const activeClient =
+    state.clients.find((c) => c.id === clientId) ?? state.clients[0];
+
+  const clientCompletedVisits = useMemo(
+    () =>
+      state.visits.filter(
+        (v) => v.clientId === activeClient?.id && !v.claimId
+      ),
+    [activeClient?.id, state.visits]
+  );
+
+  const serviceLines = loadAgencyMasterSettings().serviceLines;
+  const effectiveServiceCode =
+    serviceCodeOverride || activeClient?.serviceCode || serviceLines[0]?.code || "T1019";
+  const matchedRate =
+    serviceLines.find((s) => s.code === effectiveServiceCode)?.billRate ??
+    activeClient?.hourlyBillRate ??
+    34;
+  const linkedVisit = clientCompletedVisits.find((v) => v.id === visitId);
+  const effectiveAmount =
+    amountOverride !== ""
+      ? amountOverride
+      : String(Math.round((linkedVisit?.scheduledHours ?? 4) * matchedRate));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
-      onClose();
-    }, 800);
+    if (!activeClient) return;
+
+    const created = createClaim({
+      clientId: activeClient.id,
+      visitId: visitId || null,
+      payer: (payerOverride || activeClient.payer) as AgencyClaim["payer"],
+      serviceCode: effectiveServiceCode,
+      amount: Number(effectiveAmount) || 0,
+      authNumber: authOverride || activeClient.authNumber,
+      date: serviceDate,
+    });
+
+    if (created) {
+      toast.success(
+        `Claim ${created.id} created ($${created.amount}) · Scrub: ${created.scrubStatus}`
+      );
+    }
+    setVisitId("");
+    setAmountOverride("");
+    setServiceCodeOverride("");
+    setAuthOverride("");
+    onClose();
   };
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Create New Claim"
-      description="Enter claim details to generate an 837/CMS-1500 format claim."
+      title="Create 837P / CMS-1500 Claim"
+      description="Auto-populates client authorization, HCPCS bill rate from Master Settings, and EVV verification."
       maxWidth="xl"
       footer={
         <>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors"
+            className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer"
           >
             Cancel
           </button>
           <button
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="px-4 py-2 text-base font-semibold text-white bg-brand-teal rounded-xl hover:bg-brand-teal/90 transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+            type="submit"
+            form="new-claim-form"
+            className="hp-primary-btn px-5 py-2 text-sm font-semibold cursor-pointer"
           >
-            {isSubmitting ? "Generating..." : "Generate Claim"}
+            Generate &amp; Sync Claim
           </button>
         </>
       }
     >
-      <form id="new-claim-form" onSubmit={handleSubmit} className="space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700">Patient <span className="text-red-500">*</span></label>
-            <select required className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal/20 focus:border-brand-teal transition-all">
-              <option value="">Search patient...</option>
-              <option value="1">Eleanor Ruth Whitfield</option>
-              <option value="2">James Sullivan</option>
-              <option value="3">Martha Jones</option>
+      <form id="new-claim-form" onSubmit={handleSubmit} className="space-y-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Client *</label>
+            <select
+              required
+              value={activeClient?.id ?? ""}
+              onChange={(e) => {
+                setClientId(e.target.value);
+                setVisitId("");
+                setAmountOverride("");
+              }}
+              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm"
+            >
+              {state.clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.payer} · {c.authNumber})
+                </option>
+              ))}
             </select>
           </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700">Payer <span className="text-red-500">*</span></label>
-            <select required className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal/20 focus:border-brand-teal transition-all">
-              <option value="">Select payer...</option>
-              <option value="medicare">Medicare</option>
-              <option value="medicaid">Medicaid</option>
-              <option value="private">Private Insurance</option>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">
+              Link Unbilled Visit (Optional EVV Anchor)
+            </label>
+            <select
+              value={visitId}
+              onChange={(e) => setVisitId(e.target.value)}
+              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm"
+            >
+              <option value="">Standalone Claim (No specific shift)</option>
+              {clientCompletedVisits.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.evvId} · {v.scheduledHours}h ({v.evvCompliance})
+                </option>
+              ))}
             </select>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700">Date of Service</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Payer</label>
+            <select
+              value={payerOverride || activeClient?.payer || "Medicare"}
+              onChange={(e) =>
+                setPayerOverride(e.target.value as AgencyClaim["payer"])
+              }
+              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm"
+            >
+              <option value="Medicare">Medicare</option>
+              <option value="Medicaid">Medicaid</option>
+              <option value="Private Pay">Private Pay</option>
+              <option value="Commercial">Commercial</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Service Date</label>
             <input
               type="date"
               required
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal/20 focus:border-brand-teal transition-all"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700">Service Code (CPT/HCPCS)</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. T1019"
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal/20 focus:border-brand-teal transition-all"
+              value={serviceDate}
+              onChange={(e) => setServiceDate(e.target.value)}
+              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700">Total Billed Amount ($)</label>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">HCPCS / CPT Code</label>
+            <input
+              type="text"
+              required
+              value={effectiveServiceCode}
+              onChange={(e) => setServiceCodeOverride(e.target.value)}
+              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-mono"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Authorization #</label>
+            <input
+              type="text"
+              value={authOverride || activeClient?.authNumber || ""}
+              onChange={(e) => setAuthOverride(e.target.value)}
+              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-mono"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Billed Amount ($)</label>
             <input
               type="number"
-              min="0"
-              step="0.01"
+              min="1"
+              step="1"
               required
-              placeholder="0.00"
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal/20 focus:border-brand-teal transition-all"
+              value={effectiveAmount}
+              onChange={(e) => setAmountOverride(e.target.value)}
+              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm tabular-nums"
             />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700">Provider NPI</label>
-            <input
-              type="text"
-              placeholder="10-digit NPI"
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal/20 focus:border-brand-teal transition-all"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-slate-700">Attach Supporting Documents</label>
-          <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-300 border-dashed rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
-            <div className="space-y-1 text-center">
-              <Upload className="mx-auto h-8 w-8 text-slate-400" />
-              <div className="flex text-sm text-slate-600">
-                <span className="relative cursor-pointer bg-transparent rounded-md font-medium text-brand-teal hover:text-teal-600 focus-within:outline-none">
-                  Upload a file
-                </span>
-                <p className="pl-1">or drag and drop</p>
-              </div>
-              <p className="text-xs text-slate-500">PDF, PNG, JPG up to 10MB</p>
-            </div>
           </div>
         </div>
       </form>

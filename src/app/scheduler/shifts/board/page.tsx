@@ -10,6 +10,7 @@ import { CreateShiftModal } from "@/components/scheduling/CreateShiftModal";
 import { toast } from "sonner";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import {
+  buildCreateShiftInputFromModal,
   mapAgencyCaregiversToScheduling,
   mapAgencyVisitsToShifts,
   mapBoardToAgencyStatus,
@@ -21,6 +22,7 @@ export default function ScheduledShiftsBoardPage() {
     state,
     updateVisitStatus,
     assignShift,
+    autoAssignBestCaregiver,
     triggerCallOff,
     createShift,
   } = useAgencyStore();
@@ -64,23 +66,23 @@ export default function ScheduledShiftsBoardPage() {
     toast.warning("Call-off logged & Smart Dispatch backfill triggered.");
   };
 
-  const handleCreateShift = (newShift: Shift) => {
-    const client =
-      state.clients.find((c) =>
-        c.name.toLowerCase().includes(newShift.patientName.toLowerCase())
-      ) ?? state.clients[0];
-    if (!client) return;
+  const handleCreateShift = (newShift: Shift, options?: { autoMatch?: boolean }) => {
+    const built = buildCreateShiftInputFromModal(newShift, state.clients);
+    if (!built) return;
 
-    createShift({
-      clientId: client.id,
-      caregiverId: null,
-      scheduledStart: "09:00 AM",
-      scheduledEnd: "01:00 PM",
-      scheduledHours: 4,
-      requiredSkills: newShift.requiredSkills,
-      region: newShift.region,
-    });
-    toast.success(`New shift created for ${client.name}.`);
+    const created = createShift(built.input);
+    if (created && options?.autoMatch) {
+      const matched = autoAssignBestCaregiver(created.id);
+      toast.success(
+        matched
+          ? `Shift ${created.shiftNumber} created & auto-matched for ${built.client.name}.`
+          : `Shift ${created.shiftNumber} created for ${built.client.name} (awaiting match).`
+      );
+      return;
+    }
+    if (created) {
+      toast.success(`Shift ${created.shiftNumber} created for ${built.client.name}.`);
+    }
   };
 
   const selectedShift = shifts.find((s) => s.id === selectedShiftId) || null;
@@ -116,6 +118,7 @@ export default function ScheduledShiftsBoardPage() {
         viewMode={viewMode}
         setViewMode={setViewMode}
         openShiftsCount={openShiftsCount}
+        totalShiftsCount={shifts.length}
         onCreateShift={() => setIsCreateModalOpen(true)}
       />
 

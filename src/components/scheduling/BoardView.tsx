@@ -22,9 +22,10 @@ import { Card } from "@/components/ui/Card";
 import clsx from "clsx";
 
 const COLUMNS: { id: ShiftStatus; label: string; color: string; dot: string }[] = [
-  { id: "Unfilled", label: "Unfilled", color: "border-red-200", dot: "bg-red-500" },
+  { id: "Unfilled", label: "Unfilled", color: "border-rose-200", dot: "bg-rose-500" },
+  { id: "Call-Off", label: "Call-Offs", color: "border-orange-200", dot: "bg-orange-500" },
   { id: "Pending Confirmation", label: "Pending Confirmation", color: "border-amber-200", dot: "bg-amber-500" },
-  { id: "Confirmed", label: "Confirmed", color: "border-brand-teal/30", dot: "bg-brand-teal" },
+  { id: "Confirmed", label: "Confirmed", color: "border-[#C7D2FE]", dot: "bg-[#6C88FF]" },
   { id: "In Progress", label: "In Progress", color: "border-blue-200", dot: "bg-blue-500" },
   { id: "Completed", label: "Completed", color: "border-emerald-200", dot: "bg-emerald-500" },
 ];

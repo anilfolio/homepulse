@@ -16,6 +16,9 @@ import {
   ArrowRight,
   Settings,
   ShieldCheck,
+  Lock,
+  Unlock,
+  Plus,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import clsx from "clsx";
@@ -37,11 +40,61 @@ export default function PayrollPage() {
   const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [dailyOtEnabled, setDailyOtEnabled] = useState(true);
   const [doubleTimeEnabled, setDoubleTimeEnabled] = useState(true);
+  const [holdEvvExceptions, setHoldEvvExceptions] = useState(false);
+  const [surgeActive, setSurgeActive] = useState(false);
+  const [adjustments, setAdjustments] = useState<Record<string, number>>({});
+  const [isLocked, setIsLocked] = useState(false);
 
   const payrollSummary = useMemo(
-    () => calculateAgencyPayroll(state.caregivers, state.visits, state.clients),
-    [state.caregivers, state.visits, state.clients]
+    () =>
+      calculateAgencyPayroll(state.caregivers, state.visits, state.clients, {
+        dailyOtEnabled,
+        doubleTimeEnabled,
+        holdEvvExceptions,
+        surgeMultiplier: surgeActive ? 1.25 : 1,
+        adjustments,
+      }),
+    [
+      adjustments,
+      dailyOtEnabled,
+      doubleTimeEnabled,
+      holdEvvExceptions,
+      state.caregivers,
+      state.clients,
+      state.visits,
+      surgeActive,
+    ]
   );
+
+  const handleToggleLock = () => {
+    const nextLocked = !isLocked;
+    setIsLocked(nextLocked);
+    logAuditEvent({
+      action: "PAYROLL_EXPORT",
+      resourceType: "Payroll",
+      resourceId: `PAYRUN-${selectedPayPeriod}`,
+      summary: nextLocked
+        ? `Approved & locked pay run (${selectedPayPeriod}, $${payrollSummary.totalGrossPayroll.toFixed(2)}).`
+        : `Reopened pay run (${selectedPayPeriod}) for adjustments.`,
+    });
+    toast[nextLocked ? "success" : "info"](
+      nextLocked
+        ? `Pay Run Locked ($${payrollSummary.totalGrossPayroll.toLocaleString()} · ${payrollSummary.agencyGrossMarginPct}% margin)`
+        : "Pay Run unlocked for adjustments."
+    );
+  };
+
+  const handleAdjustCaregiver = (cgId: string, name: string, delta: number) => {
+    if (isLocked) {
+      toast.error("Unlock Pay Run before editing adjustments.");
+      return;
+    }
+    setAdjustments((prev) => {
+      const nextVal = (prev[cgId] ?? 0) + delta;
+      return { ...prev, [cgId]: nextVal };
+    });
+    toast.success(`Adjusted bonus/retro pay for ${name} (${delta >= 0 ? "+" : ""}$${delta}).`);
+  };
 
   const totalScheduledHours = useMemo(
     () => Number(state.visits.reduce((sum, v) => sum + v.scheduledHours, 0).toFixed(1)),
@@ -167,8 +220,36 @@ export default function PayrollPage() {
 
             <button
               type="button"
+              onClick={() => setHoldEvvExceptions((v) => !v)}
+              className={clsx(
+                "flex items-center gap-2 border text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors cursor-pointer",
+                holdEvvExceptions
+                  ? "bg-amber-50 border-amber-300 text-amber-800"
+                  : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              )}
+            >
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              {holdEvvExceptions ? `EVV Hold Active (${payrollSummary.totalHeldHours}h held)` : "Hold EVV Exceptions"}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleLock}
+              className={clsx(
+                "flex items-center gap-2 text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition-colors cursor-pointer",
+                isLocked
+                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                  : "bg-[#141D3C] hover:bg-[#1E2B58] text-white"
+              )}
+            >
+              {isLocked ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4 text-[#57EAB6]" />}
+              {isLocked ? "Pay Run Locked" : "Approve & Lock Pay Run"}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setIsRulesOpen(true)}
-              className="flex items-center gap-2 bg-white border border-slate-200 text-sm font-medium text-slate-700 px-4 py-2 rounded-xl hover:bg-slate-50 transition-colors shadow-[0_8px_30px_rgb(0,0,0,0.04)] cursor-pointer"
+              className="flex items-center gap-2 bg-white border border-slate-200 text-sm font-medium text-slate-700 px-4 py-2 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
             >
               <Settings className="w-4 h-4 text-slate-400" />
               Rule Configuration
@@ -236,11 +317,16 @@ export default function PayrollPage() {
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className="text-[10px] font-medium bg-white text-slate-700 px-2 py-0.5 rounded-full border border-slate-200">
-                  Weekly &gt;40h OT
+                  {dailyOtEnabled ? "Daily >8h OT On" : "Weekly >40h Only"}
                 </span>
                 <span className="text-[10px] font-medium bg-white text-slate-700 px-2 py-0.5 rounded-full border border-slate-200">
-                  $0.67/mi IRS Mileage
+                  Gross Margin: {payrollSummary.agencyGrossMarginPct}%
                 </span>
+                {surgeActive && (
+                  <span className="text-[10px] font-bold bg-[#141D3C] text-[#57EAB6] px-2 py-0.5 rounded-full">
+                    1.25x Surge Multiplier
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -367,21 +453,39 @@ export default function PayrollPage() {
                         )}
                       </td>
                       <td className="px-4 py-3 text-right text-slate-600">${row.hourlyRate}/hr</td>
-                      <td className="px-4 py-3 text-right font-semibold text-slate-900">
-                        ${row.grossPay.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      <td className="px-4 py-3 text-right">
+                        <div className="font-semibold text-slate-900 tabular-nums">
+                          ${row.grossPay.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </div>
+                        <div className="text-[10px] text-emerald-700 font-semibold tabular-nums">
+                          {row.grossMarginPct}% margin {row.adjustmentUsd !== 0 ? `(Adj ${row.adjustmentUsd >= 0 ? "+" : ""}$${row.adjustmentUsd})` : ""}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        {row.exceptionCount > 0 ? (
-                          <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
-                            <AlertTriangle className="w-3.5 h-3.5" />
-                            {row.exceptionCount} Hold
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            EVV Ready
-                          </span>
-                        )}
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleAdjustCaregiver(row.caregiverId, row.name, 25);
+                            }}
+                            className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-[#EEF2FF] text-[#3F5BD9] text-[10px] font-bold hover:bg-[#E0E7FF] cursor-pointer"
+                            title="Add $25 Bonus / Retro Pay"
+                          >
+                            <Plus className="w-3 h-3" /> $25
+                          </button>
+                          {row.exceptionCount > 0 ? (
+                            <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-800 px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                              <AlertTriangle className="w-3 h-3" />
+                              {row.exceptionCount} Hold
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                              <CheckCircle2 className="w-3 h-3" />
+                              EVV Ready
+                            </span>
+                          )}
+                        </div>
                       </td>
                     </tr>
 
@@ -638,6 +742,27 @@ export default function PayrollPage() {
                       className={clsx(
                         "absolute top-1 w-4 h-4 bg-white rounded-full transition-all",
                         doubleTimeEnabled ? "right-1" : "left-1"
+                      )}
+                    />
+                  </button>
+                </div>
+                <div className="flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200">
+                  <div>
+                    <div className="font-semibold text-slate-900 text-sm">1.25x Urgent Surge Multiplier</div>
+                    <div className="text-xs text-slate-500">Applies surge pay boost across active worked shifts</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSurgeActive((v) => !v)}
+                    className={clsx(
+                      "w-10 h-6 rounded-full relative transition-colors cursor-pointer",
+                      surgeActive ? "bg-[#141D3C]" : "bg-slate-300"
+                    )}
+                  >
+                    <span
+                      className={clsx(
+                        "absolute top-1 w-4 h-4 bg-white rounded-full transition-all",
+                        surgeActive ? "right-1" : "left-1"
                       )}
                     />
                   </button>

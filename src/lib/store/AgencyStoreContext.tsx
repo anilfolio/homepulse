@@ -81,6 +81,43 @@ export interface CreateShiftInput {
   scheduledHours: number;
   requiredSkills: string[];
   region: string;
+  visitDate?: string;
+  visitDateLabel?: string;
+  visitNotes?: string;
+}
+
+export interface AdminClientInput {
+  name: string;
+  address: string;
+  cityStateZip?: string;
+  phone: string;
+  payer: AgencyClient["payer"];
+  serviceCode?: string;
+  serviceName?: string;
+  hourlyBillRate?: number;
+  authorizedUnitsTotal?: number;
+  fallRiskLevel?: AgencyClient["fallRiskLevel"];
+  authNumber?: string;
+}
+
+export interface AdminCaregiverInput {
+  name: string;
+  roleTitle: string;
+  credentials?: string[];
+  skills?: string[];
+  hourlyRate?: number;
+  maxWeeklyHours?: number;
+  complianceValid?: boolean;
+}
+
+export interface CreateClaimInput {
+  clientId: string;
+  visitId?: string | null;
+  payer?: AgencyClaim["payer"];
+  serviceCode: string;
+  amount: number;
+  authNumber?: string;
+  date?: string;
 }
 
 export interface SubmitPartnerReferralInput {
@@ -162,6 +199,13 @@ interface AgencyStoreContextValue {
   moveClaimStatus: (claimId: string, status: AgencyClaimStatus) => void;
   releaseClearedClaimsBatch: () => number;
   generateAiAppealDraft: (claimId: string) => string;
+  createClaim: (input: CreateClaimInput) => AgencyClaim | null;
+  updateClaim: (claimId: string, updates: Partial<AgencyClaim>) => void;
+  deleteClaim: (claimId: string) => void;
+  autoGenerateClaimsFromCompletedVisits: () => number;
+  approveVisitForBilling: (visitId: string, overrideReason?: string) => void;
+  transmitClaims837Batch: () => { batchId: string; count: number; totalAmount: number };
+  reconcileEra835Batch: () => { paidCount: number; deniedCount: number; totalPaid: number };
   // Wave 2: Partner, Intake, Clinical & QA Compliance
   submitPartnerReferral: (input: SubmitPartnerReferralInput) => AgencyReferral;
   createIntakeReferral: (input: CreateIntakeReferralInput) => AgencyReferral;
@@ -269,6 +313,13 @@ interface AgencyStoreContextValue {
   updatePartnerTeamMemberRole: (memberId: string, role: string) => void;
   removePartnerTeamMember: (memberId: string) => void;
   respondToPartnerReferralInfo: (referralId: string, note: string, attachmentName?: string) => void;
+  // Admin / Client & Caregiver Full CRUD (Synced Across All Portals)
+  addClient: (input: AdminClientInput) => AgencyClient;
+  updateClient: (clientId: string, updates: Partial<AgencyClient>) => void;
+  deleteClient: (clientId: string) => void;
+  addCaregiver: (input: AdminCaregiverInput) => AgencyCaregiver;
+  updateCaregiver: (caregiverId: string, updates: Partial<AgencyCaregiver>) => void;
+  deleteCaregiver: (caregiverId: string) => void;
   // Admin / Scenarios / Notifications
   executeBriefingAction: (actionType: BriefingActionItem["actionType"]) => void;
   simulateOutOfRadiusException: () => void;
@@ -414,6 +465,10 @@ export function AgencyStoreProvider({ children }: { children: React.ReactNode })
       const newEvvId = `EVV-2026-${Math.floor(100 + Math.random() * 899)}`;
       const isAssigned = Boolean(input.caregiverId);
 
+      const visitDate = input.visitDate || "2026-07-22";
+      const visitDateLabel =
+        input.visitDateLabel || (visitDate === "2026-07-22" ? "Today" : visitDate);
+
       const created: AgencyShiftVisit = {
         id: newId,
         evvId: newEvvId,
@@ -421,8 +476,8 @@ export function AgencyStoreProvider({ children }: { children: React.ReactNode })
         clientId: client.id,
         caregiverId: input.caregiverId,
         region: input.region || "Springfield North",
-        visitDate: "2026-07-22",
-        visitDateLabel: "Today",
+        visitDate,
+        visitDateLabel,
         scheduledStart: input.scheduledStart,
         scheduledEnd: input.scheduledEnd,
         scheduledHours: input.scheduledHours,
@@ -436,6 +491,7 @@ export function AgencyStoreProvider({ children }: { children: React.ReactNode })
         exceptionDetail: isAssigned
           ? "Assigned shift ready for clock-in."
           : "New open shift awaiting caregiver assignment.",
+        visitNotes: input.visitNotes?.trim() || undefined,
         gpsDistanceMeters: 15,
         timeVarianceMinutes: 0,
         geofenceThresholdMeters: 100,
@@ -459,6 +515,13 @@ export function AgencyStoreProvider({ children }: { children: React.ReactNode })
       commitState((prev) => ({
         ...prev,
         visits: [created, ...prev.visits],
+        caregivers: input.caregiverId
+          ? prev.caregivers.map((c) =>
+              c.id === input.caregiverId
+                ? { ...c, weeklyHoursScheduled: c.weeklyHoursScheduled + input.scheduledHours }
+                : c
+            )
+          : prev.caregivers,
       }));
       return created;
     },
@@ -3037,6 +3100,514 @@ export function AgencyStoreProvider({ children }: { children: React.ReactNode })
     [actorName, actorRole, commitState]
   );
 
+  const makeAuditEntry = useCallback(
+    (
+      action: AgencyAuditAction,
+      resourceType: AgencyAuditLogEntry["resourceType"],
+      resourceId: string,
+      summary: string
+    ): AgencyAuditLogEntry => ({
+      id: `aud-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+      timestampUtc: new Date().toISOString(),
+      actorName,
+      actorRole,
+      action,
+      resourceType,
+      resourceId,
+      summary,
+      status: "Success",
+    }),
+    [actorName, actorRole]
+  );
+
+  const createClaim = useCallback(
+    (input: CreateClaimInput): AgencyClaim | null => {
+      const client = state.clients.find((c) => c.id === input.clientId);
+      if (!client) return null;
+      const linkedVisit = input.visitId
+        ? state.visits.find((v) => v.id === input.visitId)
+        : undefined;
+      const evvBlocked = linkedVisit?.evvCompliance === "Exception";
+      const id = `CLM-${Math.floor(10500 + Math.random() * 89000)}`;
+      const claim: AgencyClaim = {
+        id,
+        visitId: linkedVisit?.id ?? null,
+        patientId: client.id,
+        patientName: client.name,
+        payer: input.payer ?? client.payer,
+        amount: Math.max(0, Number(input.amount) || 0),
+        status: "Draft",
+        scrubStatus: evvBlocked ? "Blocked" : "Passed",
+        scrubIssues: evvBlocked
+          ? [linkedVisit?.exceptionDetail || "EVV Exception hold"]
+          : [],
+        serviceCode: input.serviceCode || client.serviceCode,
+        authNumber: input.authNumber || client.authNumber,
+        date: input.date || new Date().toISOString().slice(0, 10),
+        age: "Today",
+      };
+
+      commitState((prev) => ({
+        ...prev,
+        claims: [claim, ...prev.claims],
+        visits: linkedVisit
+          ? prev.visits.map((v) =>
+              v.id === linkedVisit.id
+                ? {
+                    ...v,
+                    claimId: id,
+                    billingStatus: evvBlocked ? ("Hold" as const) : ("Billed" as const),
+                  }
+                : v
+            )
+          : prev.visits,
+        auditLogs: [
+          makeAuditEntry(
+            "CREATE",
+            "Claim",
+            id,
+            `Generated 837P claim ${id} ($${claim.amount}) for ${claim.payer} (${claim.scrubStatus}).`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+      return claim;
+    },
+    [commitState, makeAuditEntry, state.clients, state.visits]
+  );
+
+  const updateClaim = useCallback(
+    (claimId: string, updates: Partial<AgencyClaim>) => {
+      commitState((prev) => ({
+        ...prev,
+        claims: prev.claims.map((c) => (c.id === claimId ? { ...c, ...updates } : c)),
+        auditLogs: [
+          makeAuditEntry(
+            "UPDATE",
+            "Claim",
+            claimId,
+            `Updated claim ${claimId} billing codes/amount or adjudication status.`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+    },
+    [commitState, makeAuditEntry]
+  );
+
+  const deleteClaim = useCallback(
+    (claimId: string) => {
+      commitState((prev) => {
+        const target = prev.claims.find((c) => c.id === claimId);
+        return {
+          ...prev,
+          claims: prev.claims.filter((c) => c.id !== claimId),
+          visits: target?.visitId
+            ? prev.visits.map((v) =>
+                v.id === target.visitId
+                  ? { ...v, claimId: undefined, billingStatus: "Pending Review" as const }
+                  : v
+              )
+            : prev.visits,
+          auditLogs: [
+            makeAuditEntry(
+              "UPDATE",
+              "Claim",
+              claimId,
+              `Voided and removed draft claim ${claimId}.`
+            ),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [commitState, makeAuditEntry]
+  );
+
+  const autoGenerateClaimsFromCompletedVisits = useCallback((): number => {
+    let generatedCount = 0;
+    commitState((prev) => {
+      const existingVisitClaimIds = new Set(
+        prev.claims.map((c) => c.visitId).filter(Boolean) as string[]
+      );
+      const clientMap = new Map(prev.clients.map((c) => [c.id, c]));
+      const newClaims: AgencyClaim[] = [];
+      const deductedUnits = new Map<string, number>();
+
+      const nextVisits = prev.visits.map((v) => {
+        const hasClaim = Boolean(v.claimId) || existingVisitClaimIds.has(v.id);
+        if (v.status !== "Completed" || hasClaim) return v;
+        const client = clientMap.get(v.clientId);
+        if (!client) return v;
+
+        const isBlocked = v.evvCompliance === "Exception";
+        const claimId = `CLM-${Math.floor(20000 + Math.random() * 70000)}`;
+        const amount = Math.round(v.scheduledHours * (client.hourlyBillRate || 34));
+        generatedCount += 1;
+
+        newClaims.push({
+          id: claimId,
+          visitId: v.id,
+          patientId: client.id,
+          patientName: client.name,
+          payer: client.payer,
+          amount,
+          status: "Draft",
+          scrubStatus: isBlocked ? "Blocked" : "Passed",
+          scrubIssues: isBlocked
+            ? [v.exceptionDetail || "EVV Verification Hold"]
+            : [],
+          serviceCode: client.serviceCode,
+          authNumber: client.authNumber,
+          date: v.visitDate || new Date().toISOString().slice(0, 10),
+          age: "Today",
+        });
+
+        if (!isBlocked) {
+          deductedUnits.set(
+            client.id,
+            (deductedUnits.get(client.id) ?? 0) + v.scheduledHours
+          );
+        }
+
+        return {
+          ...v,
+          claimId,
+          billingStatus: isBlocked ? ("Hold" as const) : ("Billed" as const),
+        };
+      });
+
+      if (newClaims.length === 0) return prev;
+
+      const nextClients = prev.clients.map((c) => {
+        const deduct = deductedUnits.get(c.id) ?? 0;
+        if (deduct === 0) return c;
+        return {
+          ...c,
+          authorizedUnitsRemaining: Math.max(0, c.authorizedUnitsRemaining - deduct),
+        };
+      });
+
+      return {
+        ...prev,
+        claims: [...newClaims, ...prev.claims],
+        visits: nextVisits,
+        clients: nextClients,
+        auditLogs: [
+          makeAuditEntry(
+            "CREATE",
+            "Claim",
+            "AUTO-CLAIM-BATCH",
+            `Auto-generated ${newClaims.length} 837P claim(s) from completed EVV visits.`
+          ),
+          ...prev.auditLogs,
+        ],
+      };
+    });
+    return generatedCount;
+  }, [commitState, makeAuditEntry]);
+
+  const approveVisitForBilling = useCallback(
+    (visitId: string, overrideReason?: string) => {
+      commitState((prev) => {
+        const target = prev.visits.find((v) => v.id === visitId);
+        if (!target) return prev;
+
+        const nextVisits = prev.visits.map((v) =>
+          v.id === visitId
+            ? {
+                ...v,
+                evvCompliance: "Verified" as const,
+                exceptionCategory: "None" as const,
+                exceptionDetail:
+                  overrideReason || "Pre-Billing QA Scrub approved by Agency Admin.",
+                billingStatus: "Cleared" as const,
+                billingHoldReason: undefined,
+                signatureCaptured: true,
+              }
+            : v
+        );
+
+        const nextClaims = prev.claims.map((c) =>
+          c.visitId === visitId
+            ? { ...c, scrubStatus: "Passed" as const, scrubIssues: [] }
+            : c
+        );
+
+        return {
+          ...prev,
+          visits: nextVisits,
+          claims: nextClaims,
+          auditLogs: [
+            makeAuditEntry(
+              "UPDATE",
+              "Visit",
+              visitId,
+              `Approved EVV QA Scrub for visit ${target.evvId}; cleared for billing.`
+            ),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [commitState, makeAuditEntry]
+  );
+
+  const transmitClaims837Batch = useCallback(() => {
+    const ready = state.claims.filter(
+      (c) => c.status === "Draft" && c.scrubStatus === "Passed"
+    );
+    const batchId = `BATCH-${Math.floor(8900 + Math.random() * 999)}`;
+    const totalAmount = ready.reduce((s, c) => s + c.amount, 0);
+    if (ready.length === 0) {
+      return { batchId, count: 0, totalAmount: 0 };
+    }
+
+    const readyIds = new Set(ready.map((r) => r.id));
+    commitState((prev) => ({
+      ...prev,
+      claims: prev.claims.map((c) =>
+        readyIds.has(c.id) ? { ...c, status: "Submitted" as const } : c
+      ),
+      auditLogs: [
+        makeAuditEntry(
+          "EXPORT",
+          "Claim",
+          batchId,
+          `Transmitted X12 837P batch ${batchId} (${ready.length} claims, $${totalAmount}).`
+        ),
+        ...prev.auditLogs,
+      ],
+    }));
+
+    return { batchId, count: ready.length, totalAmount };
+  }, [commitState, makeAuditEntry, state.claims]);
+
+  const reconcileEra835Batch = useCallback(() => {
+    const candidates = state.claims.filter(
+      (c) => c.status === "Submitted" || c.status === "Pending"
+    );
+    if (candidates.length === 0) {
+      return { paidCount: 0, deniedCount: 0, totalPaid: 0 };
+    }
+
+    let paidCount = 0;
+    let deniedCount = 0;
+    let totalPaid = 0;
+
+    commitState((prev) => {
+      const nextClaims = prev.claims.map((c) => {
+        if (c.status !== "Submitted" && c.status !== "Pending") return c;
+        const missingAuth = !c.authNumber || c.scrubStatus === "Blocked";
+        if (missingAuth) {
+          deniedCount += 1;
+          return {
+            ...c,
+            status: "Denied" as const,
+            denialReason: "CO-197 Precertification/authorization absent or EVV hold",
+            denialStatus: "Needs Action" as const,
+          };
+        }
+        paidCount += 1;
+        totalPaid += c.amount;
+        return { ...c, status: "Paid" as const };
+      });
+
+      return {
+        ...prev,
+        claims: nextClaims,
+        auditLogs: [
+          makeAuditEntry(
+            "UPDATE",
+            "Claim",
+            `ERA-835-${Date.now()}`,
+            `Auto-posted 835 ERA remittance: ${paidCount} Paid ($${totalPaid}), ${deniedCount} Denied.`
+          ),
+          ...prev.auditLogs,
+        ],
+      };
+    });
+
+    return { paidCount, deniedCount, totalPaid };
+  }, [commitState, makeAuditEntry, state.claims]);
+
+  const addClient = useCallback(
+    (input: AdminClientInput): AgencyClient => {
+      const id = `c-${Date.now()}`;
+      const totalUnits = input.authorizedUnitsTotal ?? 120;
+      const newClient: AgencyClient = {
+        id,
+        name: input.name.trim(),
+        mrn: `MRN-${Math.floor(1000 + Math.random() * 8999)}`,
+        address: input.address.trim() || "120 Care Way",
+        cityStateZip: input.cityStateZip?.trim() || "Springfield, IL 62701",
+        phone: input.phone.trim() || "(555) 201-4400",
+        coords: { lat: 39.782, lng: -89.651 },
+        medicaidIdMasked: `MCD-***-${Math.floor(1000 + Math.random() * 8999)}`,
+        payer: input.payer,
+        serviceCode: input.serviceCode || "T1019",
+        serviceName: input.serviceName || "Personal Care Services",
+        hourlyBillRate: input.hourlyBillRate ?? 34,
+        authorizedUnitsTotal: totalUnits,
+        authorizedUnitsRemaining: totalUnits,
+        authNumber: input.authNumber || `AUTH-${Math.floor(1000 + Math.random() * 8999)}`,
+        authExpiresInDays: 90,
+        fallRiskLevel: input.fallRiskLevel || "Low",
+        carePlanVersion: "v1.0",
+        carePlanGoals: ["Maintain safe ADLs & medication adherence"],
+        carePlanUpdatedAt: "Today",
+      };
+      commitState((prev) => ({
+        ...prev,
+        clients: [newClient, ...prev.clients],
+        auditLogs: [
+          makeAuditEntry(
+            "CREATE",
+            "Client",
+            id,
+            `Admitted client ${id} (${newClient.payer} · ${newClient.serviceCode}).`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+      return newClient;
+    },
+    [commitState, makeAuditEntry]
+  );
+
+  const updateClient = useCallback(
+    (clientId: string, updates: Partial<AgencyClient>) => {
+      commitState((prev) => ({
+        ...prev,
+        clients: prev.clients.map((c) => (c.id === clientId ? { ...c, ...updates } : c)),
+        auditLogs: [
+          makeAuditEntry(
+            "UPDATE",
+            "Client",
+            clientId,
+            `Updated client profile / billing & authorization settings (${clientId}).`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+    },
+    [commitState, makeAuditEntry]
+  );
+
+  const deleteClient = useCallback(
+    (clientId: string) => {
+      commitState((prev) => ({
+        ...prev,
+        clients: prev.clients.filter((c) => c.id !== clientId),
+        visits: prev.visits.filter(
+          (v) => v.clientId !== clientId || v.status === "Completed"
+        ),
+        auditLogs: [
+          makeAuditEntry(
+            "UPDATE",
+            "Client",
+            clientId,
+            `Discharged & removed active client record ${clientId}.`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+    },
+    [commitState, makeAuditEntry]
+  );
+
+  const addCaregiver = useCallback(
+    (input: AdminCaregiverInput): AgencyCaregiver => {
+      const id = `cg-${Date.now()}`;
+      const newCg: AgencyCaregiver = {
+        id,
+        name: input.name.trim(),
+        roleTitle: input.roleTitle || "Home Health Aide (HHA)",
+        credentials:
+          input.credentials && input.credentials.length > 0
+            ? input.credentials
+            : ["HHA", "CPR"],
+        skills:
+          input.skills && input.skills.length > 0
+            ? input.skills
+            : ["Personal Care", "CPR"],
+        rating: 4.9,
+        distanceMiles: 2.5,
+        weeklyHoursScheduled: 0,
+        maxWeeklyHours: input.maxWeeklyHours ?? 40,
+        hourlyRate: input.hourlyRate ?? 22,
+        homeCoords: { lat: 39.789, lng: -89.644 },
+        complianceValid: input.complianceValid ?? true,
+        certExpiresInDays: 180,
+      };
+      commitState((prev) => ({
+        ...prev,
+        caregivers: [newCg, ...prev.caregivers],
+        auditLogs: [
+          makeAuditEntry(
+            "CREATE",
+            "Compliance",
+            id,
+            `Added staff member ${id} (${newCg.roleTitle}) to active roster.`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+      return newCg;
+    },
+    [commitState, makeAuditEntry]
+  );
+
+  const updateCaregiver = useCallback(
+    (caregiverId: string, updates: Partial<AgencyCaregiver>) => {
+      commitState((prev) => ({
+        ...prev,
+        caregivers: prev.caregivers.map((cg) =>
+          cg.id === caregiverId ? { ...cg, ...updates } : cg
+        ),
+        auditLogs: [
+          makeAuditEntry(
+            "UPDATE",
+            "Compliance",
+            caregiverId,
+            `Updated caregiver record ${caregiverId} (pay/hours/compliance synced).`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+    },
+    [commitState, makeAuditEntry]
+  );
+
+  const deleteCaregiver = useCallback(
+    (caregiverId: string) => {
+      commitState((prev) => ({
+        ...prev,
+        caregivers: prev.caregivers.filter((cg) => cg.id !== caregiverId),
+        visits: prev.visits.map((v) =>
+          v.caregiverId === caregiverId && v.status !== "Completed"
+            ? {
+                ...v,
+                caregiverId: null,
+                status: "Unfilled" as const,
+                exceptionDetail: "Assigned caregiver removed; shift reopened for dispatch.",
+              }
+            : v
+        ),
+        auditLogs: [
+          makeAuditEntry(
+            "UPDATE",
+            "Visit",
+            caregiverId,
+            `Removed caregiver ${caregiverId}; reopened active assigned shifts.`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+    },
+    [commitState, makeAuditEntry]
+  );
+
   const markNotificationRead = useCallback(
     (notifId: string) => {
       commitState((prev) => ({
@@ -3138,6 +3709,19 @@ export function AgencyStoreProvider({ children }: { children: React.ReactNode })
         updatePartnerTeamMemberRole,
         removePartnerTeamMember,
         respondToPartnerReferralInfo,
+        addClient,
+        updateClient,
+        deleteClient,
+        addCaregiver,
+        updateCaregiver,
+        deleteCaregiver,
+        createClaim,
+        updateClaim,
+        deleteClaim,
+        autoGenerateClaimsFromCompletedVisits,
+        approveVisitForBilling,
+        transmitClaims837Batch,
+        reconcileEra835Batch,
         markNotificationRead,
         markAllNotificationsRead,
         resetDemoData,

@@ -83,26 +83,26 @@ export default function EditVisitPage() {
   };
 
   return (
-    <div className="w-full animate-in fade-in duration-500 max-w-6xl mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <Link
-            href={`/scheduler/dispatch/visits/${visit.id}`}
-            className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-brand-teal transition-colors mb-2"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Visit Details
-          </Link>
-          <div className="flex items-center gap-3 mt-1">
-            <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
-              Edit Visit
-            </h1>
-            <span className="text-xs font-mono text-slate-400 bg-slate-100 px-2 py-1 rounded-lg">
-              {visit.id}
-            </span>
-          </div>
+    <div className="w-full animate-in fade-in duration-500 max-w-6xl mx-auto pb-12 space-y-5">
+      <div>
+        <Link
+          href={`/scheduler/dispatch/visits/${visit.id}`}
+          className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-brand-teal transition-colors mb-2"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Visit Details
+        </Link>
+        <div className="flex flex-wrap items-center gap-2.5 mt-1">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            Edit Visit — {client?.name ?? visit.clientId}
+          </h1>
+          <span className="text-xs font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg">
+            {visit.evvId}
+          </span>
         </div>
+        <p className="text-xs text-slate-500 mt-1">
+          Reassign caregiver, update service window, or adjust EVV status with full HIPAA audit tracking.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

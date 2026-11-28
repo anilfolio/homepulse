@@ -1,73 +1,171 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { Card } from "@/components/ui/Card";
-import { CheckCircle, AlertTriangle, FileSignature } from "lucide-react";
+import { CheckCircle, AlertTriangle, Sparkles, DollarSign } from "lucide-react";
+import { toast } from "sonner";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export default function QAScrubPage() {
+  const {
+    state,
+    getClientById,
+    getCaregiverById,
+    approveVisitForBilling,
+    autoGenerateClaimsFromCompletedVisits,
+    logAuditEvent,
+  } = useAgencyStore();
+
+  const scrubQueue = useMemo(
+    () =>
+      state.visits.filter(
+        (v) =>
+          v.status === "Completed" ||
+          v.evvCompliance === "Exception" ||
+          v.billingStatus === "Hold" ||
+          v.billingStatus === "Pending Review"
+      ),
+    [state.visits]
+  );
+
+  const readyToBillCount = state.visits.filter(
+    (v) => v.status === "Completed" && v.evvCompliance === "Verified" && !v.claimId
+  ).length;
+
+  const handleBulkApproveAndGenerate = () => {
+    scrubQueue
+      .filter((v) => v.status === "Completed" && v.evvCompliance === "Verified")
+      .forEach((v) => approveVisitForBilling(v.id, "Bulk Pre-Billing Clean Approval"));
+    const created = autoGenerateClaimsFromCompletedVisits();
+    toast.success(
+      created > 0
+        ? `Approved clean visits & auto-generated ${created} 837P Draft Claim(s)!`
+        : "Clean completed visits approved; no new unbilled claims pending."
+    );
+  };
+
   return (
-    <div className="w-full animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div className="w-full space-y-5 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Pre-Billing QA Scrub</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Review completed EVV visits for compliance (signatures, task completion) before releasing to payroll/claims.
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+            Pre-Billing QA Scrub Gate
+          </h1>
+          <p className="text-sm text-slate-500 mt-1 tabular-nums">
+            {scrubQueue.length} visit(s) in audit queue · {readyToBillCount} completed verified visit(s) ready for 837P Claim generation.
           </p>
         </div>
-        <button className="bg-brand-teal text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-teal-600 transition-colors">
-          Approve All Clean Visits
-        </button>
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              const count = autoGenerateClaimsFromCompletedVisits();
+              toast.success(
+                count > 0
+                  ? `Auto-generated ${count} 837P Draft Claim(s) & deducted authorized units.`
+                  : "All eligible completed visits already have claims."
+              );
+            }}
+            className="inline-flex items-center gap-1.5 bg-[#EEF2FF] hover:bg-[#E0E7FF] text-[#3F5BD9] border border-[#C7D2FE] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+          >
+            <DollarSign className="w-4 h-4" />
+            Auto-Create Claims ({readyToBillCount})
+          </button>
+          <button
+            type="button"
+            onClick={handleBulkApproveAndGenerate}
+            className="hp-primary-btn px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 text-[#57EAB6]" />
+            Approve Clean &amp; Build 837
+          </button>
+        </div>
       </div>
 
-      <div className="space-y-4">
-        {/* Scrub Item 1 */}
-        <Card className="p-4 shadow-sm border-slate-200">
-          <div className="flex justify-between items-start">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <h3 className="font-bold text-slate-900 text-base">Arthur Pendelton</h3>
-                <span className="bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Exception Found</span>
-              </div>
-              <div className="text-sm text-slate-700 mb-2">
-                <strong>Caregiver:</strong> Robert Chen <br/>
-                <strong>Date:</strong> Oct 24, 2023 (01:30 PM - 04:30 PM)
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-amber-600 font-semibold bg-amber-50 p-2 rounded-lg border border-amber-100 w-max">
-                <FileSignature className="w-4 h-4" /> Missing Client Signature
-              </div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <button className="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-colors">
-                Request Signature
-              </button>
-              <button className="bg-brand-teal text-white px-4 py-2 rounded-xl text-xs font-semibold hover:bg-teal-600 transition-colors">
-                Override & Approve
-              </button>
-            </div>
-          </div>
-        </Card>
+      <div className="space-y-3.5">
+        {scrubQueue.map((visit) => {
+          const client = getClientById(visit.clientId);
+          const cg = getCaregiverById(visit.caregiverId);
+          const isException = visit.evvCompliance === "Exception";
 
-        {/* Scrub Item 2 */}
-        <Card className="p-4 shadow-sm border-slate-200">
-          <div className="flex justify-between items-start">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <h3 className="font-bold text-slate-900 text-base">Dorothy Vance</h3>
-                <span className="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Clean</span>
+          return (
+            <Card key={visit.id} className="p-4 border-slate-200/90">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-bold text-slate-900 text-base">
+                      {client?.name ?? visit.clientId}
+                    </h3>
+                    <span className="text-[11px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                      {visit.evvId}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                        isException
+                          ? "bg-rose-100 text-rose-700"
+                          : "bg-emerald-100 text-emerald-700"
+                      }`}
+                    >
+                      {isException ? "Exception Hold" : "EVV Verified"}
+                    </span>
+                    {visit.claimId && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EEF2FF] text-[#3F5BD9]">
+                        Linked: {visit.claimId}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-slate-600 tabular-nums">
+                    Caregiver: <strong>{cg?.name ?? "Unassigned"}</strong> · {visit.visitDateLabel} ({visit.scheduledStart} – {visit.scheduledEnd}, {visit.scheduledHours}h)
+                  </div>
+                  <div
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border ${
+                      isException
+                        ? "bg-amber-50 text-amber-800 border-amber-200"
+                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    }`}
+                  >
+                    {isException ? (
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                    ) : (
+                      <CheckCircle className="w-3.5 h-3.5" />
+                    )}
+                    {visit.exceptionDetail || "Geofence & clock punches verified."}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  {isException && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logAuditEvent({
+                          action: "MESSAGE_SENT",
+                          resourceType: "Visit",
+                          resourceId: visit.id,
+                          summary: `Requested caregiver attestation / signature for ${visit.evvId}.`,
+                        });
+                        toast.info(`Attestation request sent to ${cg?.name ?? "caregiver"}.`);
+                      }}
+                      className="bg-white border border-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                    >
+                      Request Attestation
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      approveVisitForBilling(visit.id);
+                      toast.success(`Cleared ${visit.evvId} for 837P billing & payroll.`);
+                    }}
+                    className="bg-[#141D3C] hover:bg-[#1E2B58] text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                  >
+                    {isException ? "Override & Clear" : "Approve for Billing"}
+                  </button>
+                </div>
               </div>
-              <div className="text-sm text-slate-700 mb-2">
-                <strong>Caregiver:</strong> Maria Alvarez <br/>
-                <strong>Date:</strong> Oct 24, 2023 (08:30 AM - 12:30 PM)
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-semibold bg-emerald-50 p-2 rounded-lg border border-emerald-100 w-max">
-                <CheckCircle className="w-4 h-4" /> All tasks completed, signature verified.
-              </div>
-            </div>
-            <button className="bg-brand-teal text-white px-4 py-2 rounded-xl text-xs font-semibold hover:bg-teal-600 transition-colors">
-              Approve Visit
-            </button>
-          </div>
-        </Card>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

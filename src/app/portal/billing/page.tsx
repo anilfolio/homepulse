@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { AgencyPrivatePayInvoice } from "@/types/agency";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 
 export default function PortalBillingPage() {
   const { currentUser } = useAuth();
@@ -69,15 +70,29 @@ export default function PortalBillingPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 relative">
-      <div>
-        <h1 className="text-lg font-semibold text-text-primary">{isClient ? "My Billing" : "Billing & Payments"}</h1>
-        <p className="text-xs text-text-secondary mt-1">
-          {isClient
-            ? "Manage my live private-pay statements and authorized care units securely."
-            : "Manage family care invoices and payment methods synced with agency billing."}
-        </p>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-5 relative">
+      <PageHeroHeader
+        eyebrow="Family & Client Billing Vault"
+        title={isClient ? "My Statements & Authorization" : "Billing & Private-Pay Portal"}
+        subtitle="Manage care invoices, authorized unit balances, and instant settlement synced directly with agency finance."
+        stats={[
+          { label: "Current Balance Due", value: `$${currentBalance.toFixed(2)}`, accent: currentBalance > 0 ? "amber" : "mint" },
+          { label: "Open Statements", value: openInvoices.length },
+          { label: "Authorized Remaining", value: `${primaryClient?.authorizedUnitsRemaining ?? 0} units`, accent: "mint" },
+          { label: "Plan Coverage", value: primaryClient?.payer ?? "Active", accent: "blue" },
+        ]}
+        actions={
+          currentBalance > 0 ? (
+            <button
+              type="button"
+              onClick={() => handleOpenPanel("pay-balance")}
+              className="hp-primary-btn text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer"
+            >
+              Pay Balance (${currentBalance.toFixed(2)})
+            </button>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-2 bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-border-subtle">
