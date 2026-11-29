@@ -19,40 +19,54 @@ import {
   Laptop,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import type { HrSettingsConfig } from "@/types/agency";
+import { toast } from "sonner";
+
+type HrSettingsTab = "profile" | "notifications" | "security" | "preferences";
 
 export default function HrSettingsPage() {
   const { currentUser } = useAuth();
+  const { state, updateHrSettings } = useAgencyStore();
 
   // Active Category Tab
-  const [activeTab, setActiveTab] = useState<"profile" | "notifications" | "security" | "preferences">("profile");
+  const [activeTab, setActiveTab] = useState<HrSettingsTab>("profile");
 
   // Success Toast state
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  // Profile Form State
-  const [name, setName] = useState(currentUser?.name || "Sarah Jenkins");
-  const [title, setTitle] = useState(currentUser?.role === "HR" ? "HR Recruiter" : currentUser?.role || "HR Staff");
-  const [phone, setPhone] = useState("(555) 923-4122");
-  const [email, setEmail] = useState(currentUser?.email || "sarah.jenkins@homepulse.com");
-  const [department, setDepartment] = useState("Human Resources");
-  const [officeLocation, setOfficeLocation] = useState("Headquarters - Chicago, IL");
+  // Store-backed draft state (avoids stale seed overrides on mount)
+  const [draft, setDraft] = useState<Partial<HrSettingsConfig>>({});
+  const effectiveSettings: HrSettingsConfig = {
+    ...state.hrSettings,
+    name: state.hrSettings.name || currentUser?.name || "Sarah Jenkins",
+    email: state.hrSettings.email || currentUser?.email || "sarah.jenkins@homepulse.com",
+    ...draft,
+  };
 
-  // Notification Settings State
-  const [emailApplicants, setEmailApplicants] = useState(true);
-  const [emailPayroll, setEmailPayroll] = useState(true);
-  const [pushUrgent, setPushUrgent] = useState(true);
-  const [pushMessages, setPushMessages] = useState(true);
+  const updateField = <K extends keyof HrSettingsConfig>(key: K, value: HrSettingsConfig[K]) => {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const name = effectiveSettings.name;
+  const title = effectiveSettings.title;
+  const phone = effectiveSettings.phone;
+  const email = effectiveSettings.email;
+  const department = effectiveSettings.department;
+  const officeLocation = effectiveSettings.officeLocation;
+  const emailApplicants = effectiveSettings.emailApplicants;
+  const emailPayroll = effectiveSettings.emailPayroll;
+  const pushUrgent = effectiveSettings.pushUrgent;
+  const pushMessages = effectiveSettings.pushMessages;
+  const language = effectiveSettings.language;
+  const timeZone = effectiveSettings.timeZone;
+  const theme = effectiveSettings.theme;
 
   // Security Form State
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
-  // Preferences State
-  const [language, setLanguage] = useState("English");
-  const [timeZone, setTimeZone] = useState("Central Time (US & Canada)");
-  const [theme, setTheme] = useState("System Default");
 
   // Sessions State
   const [sessions, setSessions] = useState([
@@ -62,7 +76,10 @@ export default function HrSettingsPage() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    updateHrSettings(effectiveSettings);
+    setDraft({});
     setSavedSuccess(true);
+    toast.success("HR portal settings persisted across workspace.");
     setTimeout(() => {
       setSavedSuccess(false);
     }, 3000);
@@ -98,18 +115,18 @@ export default function HrSettingsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6">
         {/* Left Vertical Tab Navigation (1/4 width) */}
         <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-1 self-start">
-          {[
+          {([
             { id: "profile", label: "Personal Profile", icon: User, desc: "Avatar & contact info" },
             { id: "notifications", label: "Notifications & Alerts", icon: Bell, desc: "Email & push alerts" },
             { id: "security", label: "Security & Password", icon: Lock, desc: "Password, 2FA & sessions" },
             { id: "preferences", label: "Preferences & Display", icon: Globe, desc: "Language & time zone" },
-          ].map((t) => {
+          ] as const).map((t) => {
             const Icon = t.icon;
             const isActive = activeTab === t.id;
             return (
               <button
                 key={t.id}
-                onClick={() => setActiveTab(t.id as any)}
+                onClick={() => setActiveTab(t.id)}
                 className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${isActive
                   ? "bg-brand-teal text-white shadow-xs font-bold"
                   : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium"
@@ -153,7 +170,7 @@ export default function HrSettingsPage() {
                   <p className="text-xs text-gray-500 mt-0.5">Role: {title} • Dept: {department}</p>
                   <button
                     type="button"
-                    onClick={() => alert("Upload dialog opened. Please select a PNG or JPG profile photo (Max 5MB).")}
+                    onClick={() => toast.info("Upload dialog opened. Please select a PNG or JPG profile photo (Max 5MB).")}
                     className="mt-2 text-xs text-brand-teal font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" /> Upload New Photo
@@ -168,7 +185,7 @@ export default function HrSettingsPage() {
                   <input
                     type="text"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => updateField("name", e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
                   />
                 </div>
@@ -178,7 +195,7 @@ export default function HrSettingsPage() {
                   <input
                     type="text"
                     value={title}
-                    onChange={(e) => setTitle(e.target.value)}
+                    onChange={(e) => updateField("title", e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
                   />
                 </div>
@@ -188,7 +205,7 @@ export default function HrSettingsPage() {
                   <input
                     type="text"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => updateField("phone", e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
                   />
                 </div>
@@ -198,7 +215,7 @@ export default function HrSettingsPage() {
                   <input
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => updateField("email", e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
                   />
                 </div>
@@ -208,7 +225,7 @@ export default function HrSettingsPage() {
                   <input
                     type="text"
                     value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
+                    onChange={(e) => updateField("department", e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
                   />
                 </div>
@@ -218,7 +235,7 @@ export default function HrSettingsPage() {
                   <input
                     type="text"
                     value={officeLocation}
-                    onChange={(e) => setOfficeLocation(e.target.value)}
+                    onChange={(e) => updateField("officeLocation", e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
                   />
                 </div>
@@ -253,7 +270,7 @@ export default function HrSettingsPage() {
                   <input
                     type="checkbox"
                     checked={emailApplicants}
-                    onChange={(e) => setEmailApplicants(e.target.checked)}
+                    onChange={(e) => updateField("emailApplicants", e.target.checked)}
                     className="w-4 h-4 text-brand-teal rounded accent-brand-teal"
                   />
                 </div>
@@ -266,7 +283,7 @@ export default function HrSettingsPage() {
                   <input
                     type="checkbox"
                     checked={emailPayroll}
-                    onChange={(e) => setEmailPayroll(e.target.checked)}
+                    onChange={(e) => updateField("emailPayroll", e.target.checked)}
                     className="w-4 h-4 text-brand-teal rounded accent-brand-teal"
                   />
                 </div>
@@ -281,7 +298,7 @@ export default function HrSettingsPage() {
                   <input
                     type="checkbox"
                     checked={pushUrgent}
-                    onChange={(e) => setPushUrgent(e.target.checked)}
+                    onChange={(e) => updateField("pushUrgent", e.target.checked)}
                     className="w-4 h-4 text-brand-teal rounded accent-brand-teal"
                   />
                 </div>
@@ -294,7 +311,7 @@ export default function HrSettingsPage() {
                   <input
                     type="checkbox"
                     checked={pushMessages}
-                    onChange={(e) => setPushMessages(e.target.checked)}
+                    onChange={(e) => updateField("pushMessages", e.target.checked)}
                     className="w-4 h-4 text-brand-teal rounded accent-brand-teal"
                   />
                 </div>
@@ -382,7 +399,8 @@ export default function HrSettingsPage() {
                     </div>
                   </div>
                   <button
-                    onClick={() => alert("2FA settings updated.")}
+                    type="button"
+                    onClick={() => toast.info("2FA configuration synced.")}
                     className="px-3 py-1.5 bg-white border border-emerald-300 text-emerald-900 text-xs font-bold rounded-lg hover:bg-emerald-100/60 cursor-pointer"
                   >
                     Configure
@@ -449,7 +467,7 @@ export default function HrSettingsPage() {
                   <label className="font-bold text-gray-800">Interface Language</label>
                   <select
                     value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
+                    onChange={(e) => updateField("language", e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal font-medium"
                   >
                     <option value="English">English (United States)</option>
@@ -461,7 +479,7 @@ export default function HrSettingsPage() {
                   <label className="font-bold text-gray-800">Time Zone</label>
                   <select
                     value={timeZone}
-                    onChange={(e) => setTimeZone(e.target.value)}
+                    onChange={(e) => updateField("timeZone", e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal font-medium"
                   >
                     <option value="Eastern Time (US & Canada)">Eastern Time (US & Canada)</option>
@@ -475,7 +493,7 @@ export default function HrSettingsPage() {
                   <label className="font-bold text-gray-800">Theme</label>
                   <select
                     value={theme}
-                    onChange={(e) => setTheme(e.target.value)}
+                    onChange={(e) => updateField("theme", e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal font-medium"
                   >
                     <option value="System Default">System Default</option>

@@ -17,6 +17,8 @@ import {
 import { Candidate, CandidateStage, IntegrationCheckStatus } from "@/types/hr";
 import clsx from "clsx";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 interface CandidateDetailPanelProps {
   candidate: Candidate;
@@ -26,6 +28,9 @@ interface CandidateDetailPanelProps {
 }
 
 export function CandidateDetailPanel({ candidate, isOpen, onClose, onUpdateCandidate }: CandidateDetailPanelProps) {
+  const { currentUser } = useAuth();
+  const { state, logAuditEvent } = useAgencyStore();
+  const actorName = currentUser?.name || state.hrSettings.name || "Sarah Jenkins";
   const [activeTab, setActiveTab] = useState<"application" | "checks" | "onboarding" | "notes">("checks");
   const [newNoteText, setNewNoteText] = useState("");
   const [newNoteRating, setNewNoteRating] = useState(5);
@@ -63,8 +68,8 @@ export function CandidateDetailPanel({ candidate, isOpen, onClose, onUpdateCandi
 
     const newNote = {
       id: `n-${Date.now()}`,
-      interviewerName: "Sarah Jenkins",
-      interviewerRole: "HR Recruiter",
+      interviewerName: actorName,
+      interviewerRole: state.hrSettings.title || "HR Recruiter",
       date: new Date().toISOString().split("T")[0],
       rating: newNoteRating,
       text: newNoteText.trim()
@@ -108,11 +113,19 @@ export function CandidateDetailPanel({ candidate, isOpen, onClose, onUpdateCandi
       ...candidate,
       oigSamCheck: {
         ...candidate.oigSamCheck,
-        overrideBy: "Compliance Officer (QA Override)",
+        overrideBy: `${actorName} (QA / HR Override)`,
         overrideDate: new Date().toISOString().split("T")[0],
         flagReason: `Override Applied: ${overrideReason}`
       }
     });
+    logAuditEvent({
+      action: "UPDATE",
+      resourceType: "Compliance",
+      resourceId: candidate.id,
+      summary: `Applied OIG/SAM exclusion override for candidate ${candidate.name}: ${overrideReason}`,
+      status: "Flagged",
+    });
+    toast.success(`OIG/SAM compliance override logged for ${candidate.name}.`);
     setShowOverrideModal(false);
     setOverrideReason("");
   };

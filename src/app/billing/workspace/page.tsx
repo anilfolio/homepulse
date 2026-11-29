@@ -42,7 +42,7 @@ export default function BillingWorkspace() {
 
         <ClaimsPipeline onClaimClick={setSelectedClaim} />
 
-        <ARAging onClaimClick={() => setSelectedClaim(null)} />
+        <ARAging onClaimClick={setSelectedClaim} />
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           <DeniedClaims onClaimClick={setSelectedClaim} />

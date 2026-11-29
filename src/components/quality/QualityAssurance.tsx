@@ -26,7 +26,7 @@ const AUDIT_TABS: AuditType[] = [
 
 export function QualityAssurance() {
   const { currentUser } = useAuth();
-  const { state, logAuditEvent } = useAgencyStore();
+  const { state, createQaAudit } = useAgencyStore();
 
   const allowedTabs = currentUser?.role === "CLINICAL_SUPERVISOR_RN"
     ? (["Care Plan Audit", "Medication Audit"] as AuditType[])
@@ -41,10 +41,12 @@ export function QualityAssurance() {
   const readiness = computeSurveyReadiness(state);
   const completedAudits =
     state.carePlanReviews.filter((c) => c.status === "completed").length +
-    state.supervisoryVisits.filter((v) => v.status === "completed").length;
+    state.supervisoryVisits.filter((v) => v.status === "completed").length +
+    state.qaAudits.filter((a) => a.status === "Completed").length;
   const overdueAudits = state.supervisoryVisits.filter((v) => v.status === "overdue").length;
   const openFindingsCount =
-    state.fieldFindings.length +
+    state.qaFindings.filter((f) => f.status !== "Closed").length +
+    state.fieldFindings.filter((f) => f.status === "Open" || f.status === "Escalated").length +
     state.incidents.filter((i) => i.status !== "Closed").length;
   const duePlansCount = state.carePlanReviews.filter((c) => c.status !== "completed").length;
 
@@ -52,20 +54,19 @@ export function QualityAssurance() {
     { label: "Audits & Reviews Done", value: String(completedAudits), subtext: "Live Completed", icon: FileCheck, color: "text-brand-teal", bg: "bg-brand-teal/20" },
     { label: "Supervisory Overdue", value: String(overdueAudits), subtext: "Requires Action", icon: AlertTriangle, color: "text-red-500", bg: "bg-red-100" },
     { label: "Survey Readiness", value: `${readiness.overallScore}%`, subtext: `${readiness.openStateDeadlines} state due`, icon: CheckSquare, color: "text-emerald-600", bg: "bg-emerald-100" },
-    { label: "Open Findings", value: String(openFindingsCount), subtext: "Field + Incidents", icon: ShieldAlert, color: "text-amber-600", bg: "bg-amber-100" },
+    { label: "Open Findings", value: String(openFindingsCount), subtext: "QA + Field + Incidents", icon: ShieldAlert, color: "text-amber-600", bg: "bg-amber-100" },
     { label: "Plans Due Review", value: String(duePlansCount), subtext: "Clinical Queue", icon: Clock, color: "text-blue-600", bg: "bg-blue-100" },
     { label: "EVV Verification", value: `${readiness.evvVerificationRate}%`, subtext: "Clean Clock-Outs", icon: FileCheck, color: "text-purple-600", bg: "bg-purple-100" },
   ];
 
   const handleScheduleAudit = () => {
-    logAuditEvent({
-      action: "CREATE",
-      resourceType: "Compliance",
-      resourceId: `qa-${auditType.toLowerCase().replace(/\s+/g, "-")}`,
-      summary: `Scheduled ${auditType} for ${auditSubject || "Agency Sample"} due ${auditDueDate}.`,
-      status: "Success",
+    const created = createQaAudit({
+      type: auditType,
+      subjectName: auditSubject || state.clients[0]?.name || "Agency Sample",
+      subjectType: "Patient",
+      dueDate: auditDueDate,
     });
-    toast.success(`${auditType} scheduled & added to compliance audit log`);
+    toast.success(`${created.type} (${created.id}) scheduled & added to Audit Queue`);
     setAuditSubject("");
     setIsScheduleModalOpen(false);
   };
@@ -149,7 +150,7 @@ export function QualityAssurance() {
         </div>
         {/* Checklist */}
         <div className="lg:col-span-3 h-full">
-          <AuditChecklist activeTab={activeTab} />
+          <AuditChecklist key={activeTab} activeTab={activeTab} />
         </div>
       </div>
 
@@ -201,7 +202,7 @@ export function QualityAssurance() {
                 onChange={(e) => setAuditType(e.target.value as AuditType)}
                 className="w-full bg-slate-50/50 border border-slate-200 rounded-xl pl-10 pr-10 py-3 text-sm text-slate-700 focus:bg-white focus:outline-none focus:border-brand-teal focus:ring-4 focus:ring-brand-teal/10 transition-all appearance-none cursor-pointer"
               >
-                {AUDIT_TABS.map(tab => (
+                {allowedTabs.map(tab => (
                   <option key={tab} value={tab}>{tab}</option>
                 ))}
               </select>

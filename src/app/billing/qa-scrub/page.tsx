@@ -31,6 +31,9 @@ export default function QAScrubPage() {
   const readyToBillCount = state.visits.filter(
     (v) => v.status === "Completed" && v.evvCompliance === "Verified" && !v.claimId
   ).length;
+  const pendingCoSignReviews = state.carePlanReviews.filter(
+    (r) => r.status !== "completed" || r.mdCoSignStatus !== "Signed"
+  );
 
   const handleBulkApproveAndGenerate = () => {
     scrubQueue
@@ -81,6 +84,21 @@ export default function QAScrubPage() {
           </button>
         </div>
       </div>
+
+      {pendingCoSignReviews.length > 0 && (
+        <Card className="p-4 border-amber-200 bg-amber-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 text-xs text-amber-900">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold">WellSky Clinical Plan-of-Care / MD Co-Sign Hold ({pendingCoSignReviews.length}):</span>{" "}
+              {pendingCoSignReviews.map((r) => `${r.clientName} (${r.mdCoSignStatus})`).join(" · ")}
+            </div>
+          </div>
+          <span className="text-[11px] font-bold text-amber-800 bg-white px-2.5 py-1 rounded-full border border-amber-200 shrink-0">
+            Clinical Co-Sign Pending
+          </span>
+        </Card>
+      )}
 
       <div className="space-y-3.5">
         {scrubQueue.map((visit) => {

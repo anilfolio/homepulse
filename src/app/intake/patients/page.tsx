@@ -82,7 +82,7 @@ export default function IntakePatientsPage() {
         diagnosisOrService: r.serviceRequested || r.diagnosis || "Personal & Home Care",
         missingDocs,
         targetRoute: isStaticClientRoute
-          ? `/patients/${r.admittedClientId}`
+          ? `/intake/patients/${r.admittedClientId}`
           : `/intake/referrals`,
       };
     });
@@ -99,7 +99,7 @@ export default function IntakePatientsPage() {
           payer: c.payer,
           diagnosisOrService: `${c.serviceName} (${c.serviceCode})`,
           missingDocs: [],
-          targetRoute: isStaticRoute ? `/patients/${c.id}` : `/patients`,
+          targetRoute: isStaticRoute ? `/intake/patients/${c.id}` : `/intake/referrals`,
         };
       });
 

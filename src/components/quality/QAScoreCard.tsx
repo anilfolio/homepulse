@@ -1,12 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, ArrowDownRight, Award } from "lucide-react";
+import { ArrowUpRight, Award } from "lucide-react";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { computeSurveyReadiness } from "@/lib/engine/predictiveOpsEngine";
 
 export function QAScoreCard() {
-  const targetScore = 92.1;
-  const [score, setScore] = useState(targetScore);
+  const { state } = useAgencyStore();
+  const readiness = computeSurveyReadiness(state);
+  const targetScore = readiness.overallScore;
+  const score = targetScore;
 
   const data = [
     { name: "Chart", value: 35, color: "#14b8a6" },

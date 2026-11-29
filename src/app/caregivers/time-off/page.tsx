@@ -4,8 +4,16 @@ import React from "react";
 import { HRNavHeader } from "@/components/caregivers/HRNavHeader";
 import { TimeOffTable } from "@/components/caregivers/time-off/TimeOffTable";
 import { Clock, CalendarCheck, CalendarX } from "lucide-react";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export default function TimeOffPage() {
+  const { state } = useAgencyStore();
+  const pendingCount = state.caregiverTimeOff.filter((r) => r.status === "Pending").length;
+  const approvedCount = state.caregiverTimeOff.filter((r) => r.status === "Approved").length;
+  const onLeaveCount = state.caregivers.filter(
+    (c) => c.hrStatus === "Leave of Absence" || !c.complianceValid
+  ).length;
+
   return (
     <div className="w-full mx-auto space-y-6">
       <HRNavHeader activeTab="time-off" />
@@ -17,7 +25,7 @@ export default function TimeOffPage() {
             <Clock className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xl font-bold text-slate-800">1</div>
+            <div className="text-xl font-bold text-slate-800">{pendingCount}</div>
             <div className="text-sm text-slate-500 font-medium">Pending Requests</div>
           </div>
         </div>
@@ -27,8 +35,8 @@ export default function TimeOffPage() {
             <CalendarCheck className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xl font-bold text-slate-800">12</div>
-            <div className="text-sm text-slate-500 font-medium">Approved this month</div>
+            <div className="text-xl font-bold text-slate-800">{approvedCount}</div>
+            <div className="text-sm text-slate-500 font-medium">Approved Leaves</div>
           </div>
         </div>
 
@@ -37,8 +45,8 @@ export default function TimeOffPage() {
             <CalendarX className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xl font-bold text-slate-800">2</div>
-            <div className="text-sm text-slate-500 font-medium">Caregivers on leave today</div>
+            <div className="text-xl font-bold text-slate-800">{onLeaveCount}</div>
+            <div className="text-sm text-slate-500 font-medium">Caregivers Hold / Leave</div>
           </div>
         </div>
       </div>

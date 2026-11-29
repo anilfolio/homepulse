@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Caregiver } from "@/lib/caregivers/mockData";
+import type { Patient } from "@/lib/patients/mockData";
 import { CaregiverHeader } from "@/components/caregivers/CaregiverHeader";
 import { CaregiverTabs } from "@/components/caregivers/CaregiverTabs";
 import { ScheduleShiftModal } from "@/components/caregivers/modals/ScheduleShiftModal";
@@ -19,14 +20,41 @@ import { UploadDocumentModal } from "@/components/caregivers/modals/UploadDocume
 import { PayStubsModal } from "@/components/caregivers/modals/PayStubsModal";
 import { ScreeningDetailsModal } from "@/components/caregivers/modals/ScreeningDetailsModal";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, Info } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 interface CaregiverProfileClientProps {
   initialCaregiver: Caregiver;
 }
 
 export function CaregiverProfileClient({ initialCaregiver }: CaregiverProfileClientProps) {
-  const [caregiver, setCaregiver] = useState<Caregiver>(initialCaregiver);
+  const { state, updateCaregiver, updateCaregiverHrStatus, logAuditEvent } = useAgencyStore();
+  const [caregiverState, setCaregiverState] = useState<Caregiver>(initialCaregiver);
+  const liveAgencyCg = state.caregivers.find((c) => c.id === initialCaregiver.id);
+  const liveAssignedClientsCount = liveAgencyCg
+    ? new Set(state.visits.filter((v) => v.caregiverId === liveAgencyCg.id).map((v) => v.clientId)).size
+    : caregiverState.assignedPatientsCount;
+  const caregiver: Caregiver = liveAgencyCg
+    ? {
+        ...caregiverState,
+        name: liveAgencyCg.name,
+        role: liveAgencyCg.roleTitle,
+        payRate: liveAgencyCg.hourlyRate,
+        assignedPatientsCount: liveAssignedClientsCount,
+        complianceScore: liveAgencyCg.complianceValid ? 98 : 74,
+        status:
+          liveAgencyCg.hrStatus === "Leave of Absence"
+            ? "On Leave"
+            : liveAgencyCg.hrStatus === "Terminated"
+              ? "Inactive"
+              : liveAgencyCg.hrStatus === "Onboarding"
+                ? "Onboarding"
+                : liveAgencyCg.complianceValid
+                  ? "Active"
+                  : caregiverState.status,
+      }
+    : caregiverState;
+  const setCaregiver = setCaregiverState;
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Modals state
@@ -93,10 +121,29 @@ export function CaregiverProfileClient({ initialCaregiver }: CaregiverProfileCli
   };
 
   // Handlers
-  const handleScheduleShift = (newShift: any) => {
+  const handleScheduleShift = (newShift: {
+    id: string;
+    patientName: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    status: "Upcoming";
+    type: string;
+  }) => {
     setCaregiver((prev) => ({
       ...prev,
-      recentShifts: [newShift, ...prev.recentShifts],
+      recentShifts: [
+        {
+          id: newShift.id,
+          patientId: newShift.patientName,
+          patientName: newShift.patientName,
+          date: newShift.date,
+          startTime: newShift.startTime,
+          endTime: newShift.endTime,
+          status: newShift.status,
+        },
+        ...prev.recentShifts,
+      ],
     }));
     showToast(`Shift scheduled successfully for ${newShift.patientName} on ${newShift.date}!`);
   };
@@ -107,7 +154,14 @@ export function CaregiverProfileClient({ initialCaregiver }: CaregiverProfileCli
 
   const handleSaveProfile = (updated: Partial<Caregiver>) => {
     setCaregiver((prev) => ({ ...prev, ...updated }));
-    showToast("Caregiver profile information updated successfully!");
+    if (liveAgencyCg) {
+      updateCaregiver(liveAgencyCg.id, {
+        name: updated.name ?? liveAgencyCg.name,
+        roleTitle: updated.role ?? liveAgencyCg.roleTitle,
+        hourlyRate: updated.payRate ?? liveAgencyCg.hourlyRate,
+      });
+    }
+    showToast("Caregiver profile & pay rate synced across HR, Scheduler & Payroll!");
   };
 
   const handleConfirmStatusChange = (
@@ -115,19 +169,26 @@ export function CaregiverProfileClient({ initialCaregiver }: CaregiverProfileCli
     reasonCode: string,
     effectiveDate: string
   ) => {
-    const statusMap: Record<string, string> = {
+    const statusMap: Record<string, Caregiver["status"]> = {
       Active: "Active",
       "Leave of Absence": "On Leave",
       Terminated: "Inactive",
     };
-    const finalStatus = statusMap[newStatus] || newStatus;
+    const finalStatus = statusMap[newStatus] || "Active";
 
     setCaregiver((prev) => ({
       ...prev,
-      status: finalStatus as any,
+      status: finalStatus,
     }));
 
-    showToast(`Status updated to ${newStatus} (${reasonCode})`);
+    updateCaregiverHrStatus({
+      caregiverId: caregiver.id,
+      newStatus,
+      reasonCode,
+      effectiveDate,
+    });
+
+    showToast(`Status updated to ${newStatus} (${reasonCode}) — synced with Scheduler`);
 
     if (newStatus === "Terminated") {
       setExitInterviewData({
@@ -139,7 +200,14 @@ export function CaregiverProfileClient({ initialCaregiver }: CaregiverProfileCli
   };
 
   const handleSubmitExitInterview = (data: { wouldRehire: boolean; primaryReason: string; exitNotes: string }) => {
-    showToast("Exit interview notes logged successfully!");
+    updateCaregiverHrStatus({
+      caregiverId: caregiver.id,
+      newStatus: "Terminated",
+      reasonCode: exitInterviewData.reasonCode || data.primaryReason,
+      effectiveDate: exitInterviewData.effectiveDate || new Date().toISOString().split("T")[0],
+      exitInterview: data,
+    });
+    showToast("Exit interview saved & synced with Retention Pulse analytics!");
   };
 
   const handleAddRegion = (name: string) => {
@@ -149,7 +217,7 @@ export function CaregiverProfileClient({ initialCaregiver }: CaregiverProfileCli
     }
   };
 
-  const handleAssignPatient = (patient: any) => {
+  const handleAssignPatient = (patient: Patient) => {
     setCaregiver((prev) => ({
       ...prev,
       assignedPatientsCount: (prev.assignedPatientsCount || 0) + 1,
@@ -178,11 +246,26 @@ export function CaregiverProfileClient({ initialCaregiver }: CaregiverProfileCli
   };
 
   const handleRunChecks = () => {
+    logAuditEvent({
+      action: "UPDATE",
+      resourceType: "Compliance",
+      resourceId: caregiver.id,
+      summary: `Ran Checkr & OIG/SAM background screening verification for ${caregiver.name}.`,
+    });
     showToast("Background checks updated & verified across Checkr & State registries!");
   };
 
   const handleResolveFlag = () => {
-    showToast("State Nurse Aide Registry flag cleared and marked verified!");
+    if (liveAgencyCg) {
+      updateCaregiver(liveAgencyCg.id, { complianceValid: true });
+    }
+    logAuditEvent({
+      action: "UPDATE",
+      resourceType: "Compliance",
+      resourceId: caregiver.id,
+      summary: `Cleared State Registry compliance hold for ${caregiver.name}.`,
+    });
+    showToast("State Nurse Aide Registry flag cleared and dispatch eligibility restored!");
   };
 
   return (

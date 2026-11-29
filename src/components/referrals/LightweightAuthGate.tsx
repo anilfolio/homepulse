@@ -48,7 +48,7 @@ export function LightweightAuthGate({ onAuthenticated }: LightweightAuthGateProp
           </div>
           <h1 className="text-2xl font-bold text-slate-900 mb-2">Referral Status</h1>
           <p className="text-slate-500 text-sm">
-            Securely access updates on referrals you've submitted.
+            Securely access updates on referrals you&apos;ve submitted.
           </p>
         </div>
 
@@ -74,7 +74,7 @@ export function LightweightAuthGate({ onAuthenticated }: LightweightAuthGateProp
                   />
                 </div>
                 <p className="text-xs text-slate-500">
-                  We'll send a secure, one-time passcode to this email. No password required.
+                  We&apos;ll send a secure, one-time passcode to this email. No password required.
                 </p>
               </div>
               <button

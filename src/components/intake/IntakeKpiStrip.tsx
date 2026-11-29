@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { 
   PhoneIncoming, 
   Hourglass, 
@@ -25,14 +26,29 @@ export function IntakeKpiStrip() {
   const admitted = referrals.filter(
     (r) => r.stage === "Admitted" || r.stage === "Converted"
   ).length;
+  const progressedToClinical = referrals.filter(
+    (r) =>
+      r.stage === "Initial Assessment Scheduled" ||
+      r.stage === "Clinical Review" ||
+      r.stage === "Admitted" ||
+      r.stage === "Converted"
+  ).length;
+  const inqToAssessRate =
+    referrals.length > 0 ? Math.round((progressedToClinical / referrals.length) * 100) : 0;
   const conversionPct =
-    referrals.length > 0 ? Math.round((admitted / referrals.length) * 100) : 76;
+    referrals.length > 0 ? Math.round((admitted / referrals.length) * 100) : 0;
+  const avgDaysStage =
+    referrals.length > 0
+      ? (referrals.reduce((sum, r) => sum + (r.daysInStage || 1), 0) / referrals.length).toFixed(1)
+      : "1.5";
+  const slaWindow = state.intakeSettings.pipelineUrgency || "24";
 
   const kpiData = [
     { 
       label: "New Inquiries & Referrals", 
       value: String(referrals.length), 
       trend: `${referrals.filter((r) => r.urgency === "High").length} urgent discharges`, 
+      href: "/intake/referrals",
       icon: PhoneIncoming, 
       color: "text-brand-teal", 
       bg: "bg-brand-teal/20", 
@@ -41,7 +57,8 @@ export function IntakeKpiStrip() {
     { 
       label: "Awaiting First Contact", 
       value: String(awaitingContact), 
-      trend: awaitingContact > 0 ? "SLA active (<30m)" : "Queue clear", 
+      trend: awaitingContact > 0 ? `SLA active (<${slaWindow}h)` : "Queue clear", 
+      href: "/intake/referrals",
       icon: Hourglass, 
       color: "text-accent-red", 
       bg: "bg-accent-red/20", 
@@ -51,15 +68,17 @@ export function IntakeKpiStrip() {
       label: "Assessments Scheduled", 
       value: String(scheduledAssessments), 
       trend: "Synced with Clinical RN", 
+      href: "/intake/pipeline",
       icon: CalendarCheck, 
       color: "text-accent-blue", 
       bg: "bg-accent-blue/20", 
       trendColor: "text-text-secondary" 
     },
     { 
-      label: "Inq → Assessment Rate (30d)", 
-      value: "76%", 
+      label: "Inq → Clinical Rate", 
+      value: `${inqToAssessRate}%`, 
       trend: "Target: 70-80%", 
+      href: "/intake/reports",
       icon: PercentSquare, 
       color: "text-accent-amber", 
       bg: "bg-accent-amber/20", 
@@ -69,15 +88,17 @@ export function IntakeKpiStrip() {
       label: "Admission Conversion", 
       value: `${conversionPct}%`, 
       trend: `${admitted} active admissions`, 
+      href: "/intake/patients",
       icon: TrendingUp, 
       color: "text-brand-teal", 
       bg: "bg-brand-teal/20", 
       trendColor: "text-brand-teal" 
     },
     { 
-      label: "Avg. Time to First Visit", 
-      value: "3.2 Days", 
-      trend: "Priv: 1.5d | Med: 8d", 
+      label: "Avg. Stage Dwell Time", 
+      value: `${avgDaysStage} Days`, 
+      trend: `${state.clients.length} Active Census`, 
+      href: "/intake/discharge",
       icon: Clock, 
       color: "text-accent-purple", 
       bg: "bg-accent-purple/20", 
@@ -90,7 +111,11 @@ export function IntakeKpiStrip() {
       {kpiData.map((kpi, idx) => {
         const Icon = kpi.icon;
         return (
-          <div key={idx} className="bg-white backdrop-blur-xl rounded-2xl px-4 py-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 transition-all duration-300 relative overflow-hidden group">
+          <Link
+            key={idx}
+            href={kpi.href}
+            className="bg-white backdrop-blur-xl rounded-2xl px-4 py-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 transition-all duration-300 relative overflow-hidden group block"
+          >
             <div className="flex justify-between items-center mb-3">
               <span className="text-xs font-semibold text-text-secondary leading-tight pr-2">{kpi.label}</span>
               <div className={cn("w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 shrink-0", kpi.bg, kpi.color)}>
@@ -105,7 +130,7 @@ export function IntakeKpiStrip() {
                 {kpi.trend}
               </div>
             </div>
-          </div>
+          </Link>
         );
       })}
     </div>

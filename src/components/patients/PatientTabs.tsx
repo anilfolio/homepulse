@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, Suspense } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Patient } from "@/lib/patients/mockData";
@@ -40,17 +40,18 @@ function PatientTabsContent({ patient }: { patient: Patient }) {
       : allTabs;
 
   const tabFromUrl = searchParams.get("tab");
-  const initialTab = tabFromUrl && tabs.some(t => t.id === tabFromUrl) ? tabFromUrl : "overview";
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const initialTab = tabFromUrl && tabs.some((t) => t.id === tabFromUrl) ? tabFromUrl : "overview";
+  const [selectedTab, setSelectedTab] = useState(initialTab);
 
-  useEffect(() => {
-    if (tabFromUrl && tabs.some(t => t.id === tabFromUrl) && tabFromUrl !== activeTab) {
-      setActiveTab(tabFromUrl);
-    }
-  }, [tabFromUrl, activeTab]);
+  const activeTab =
+    tabFromUrl && tabs.some((t) => t.id === tabFromUrl)
+      ? tabFromUrl
+      : tabs.some((t) => t.id === selectedTab)
+        ? selectedTab
+        : "overview";
 
   const handleTabChange = (tabId: string) => {
-    setActiveTab(tabId);
+    setSelectedTab(tabId);
     router.replace(`${pathname}?tab=${tabId}`, { scroll: false });
   };
 
@@ -96,7 +97,7 @@ function PatientTabsContent({ patient }: { patient: Patient }) {
             {activeTab === "visits" && <VisitsTab patient={patient} />}
             {activeTab === "medications" && <MedicationsTab patient={patient} />}
             {activeTab === "documents" && <DocumentsTab patient={patient} />}
-            {activeTab === "billing" && <BillingTab patient={patient} />}
+            {activeTab === "billing" && tabs.some((t) => t.id === "billing") && <BillingTab patient={patient} />}
             {activeTab === "communication" && <CommunicationTab patient={patient} />}
             {activeTab === "chronology" && <ChronologyTab patient={patient} />}
             {activeTab === "assessments" && <AssessmentsTab patient={patient} />}

@@ -1,179 +1,294 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  User,
-  Users,
   Bell,
-  Lock,
-  Globe,
-  Save,
-  Sliders,
   CheckCircle2,
-  Upload,
-  ShieldCheck,
-  Key,
+  Download,
   Eye,
   EyeOff,
-  Smartphone,
+  Globe,
+  Key,
   Laptop,
+  Lock,
   Plus,
+  Save,
+  ShieldAlert,
+  ShieldCheck,
+  Sliders,
+  Smartphone,
   Trash2,
-  Mail,
-  Phone,
-  MapPin,
-  Heart,
-  MoreVertical,
-  Check,
+  User,
+  Users,
   X,
 } from "lucide-react";
-import { familyMembers } from "@/lib/portalMockData";
+import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { useRBAC } from "@/lib/rbac/rbacStore";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { Avatar } from "@/components/ui/Avatar";
+import { PortalFamilyMemberAccess, PortalUserPreferences } from "@/types/agency";
+import { resolvePortalClient } from "@/lib/portal/patientScope";
 
-export default function SettingsPage() {
+type SettingsTab = "profile" | "family" | "notifications" | "security" | "preferences";
+
+export default function PortalSettingsPage() {
   const { currentUser } = useAuth();
+  const { users: rbacUsers } = useRBAC();
+  const {
+    state,
+    updateClient,
+    updatePortalPreferences,
+    invitePortalFamilyMember,
+    updatePortalFamilyAccess,
+    removePortalFamilyMember,
+    submitCoppaPrivacyRequest,
+    logAuditEvent,
+  } = useAgencyStore();
 
-  // Active Category Tab
-  const [activeTab, setActiveTab] = useState<"profile" | "family" | "notifications" | "security" | "preferences">("profile");
+  const isClient = currentUser?.role === "CLIENT";
 
-  // Success Toast state
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  const activeClient = useMemo(
+    () => resolvePortalClient(currentUser, rbacUsers, state.clients),
+    [currentUser, rbacUsers, state.clients]
+  );
 
-  // Profile Form State
-  const [name, setName] = useState(currentUser?.name || "Sarah Jenkins");
-  const [email, setEmail] = useState(currentUser?.email || "sarah.jenkins@example.com");
-  const [phone, setPhone] = useState("+1 (555) 123-4567");
-  const [address, setAddress] = useState("742 Evergreen Terrace, Springfield, IL 62704");
-  const [emergencyContact, setEmergencyContact] = useState("Mark Jenkins (Son) - (555) 987-6543");
-  const [primaryDoctor, setPrimaryDoctor] = useState("Dr. Aris Thorne, MD - (555) 234-5678");
+  const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
+  const [savedBanner, setSavedBanner] = useState(false);
 
-  // Family Members Access State
-  const [members, setMembers] = useState(familyMembers);
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active || typeof window === "undefined") return;
+      const tabParam = new URLSearchParams(window.location.search).get("tab");
+      if (
+        tabParam === "profile" ||
+        tabParam === "family" ||
+        tabParam === "notifications" ||
+        tabParam === "security" ||
+        tabParam === "preferences"
+      ) {
+        setActiveTab(tabParam);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Profile Form Draft Overrides synced cleanly with active patient
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [draftEmail, setDraftEmail] = useState<string | null>(null);
+  const [draftPhone, setDraftPhone] = useState<string | null>(null);
+  const [draftAddress, setDraftAddress] = useState<string | null>(null);
+  const [emergencyContact, setEmergencyContact] = useState(
+    "Linda Alvarez (Daughter) - (217) 555-0189"
+  );
+  const [primaryDoctor, setPrimaryDoctor] = useState("Dr. Aris Thorne, MD - (217) 555-0114");
+
+  const name = draftName ?? activeClient?.name ?? currentUser?.name ?? "Robert Alvarez";
+  const email = draftEmail ?? currentUser?.email ?? "patient@homepulse.com";
+  const phone = draftPhone ?? activeClient?.phone ?? "(217) 555-0142";
+  const address =
+    draftAddress ??
+    (activeClient
+      ? `${activeClient.address}, ${activeClient.cityStateZip}`
+      : "789 Oak Ridge Lane, Springfield, IL 62702");
+
+  // Family Access State from Store
+  const familyMembers = useMemo(
+    () =>
+      activeClient
+        ? state.portalFamilyMembers.filter((m) => m.clientId === activeClient.id)
+        : state.portalFamilyMembers,
+    [state.portalFamilyMembers, activeClient]
+  );
+
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRelationship, setInviteRelationship] = useState("Daughter");
-  const [inviteAccess, setInviteAccess] = useState("Read Only");
+  const [inviteAccess, setInviteAccess] =
+    useState<PortalFamilyMemberAccess["accessLevel"]>("Read Only");
 
-  // Notification Settings State
-  const [pushVisitReminders, setPushVisitReminders] = useState(true);
-  const [pushCarePlan, setPushCarePlan] = useState(true);
-  const [pushSupervisorNotes, setPushSupervisorNotes] = useState(true);
-  const [smsShiftAlerts, setSmsShiftAlerts] = useState(true);
-  const [smsEmergency, setSmsEmergency] = useState(true);
-  const [emailStatements, setEmailStatements] = useState(true);
-  const [emailCareSummary, setEmailCareSummary] = useState(true);
-
-  // Security Form State
+  // Security & 2FA State
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
-  // Active Device Sessions State
+  const [mfaEnabled, setMfaEnabled] = useState(true);
+  const [expungementReason, setExpungementReason] = useState("");
   const [sessions, setSessions] = useState([
-    { id: "s-1", device: "Chrome / Windows 11 (This Device)", location: "Springfield, IL", lastActive: "Active Now", isCurrent: true },
-    { id: "s-2", device: "HomePulse Client Portal App (iPad Air)", location: "Springfield West", lastActive: "4 hours ago", isCurrent: false },
+    {
+      id: "s-1",
+      device: "Chrome / Desktop Browser (This Device)",
+      location: "Springfield, IL",
+      lastActive: "Active Now",
+      isCurrent: true,
+    },
+    {
+      id: "s-2",
+      device: "HomePulse Patient Portal App (iPad)",
+      location: "Springfield West",
+      lastActive: "4 hours ago",
+      isCurrent: false,
+    },
   ]);
 
-  // Preferences State
-  const [language, setLanguage] = useState("English (US)");
-  const [fontSize, setFontSize] = useState("Medium (Standard)");
-  const [highContrast, setHighContrast] = useState(false);
-  const [timezone, setTimezone] = useState("Central Time (CT)");
+  const prefs = state.portalPreferences;
 
-  const handleSave = (e: React.FormEvent) => {
+  const flashSaved = () => {
+    setSavedBanner(true);
+    setTimeout(() => setSavedBanner(false), 2800);
+  };
+
+  const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    setSavedSuccess(true);
-    setTimeout(() => {
-      setSavedSuccess(false);
-    }, 3000);
+    if (activeClient) {
+      const [streetPart, ...rest] = address.split(",");
+      updateClient(activeClient.id, {
+        name: name.trim() || activeClient.name,
+        phone: phone.trim() || activeClient.phone,
+        address: streetPart?.trim() || activeClient.address,
+        cityStateZip: rest.join(",").trim() || activeClient.cityStateZip,
+      });
+      logAuditEvent({
+        action: "UPDATE",
+        resourceType: "Client",
+        resourceId: activeClient.id,
+        summary: `Updated patient portal contact details for ${activeClient.id}.`,
+      });
+    }
+    flashSaved();
+    toast.success("Profile updated and synced with your Care Team.");
   };
 
-  const handleRevokeSession = (id: string) => {
-    setSessions((prev) => prev.filter((s) => s.id !== id));
-  };
-
-  const handleAccessChange = (id: string, newAccess: string) => {
-    setMembers((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, accessLevel: newAccess } : m))
-    );
-  };
-
-  const handleRemoveMember = (id: string) => {
-    setMembers((prev) => prev.filter((m) => m.id !== id));
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      toast.error("New password must be at least 8 characters long.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("New password and confirmation do not match.");
+      return;
+    }
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    logAuditEvent({
+      action: "UPDATE",
+      resourceType: "Session",
+      resourceId: currentUser?.id ?? "portal-user",
+      summary: "Password rotated via Portal Security settings.",
+    });
+    flashSaved();
+    toast.success("Password updated securely.");
   };
 
   const handleInviteSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inviteName || !inviteEmail) return;
-
-    const newMember = {
-      id: `fam-${Date.now()}`,
+    if (!inviteName.trim() || !inviteEmail.trim() || !activeClient) return;
+    invitePortalFamilyMember({
+      clientId: activeClient.id,
       name: inviteName,
       relationship: inviteRelationship,
       email: inviteEmail,
       accessLevel: inviteAccess,
-      lastActive: "Pending Invitation",
-    };
-
-    setMembers((prev) => [...prev, newMember]);
+    });
     setInviteName("");
     setInviteEmail("");
     setShowInviteModal(false);
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    flashSaved();
+    toast.success("Family proxy invitation sent & audit logged.");
   };
+
+  const tabs: { id: SettingsTab; label: string; icon: typeof User; desc: string }[] = [
+    {
+      id: "profile",
+      label: "Personal Profile",
+      icon: User,
+      desc: "Contact info & emergency card",
+    },
+    {
+      id: "family",
+      label: "Family Access",
+      icon: Users,
+      desc: "Care plan permissions & proxies",
+    },
+    {
+      id: "notifications",
+      label: "Notifications & Alerts",
+      icon: Bell,
+      desc: "SMS, push & email alerts",
+    },
+    {
+      id: "security",
+      label: "Security & Privacy",
+      icon: Lock,
+      desc: "Password, 2FA, HIPAA & COPPA",
+    },
+    {
+      id: "preferences",
+      label: "Accessibility & Display",
+      icon: Globe,
+      desc: "Text size, high contrast & language",
+    },
+  ];
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Top Header Banner matching Caregiver Settings style */}
-      <div className="bg-white/80 backdrop-blur-xl p-4 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] hover:shadow-[0_6px_32px_rgba(0,0,0,0.06)] transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white/85 backdrop-blur-xl p-5 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-brand-teal text-xs font-bold uppercase tracking-wider">
-            <Sliders className="w-4 h-4" /> Client & Family Portal Settings
+            <Sliders className="w-4 h-4" />
+            {isClient ? "Patient Portal Settings" : "Family & Proxy Settings"}
           </div>
-          <h1 className="text-xl font-bold text-gray-900 mt-0.5">Account & Preferences</h1>
-          <p className="text-xs text-gray-500 mt-1">
-            Manage your personal details, family access permissions, security credentials, and portal notification alerts.
+          <h1 className="text-xl font-bold text-slate-900 mt-0.5">
+            Account, Accessibility &amp; Privacy
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Manage your contact information, family proxy permissions, accessibility display scaling, and HIPAA/COPPA privacy rights.
           </p>
         </div>
 
-        {savedSuccess && (
-          <div className="flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200 px-4 py-2 rounded-xl text-xs font-bold animate-fadeIn">
-            <CheckCircle2 className="w-4 h-4 text-brand-teal shrink-0" />
-            <span>Settings updated successfully!</span>
+        {savedBanner && (
+          <div className="flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200 px-4 py-2 rounded-xl text-xs font-bold">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>Changes saved &amp; synced!</span>
           </div>
         )}
       </div>
 
-      {/* Desktop 2-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6">
-        {/* Left Vertical Tab Navigation (1/4 width) */}
-        <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-1 self-start">
-          {[
-            { id: "profile", label: "Personal Profile", icon: User, desc: "Avatar, contact info & address" },
-            { id: "family", label: "Family Access", icon: Users, desc: "Care plan permissions & members" },
-            { id: "notifications", label: "Notifications & Alerts", icon: Bell, desc: "SMS, push & email alerts" },
-            { id: "security", label: "Security & Password", icon: Lock, desc: "Password, 2FA & sessions" },
-            { id: "preferences", label: "Preferences & Display", icon: Globe, desc: "Language, font size & theme" },
-          ].map((t) => {
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
+        {/* Left Tab Navigation */}
+        <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.03)] space-y-1 self-start">
+          {tabs.map((t) => {
             const Icon = t.icon;
             const isActive = activeTab === t.id;
             return (
               <button
                 key={t.id}
-                onClick={() => setActiveTab(t.id as any)}
-                className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${isActive
-                  ? "bg-brand-teal text-white shadow-xs font-bold"
-                  : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium"
-                  }`}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                className={`w-full min-h-[44px] text-left p-3 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${
+                  isActive
+                    ? "bg-brand-teal text-white shadow-xs font-bold"
+                    : "text-slate-700 hover:bg-slate-50 font-medium"
+                }`}
               >
-                <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${isActive ? "text-white" : "text-brand-teal"}`} />
+                <Icon
+                  className={`w-5 h-5 shrink-0 mt-0.5 ${
+                    isActive ? "text-white" : "text-brand-teal"
+                  }`}
+                />
                 <div>
                   <div className="text-xs font-bold leading-tight">{t.label}</div>
-                  <div className={`text-[11px] mt-0.5 ${isActive ? "text-teal-100" : "text-gray-400 font-normal"}`}>
+                  <div
+                    className={`text-[11px] mt-0.5 ${
+                      isActive ? "text-white/80" : "text-slate-400 font-normal"
+                    }`}
+                  >
                     {t.desc}
                   </div>
                 </div>
@@ -182,99 +297,102 @@ export default function SettingsPage() {
           })}
         </div>
 
-        {/* Right Main Form Container (3/4 width) */}
+        {/* Right Panel */}
         <div className="lg:col-span-3">
-          {/* TAB 1: PERSONAL PROFILE */}
+          {/* TAB 1: PROFILE */}
           {activeTab === "profile" && (
-            <form onSubmit={handleSave} className="bg-white p-4 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-4 lg:space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+            <form
+              onSubmit={handleSaveProfile}
+              className="bg-white p-5 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.03)] space-y-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
                 <div>
-                  <h3 className="text-base font-bold text-gray-900">Client Profile Information</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">Your official account profile registered with HomePulse Care Team.</p>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Patient Profile Information
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Synchronized directly with your HomePulse Care Team chart.
+                  </p>
                 </div>
                 <button
                   type="submit"
-                  className="px-4 py-2.5 bg-brand-teal hover:bg-brand-teal/90 text-white font-bold text-xs rounded-xl shadow-xs transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 bg-brand-teal hover:bg-teal-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-4 h-4" /> Save Profile
                 </button>
               </div>
 
-              {/* Avatar Photo Section */}
-              <div className="flex items-center gap-5 p-4 rounded-xl bg-gray-50/70 border border-slate-200">
-                <Avatar src={currentUser?.avatarUrl} name={name} size="xl" className="w-16 h-16 rounded-2xl border-2 border-white shadow-md ring-2 ring-brand-teal/30" />
+              <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <Avatar
+                  src={currentUser?.avatarUrl}
+                  name={name}
+                  size="xl"
+                  className="w-16 h-16 rounded-2xl border-2 border-white shadow-sm"
+                />
                 <div>
-                  <h4 className="font-bold text-sm text-gray-900">{name}</h4>
-                  <p className="text-xs text-gray-500 mt-0.5">Client ID: CLI-9042 • Active Care Plan: Level 3 Nursing</p>
-                  <button
-                    type="button"
-                    onClick={() => alert("Upload photo dialog opened. Please select a JPG or PNG file (Max 5MB).")}
-                    className="mt-2 text-xs text-brand-teal font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5" /> Upload New Photo
-                  </button>
+                  <h4 className="font-bold text-sm text-slate-900">{name}</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Medical Record: {activeClient?.mrn ?? "MRN-33920"} • Plan:{" "}
+                    {activeClient?.serviceName ?? "Home Health Aide"}
+                  </p>
                 </div>
               </div>
 
-              {/* Form Fields Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5 text-xs">
-                  <label className="font-bold text-gray-800">Full Name</label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-800">Full Name</label>
                   <input
                     type="text"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                    onChange={(e) => setDraftName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
                   />
                 </div>
-
-                <div className="space-y-1.5 text-xs">
-                  <label className="font-bold text-gray-800">Email Address</label>
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-800">Email Address</label>
                   <input
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                    onChange={(e) => setDraftEmail(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
                   />
                 </div>
-
-                <div className="space-y-1.5 text-xs">
-                  <label className="font-bold text-gray-800">Primary Contact Phone</label>
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-800">Primary Contact Phone</label>
                   <input
                     type="text"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                    onChange={(e) => setDraftPhone(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
                   />
                 </div>
-
-                <div className="space-y-1.5 text-xs">
-                  <label className="font-bold text-gray-800">Primary Physician / Doctor</label>
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-800">Primary Physician</label>
                   <input
                     type="text"
                     value={primaryDoctor}
                     onChange={(e) => setPrimaryDoctor(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
                   />
                 </div>
-
-                <div className="space-y-1.5 text-xs md:col-span-2">
-                  <label className="font-bold text-gray-800">Home Residence Address</label>
+                <div className="space-y-1.5 md:col-span-2">
+                  <label className="font-bold text-slate-800">Home Residence Address</label>
                   <input
                     type="text"
                     value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                    onChange={(e) => setDraftAddress(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
                   />
                 </div>
-
-                <div className="space-y-1.5 text-xs md:col-span-2">
-                  <label className="font-bold text-gray-800">Emergency Contact Person & Phone</label>
+                <div className="space-y-1.5 md:col-span-2">
+                  <label className="font-bold text-slate-800">
+                    Emergency Contact Person &amp; Phone
+                  </label>
                   <input
                     type="text"
                     value={emergencyContact}
                     onChange={(e) => setEmergencyContact(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
                   />
                 </div>
               </div>
@@ -283,408 +401,395 @@ export default function SettingsPage() {
 
           {/* TAB 2: FAMILY ACCESS */}
           {activeTab === "family" && (
-            <div className="bg-white p-4 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-4 lg:space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+            <div className="bg-white p-5 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.03)] space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
                 <div>
-                  <h3 className="text-base font-bold text-gray-900">Family & Caregiver Access Permissions</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">Control who can view care notes, shift schedules, and billing statements.</p>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Family &amp; Caregiver Access Permissions
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Control which authorized loved ones can view schedules, notes, or billing statements.
+                  </p>
                 </div>
-                <button
-                  onClick={() => setShowInviteModal(true)}
-                  className="px-4 py-2.5 bg-brand-teal hover:bg-brand-teal/90 text-white font-bold text-xs rounded-xl shadow-xs transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" /> Invite Family Member
-                </button>
+                {isClient && (
+                  <button
+                    type="button"
+                    onClick={() => setShowInviteModal(true)}
+                    className="min-h-[44px] px-4 py-2 bg-brand-teal hover:bg-teal-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" /> Invite Family Member
+                  </button>
+                )}
               </div>
 
-              {/* Family Members List Grid */}
               <div className="space-y-3">
-                {members.map((member) => (
-                  <div key={member.id} className="p-4 rounded-xl border border-slate-200 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                {familyMembers.map((member) => (
+                  <div
+                    key={member.id}
+                    className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
                     <div className="flex items-center gap-3.5">
-                      <Avatar name={member.name} size="md" className="w-10 h-10 rounded-full font-bold shrink-0" />
+                      <Avatar name={member.name} size="md" />
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs text-gray-900">{member.name}</span>
+                          <span className="font-bold text-xs text-slate-900">{member.name}</span>
                           <span className="px-2 py-0.5 text-[10px] font-bold bg-slate-200 text-slate-700 rounded-full">
                             {member.relationship}
                           </span>
                         </div>
-                        <div className="text-[11px] text-gray-500 flex items-center gap-2 mt-0.5">
-                          <span>{member.email}</span>
-                          <span>•</span>
-                          <span>Last active: {member.lastActive}</span>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          {member.email} • Last active: {member.lastActive}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 self-end sm:self-auto">
+                    <div className="flex items-center gap-2">
                       <select
+                        disabled={!isClient}
                         value={member.accessLevel}
-                        onChange={(e) => handleAccessChange(member.id, e.target.value)}
-                        className="px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-teal cursor-pointer"
+                        onChange={(e) => {
+                          updatePortalFamilyAccess(
+                            member.id,
+                            e.target.value as PortalFamilyMemberAccess["accessLevel"]
+                          );
+                          toast.success(`Updated access for ${member.name}`);
+                        }}
+                        className="min-h-[44px] px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 disabled:opacity-60 cursor-pointer"
                       >
                         <option value="Full Access">Full Access</option>
                         <option value="Read Only">Read Only</option>
                         <option value="Billing Only">Billing Only</option>
                       </select>
 
-                      <button
-                        onClick={() => handleRemoveMember(member.id)}
-                        className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                        title="Remove Access"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {isClient && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removePortalFamilyMember(member.id);
+                            toast.info(`Removed access for ${member.name}`);
+                          }}
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+                          title="Revoke Access"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
               </div>
-
-              {/* Invite Family Member Modal */}
-              {showInviteModal && (
-                <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-                  <div className="bg-white rounded-2xl p-6 max-w-md w-full border border-slate-200 shadow-2xl space-y-4">
-                    <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                      <h4 className="font-bold text-sm text-gray-900 flex items-center gap-2">
-                        <Users className="w-4 h-4 text-brand-teal" /> Invite Family Member
-                      </h4>
-                      <button onClick={() => setShowInviteModal(false)} className="text-gray-400 hover:text-gray-600 cursor-pointer">
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    <form onSubmit={handleInviteSubmit} className="space-y-3 text-xs">
-                      <div className="space-y-1">
-                        <label className="font-bold text-gray-800">Full Name</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. Eleanor Ruth Whitfield"
-                          value={inviteName}
-                          onChange={(e) => setInviteName(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="font-bold text-gray-800">Email Address</label>
-                        <input
-                          type="email"
-                          required
-                          placeholder="eleanor@example.com"
-                          value={inviteEmail}
-                          onChange={(e) => setInviteEmail(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="font-bold text-gray-800">Relationship</label>
-                        <select
-                          value={inviteRelationship}
-                          onChange={(e) => setInviteRelationship(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal font-medium cursor-pointer"
-                        >
-                          <option value="Daughter">Daughter</option>
-                          <option value="Son">Son</option>
-                          <option value="Spouse">Spouse</option>
-                          <option value="Sibling">Sibling</option>
-                          <option value="Legal Guardian">Legal Guardian</option>
-                        </select>
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="font-bold text-gray-800">Portal Access Level</label>
-                        <select
-                          value={inviteAccess}
-                          onChange={(e) => setInviteAccess(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal font-medium cursor-pointer"
-                        >
-                          <option value="Full Access">Full Access (Schedules, Notes & Billing)</option>
-                          <option value="Read Only">Read Only (View Care Notes & Schedule)</option>
-                          <option value="Billing Only">Billing Only (View & Pay Invoices)</option>
-                        </select>
-                      </div>
-
-                      <div className="pt-3 flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setShowInviteModal(false)}
-                          className="px-4 py-2 text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          className="px-4 py-2 text-xs font-bold text-white bg-brand-teal hover:bg-brand-teal/90 rounded-xl transition-colors shadow-xs cursor-pointer"
-                        >
-                          Send Invitation
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
-          {/* TAB 3: NOTIFICATIONS & ALERTS */}
+          {/* TAB 3: NOTIFICATIONS */}
           {activeTab === "notifications" && (
-            <form onSubmit={handleSave} className="bg-white p-4 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-4 lg:space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-                <div>
-                  <h3 className="text-base font-bold text-gray-900">Notification & Alert Preferences</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">Customize how you receive care updates, visit reminders, and billing receipts.</p>
-                </div>
-                <button
-                  type="submit"
-                  className="px-4 py-2.5 bg-brand-teal hover:bg-brand-teal/90 text-white font-bold text-xs rounded-xl shadow-xs transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Save className="w-4 h-4" /> Save Preferences
-                </button>
+            <div className="bg-white p-5 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.03)] space-y-5">
+              <div className="pb-4 border-b border-slate-100">
+                <h3 className="text-base font-bold text-slate-900">
+                  Notification &amp; Alert Preferences
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Changes apply immediately to your portal alerts and SMS/email preferences.
+                </p>
               </div>
+
               <div className="space-y-3">
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Browser & Mobile Push Notifications</h4>
-                <div className="flex items-center justify-between p-3.5 bg-gray-50/70 rounded-xl border border-slate-200 text-xs">
-                  <div>
-                    <span className="font-bold text-gray-900 block">Caregiver Visit Reminders</span>
-                    <span className="text-gray-500 text-[11px]">Receive push notification 30 minutes before a caregiver's scheduled arrival.</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={pushVisitReminders}
-                    onChange={(e) => setPushVisitReminders(e.target.checked)}
-                    className="w-4 h-4 text-brand-teal rounded accent-brand-teal cursor-pointer"
-                  />
-                </div>
-                <div className="flex items-center justify-between p-3.5 bg-gray-50/70 rounded-xl border border-slate-200 text-xs">
-                  <div>
-                    <span className="font-bold text-gray-900 block">Care Plan & Daily Visit Notes Updates</span>
-                    <span className="text-gray-500 text-[11px]">Instant alerts when the nurse or caregiver logs daily care notes.</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={pushCarePlan}
-                    onChange={(e) => setPushCarePlan(e.target.checked)}
-                    className="w-4 h-4 text-brand-teal rounded accent-brand-teal cursor-pointer"
-                  />
-                </div>
-                <div className="flex items-center justify-between p-3.5 bg-gray-50/70 rounded-xl border border-slate-200 text-xs">
-                  <div>
-                    <span className="font-bold text-gray-900 block">Nurse Supervisor Clinical Alerts</span>
-                    <span className="text-gray-500 text-[11px]">High priority notifications for vital sign flags or medication log updates.</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={pushSupervisorNotes}
-                    onChange={(e) => setPushSupervisorNotes(e.target.checked)}
-                    className="w-4 h-4 text-brand-teal rounded accent-brand-teal cursor-pointer"
-                  />
-                </div>
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider pt-3">SMS Text Alerts</h4>
-                <div className="flex items-center justify-between p-3.5 bg-gray-50/70 rounded-xl border border-slate-200 text-xs">
-                  <div>
-                    <span className="font-bold text-gray-900 block">Schedule Changes & Shift Confirmations</span>
-                    <span className="text-gray-500 text-[11px]">Automated SMS alerts when a caregiver is reassigned or shift time changes.</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={smsShiftAlerts}
-                    onChange={(e) => setSmsShiftAlerts(e.target.checked)}
-                    className="w-4 h-4 text-brand-teal rounded accent-brand-teal cursor-pointer"
-                  />
-                </div>
-                <div className="flex items-center justify-between p-3.5 bg-gray-50/70 rounded-xl border border-slate-200 text-xs">
-                  <div>
-                    <span className="font-bold text-gray-900 block">Emergency & On-Call Nurse Dispatch Alerts</span>
-                    <span className="text-gray-500 text-[11px]">Urgent SMS notifications regarding immediate care adjustments.</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={smsEmergency}
-                    onChange={(e) => setSmsEmergency(e.target.checked)}
-                    className="w-4 h-4 text-brand-teal rounded accent-brand-teal cursor-pointer"
-                  />
-                </div>
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider pt-3">Email Communications</h4>
-                <div className="flex items-center justify-between p-3.5 bg-gray-50/70 rounded-xl border border-slate-200 text-xs">
-                  <div>
-                    <span className="font-bold text-gray-900 block">Monthly Invoices & Billing Statements</span>
-                    <span className="text-gray-500 text-[11px]">Receive monthly PDF invoices and payment receipts directly via email.</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={emailStatements}
-                    onChange={(e) => setEmailStatements(e.target.checked)}
-                    className="w-4 h-4 text-brand-teal rounded accent-brand-teal cursor-pointer"
-                  />
-                </div>
-                <div className="flex items-center justify-between p-3.5 bg-gray-50/70 rounded-xl border border-slate-200 text-xs">
-                  <div>
-                    <span className="font-bold text-gray-900 block">Weekly Caregiver Summary Digest</span>
-                    <span className="text-gray-500 text-[11px]">Weekly email digest summarizing all completed visits, tasks, and notes.</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={emailCareSummary}
-                    onChange={(e) => setEmailCareSummary(e.target.checked)}
-                    className="w-4 h-4 text-brand-teal rounded accent-brand-teal cursor-pointer"
-                  />
-                </div>
+                {(
+                  [
+                    {
+                      key: "pushVisitReminders" as const,
+                      title: "Caregiver Visit Reminders",
+                      desc: "Alert 30 minutes before a caregiver arrives.",
+                    },
+                    {
+                      key: "pushCarePlan" as const,
+                      title: "Care Plan & Daily Visit Notes",
+                      desc: "Notify when your RN or caregiver updates care logs.",
+                    },
+                    {
+                      key: "pushSupervisorNotes" as const,
+                      title: "Clinical Supervisor Alerts",
+                      desc: "Priority notifications for vitals or medication updates.",
+                    },
+                    {
+                      key: "smsShiftAlerts" as const,
+                      title: "SMS Shift Confirmations & Reassignments",
+                      desc: "Automated text alerts if a caregiver time or assignment changes.",
+                    },
+                    {
+                      key: "smsEmergency" as const,
+                      title: "Emergency & On-Call Nurse SMS",
+                      desc: "Urgent text notifications regarding immediate care adjustments.",
+                    },
+                    {
+                      key: "emailStatements" as const,
+                      title: "Monthly Invoices & Receipts (Email)",
+                      desc: "Receive PDF billing statements via email.",
+                    },
+                    {
+                      key: "emailCareSummary" as const,
+                      title: "Weekly Care Summary Digest",
+                      desc: "Weekly summary of completed visits and tasks.",
+                    },
+                  ]
+                ).map((item) => (
+                  <label
+                    key={item.key}
+                    className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs cursor-pointer"
+                  >
+                    <div>
+                      <span className="font-bold text-slate-900 block">{item.title}</span>
+                      <span className="text-slate-500 text-[11px]">{item.desc}</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={prefs[item.key]}
+                      onChange={(e) => {
+                        updatePortalPreferences({ [item.key]: e.target.checked });
+                        flashSaved();
+                      }}
+                      className="w-5 h-5 accent-brand-teal rounded cursor-pointer"
+                    />
+                  </label>
+                ))}
               </div>
-            </form>
+            </div>
           )}
 
-          {/* TAB 4: SECURITY & PASSWORD */}
+          {/* TAB 4: SECURITY, HIPAA & COPPA */}
           {activeTab === "security" && (
-            <div className="space-y-6">
-              <form onSubmit={handleSave} className="bg-white p-4 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-4 lg:space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+            <div className="space-y-5">
+              <form
+                onSubmit={handlePasswordSubmit}
+                className="bg-white p-5 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.03)] space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
                   <div>
-                    <h3 className="text-base font-bold text-gray-900">Change Password</h3>
-                    <p className="text-xs text-gray-500 mt-0.5">Passwords must be at least 8 characters long with numbers and special symbols.</p>
+                    <h3 className="text-base font-bold text-slate-900">Change Password</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Minimum 8 characters with numbers and symbols.
+                    </p>
                   </div>
                   <button
                     type="submit"
-                    className="px-4 py-2.5 bg-brand-teal hover:bg-brand-teal/90 text-white font-bold text-xs rounded-xl shadow-xs transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 bg-brand-teal hover:bg-teal-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
                   >
                     <Key className="w-4 h-4" /> Update Password
                   </button>
                 </div>
 
-                <div className="space-y-4 max-w-md">
-                  <div className="space-y-1.5 text-xs">
-                    <label className="font-bold text-gray-800">Current Password</label>
+                <div className="space-y-3 max-w-md text-xs">
+                  <div>
+                    <label className="font-bold text-slate-800 block mb-1">
+                      Current Password
+                    </label>
                     <input
                       type={showPassword ? "text" : "password"}
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       placeholder="••••••••••••"
-                      className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
                     />
                   </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    <label className="font-bold text-gray-800">New Password</label>
+                  <div>
+                    <label className="font-bold text-slate-800 block mb-1">New Password</label>
                     <input
                       type={showPassword ? "text" : "password"}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Enter new password"
-                      className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
                     />
                   </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    <label className="font-bold text-gray-800">Confirm New Password</label>
+                  <div>
+                    <label className="font-bold text-slate-800 block mb-1">
+                      Confirm New Password
+                    </label>
                     <input
                       type={showPassword ? "text" : "password"}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Confirm new password"
-                      className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
                     />
                   </div>
-
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="text-xs text-gray-500 hover:text-gray-800 flex items-center gap-1.5 font-medium cursor-pointer"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1.5 font-medium cursor-pointer"
                   >
-                    {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showPassword ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
                     {showPassword ? "Hide Passwords" : "Show Passwords"}
                   </button>
                 </div>
               </form>
 
-              {/* 2FA & Active Sessions Container */}
-              <div className="bg-white p-4 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-4 lg:space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-                  <div>
-                    <h3 className="text-base font-bold text-gray-900">Two-Factor Authentication (2FA) & Active Sessions</h3>
-                    <p className="text-xs text-gray-500 mt-0.5">Manage two-step verification codes and active device logins.</p>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 flex items-center justify-between">
+              {/* 2FA & Active Sessions */}
+              <div className="bg-white p-5 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.03)] space-y-5">
+                <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/60 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-start gap-3">
-                    <ShieldCheck className="w-5 h-5 text-brand-teal shrink-0 mt-0.5" />
+                    <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold text-xs text-emerald-950 block">2-Factor Authentication via SMS is Active</span>
-                      <span className="text-[11px] text-emerald-800">Verification code sent to {phone} when logging in from new devices.</span>
+                      <span className="font-bold text-xs text-emerald-950 block">
+                        Two-Factor Authentication (2FA) via SMS is{" "}
+                        {mfaEnabled ? "Active" : "Paused"}
+                      </span>
+                      <span className="text-[11px] text-emerald-800">
+                        Verification codes sent to your verified phone on new device logins.
+                      </span>
                     </div>
                   </div>
                   <button
-                    onClick={() => alert("2FA settings updated.")}
-                    className="px-3 py-1.5 bg-white border border-emerald-300 text-emerald-900 text-xs font-bold rounded-lg hover:bg-emerald-100/60 cursor-pointer"
+                    type="button"
+                    onClick={() => {
+                      const next = !mfaEnabled;
+                      setMfaEnabled(next);
+                      toast.success(
+                        next ? "Two-Factor Authentication enabled." : "2FA paused."
+                      );
+                    }}
+                    className="min-h-[44px] px-3.5 py-1.5 bg-white border border-emerald-300 text-emerald-900 text-xs font-bold rounded-xl hover:bg-emerald-100/60 cursor-pointer"
                   >
-                    Configure
+                    {mfaEnabled ? "Disable 2FA" : "Enable 2FA"}
                   </button>
                 </div>
 
                 <div className="space-y-3">
-                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Active Device Sessions ({sessions.length})</h4>
-                  <div className="divide-y divide-gray-100 border border-slate-200 rounded-xl overflow-hidden">
+                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    Active Device Sessions ({sessions.length})
+                  </h4>
+                  <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
                     {sessions.map((s) => (
-                      <div key={s.id} className="p-3.5 bg-white flex items-center justify-between text-xs">
+                      <div
+                        key={s.id}
+                        className="p-3.5 bg-white flex items-center justify-between text-xs"
+                      >
                         <div className="flex items-center gap-3">
-                          {s.device.includes("App") || s.device.includes("iPad") ? (
+                          {s.device.includes("App") ? (
                             <Smartphone className="w-4 h-4 text-brand-teal shrink-0" />
                           ) : (
                             <Laptop className="w-4 h-4 text-blue-600 shrink-0" />
                           )}
                           <div>
-                            <span className="font-bold text-gray-900 block">{s.device}</span>
-                            <span className="text-[11px] text-gray-500 lh-0.6 inline-block">{s.location} • {s.lastActive}</span>
+                            <span className="font-bold text-slate-900 block">{s.device}</span>
+                            <span className="text-[11px] text-slate-500">
+                              {s.location} • {s.lastActive}
+                            </span>
                           </div>
                         </div>
-
-                        {
-                          s.isCurrent ? (
-                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-teal/10 text-brand-teal">
-                              Current Device
-                            </span>
-                          ) : (
-                            <button
-                              onClick={() => handleRevokeSession(s.id)}
-                              className="text-xs text-rose-600 font-bold hover:underline cursor-pointer"
-                            >
-                              Revoke Session
-                            </button>
-                          )
-                        }
+                        {s.isCurrent ? (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-teal/10 text-brand-teal">
+                            Current Device
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSessions((prev) => prev.filter((item) => item.id !== s.id));
+                              toast.success("Remote session revoked.");
+                            }}
+                            className="text-xs text-rose-600 font-bold hover:underline cursor-pointer"
+                          >
+                            Revoke Session
+                          </button>
+                        )}
                       </div>
                     ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* HIPAA & COPPA Privacy Rights */}
+              <div className="bg-white p-5 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.03)] space-y-4">
+                <div className="flex items-start gap-3">
+                  <ShieldAlert className="w-5 h-5 text-brand-teal shrink-0 mt-0.5" />
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">
+                      HIPAA &amp; COPPA Data Privacy Rights
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Inspect and export your health record archive, or submit a guardian COPPA / HIPAA expungement review request.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!activeClient) return;
+                      submitCoppaPrivacyRequest({
+                        clientId: activeClient.id,
+                        requestType: "export",
+                      });
+                      toast.success("Encrypted record export request logged for Compliance.");
+                    }}
+                    className="min-h-[44px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" /> Request Full Health Data Export
+                  </button>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Request Record Amendment or Pediatric COPPA Expungement
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={expungementReason}
+                      onChange={(e) => setExpungementReason(e.target.value)}
+                      placeholder="Optional details for QA/Compliance Officer..."
+                      className="flex-1 min-h-[44px] px-3.5 py-2 border border-slate-200 rounded-xl text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!activeClient) return;
+                        submitCoppaPrivacyRequest({
+                          clientId: activeClient.id,
+                          requestType: "expungement",
+                          reason: expungementReason,
+                        });
+                        setExpungementReason("");
+                        toast.success("Privacy/Expungement request queued for Compliance Officer.");
+                      }}
+                      className="min-h-[44px] px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold cursor-pointer"
+                    >
+                      Submit Privacy Deletion Request
+                    </button>
                   </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* TAB 5: PREFERENCES & DISPLAY */}
+          {/* TAB 5: ACCESSIBILITY & DISPLAY */}
           {activeTab === "preferences" && (
-            <form onSubmit={handleSave} className="bg-white p-4 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-4 lg:space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-                <div>
-                  <h3 className="text-base font-bold text-gray-900">Display & Localization Preferences</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">Customize interface language, font scaling, time zone, and contrast.</p>
-                </div>
-                <button
-                  type="submit"
-                  className="px-4 py-2.5 bg-brand-teal hover:bg-brand-teal/90 text-white font-bold text-xs rounded-xl shadow-xs transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Save className="w-4 h-4" /> Save Preferences
-                </button>
+            <div className="bg-white p-5 lg:p-6 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.03)] space-y-5">
+              <div className="pb-4 border-b border-slate-100">
+                <h3 className="text-base font-bold text-slate-900">
+                  Accessibility &amp; Display Preferences
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Text scaling and high-contrast mode update your Patient Portal immediately.
+                </p>
               </div>
 
-              <div className="space-y-4 max-w-lg">
-                <div className="space-y-1.5 text-xs">
-                  <label className="font-bold text-gray-800">Preferred Interface Language</label>
+              <div className="space-y-4 max-w-lg text-xs">
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-800">Preferred Language</label>
                   <select
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal font-medium cursor-pointer"
+                    value={prefs.language}
+                    onChange={(e) => {
+                      updatePortalPreferences({ language: e.target.value });
+                      flashSaved();
+                    }}
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium cursor-pointer"
                   >
                     <option value="English (US)">English (United States)</option>
                     <option value="Spanish (ES)">Español (Spanish)</option>
@@ -693,12 +798,15 @@ export default function SettingsPage() {
                   </select>
                 </div>
 
-                <div className="space-y-1.5 text-xs">
-                  <label className="font-bold text-gray-800">Display Time Zone</label>
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-800">Display Time Zone</label>
                   <select
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal font-medium cursor-pointer"
+                    value={prefs.timezone}
+                    onChange={(e) => {
+                      updatePortalPreferences({ timezone: e.target.value });
+                      flashSaved();
+                    }}
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium cursor-pointer"
                   >
                     <option value="Central Time (CT)">Central Time (CT)</option>
                     <option value="Eastern Time (ET)">Eastern Time (ET)</option>
@@ -707,36 +815,144 @@ export default function SettingsPage() {
                   </select>
                 </div>
 
-                <div className="space-y-1.5 text-xs">
-                  <label className="font-bold text-gray-800">Interface Font Scaling</label>
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-800">Interface Font Scaling</label>
                   <select
-                    value={fontSize}
-                    onChange={(e) => setFontSize(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-teal font-medium cursor-pointer"
+                    value={prefs.fontSize}
+                    onChange={(e) => {
+                      updatePortalPreferences({
+                        fontSize: e.target.value as PortalUserPreferences["fontSize"],
+                      });
+                      flashSaved();
+                      toast.success(`Text size set to ${e.target.value}`);
+                    }}
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium cursor-pointer"
                   >
-                    <option value="Medium (Standard)">Medium (Standard Desktop & Tablet)</option>
+                    <option value="Medium (Standard)">Medium (Standard)</option>
                     <option value="Large (High Readability)">Large (High Readability)</option>
                     <option value="Extra Large">Extra Large (Maximum Readability)</option>
                   </select>
                 </div>
 
-                <div className="flex items-center justify-between p-3.5 bg-gray-50/70 rounded-xl border border-slate-200 text-xs">
+                <label className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
                   <div>
-                    <span className="font-bold text-gray-900 block">High Contrast Mode</span>
-                    <span className="text-gray-500 text-[11px]">Enhance outlines and contrast for higher legibility.</span>
+                    <span className="font-bold text-slate-900 block">High Contrast Mode</span>
+                    <span className="text-slate-500 text-[11px]">
+                      Increase visual contrast across cards and text.
+                    </span>
                   </div>
                   <input
                     type="checkbox"
-                    checked={highContrast}
-                    onChange={(e) => setHighContrast(e.target.checked)}
-                    className="w-4 h-4 text-brand-teal rounded accent-brand-teal cursor-pointer"
+                    checked={prefs.highContrast}
+                    onChange={(e) => {
+                      updatePortalPreferences({ highContrast: e.target.checked });
+                      flashSaved();
+                    }}
+                    className="w-5 h-5 accent-brand-teal rounded cursor-pointer"
                   />
-                </div>
+                </label>
               </div>
-            </form>
+            </div>
           )}
         </div>
       </div>
-    </div >
+
+      {/* Invite Family Modal */}
+      {showInviteModal && (
+        <div
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          onClick={() => setShowInviteModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl p-6 max-w-md w-full border border-slate-200 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                <Users className="w-4 h-4 text-brand-teal" /> Invite Family Member
+              </h4>
+              <button
+                type="button"
+                onClick={() => setShowInviteModal(false)}
+                aria-label="Close invite modal"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleInviteSubmit} className="space-y-3 text-xs">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-800">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Linda Alvarez"
+                  value={inviteName}
+                  onChange={(e) => setInviteName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-slate-800">Email Address</label>
+                <input
+                  type="email"
+                  required
+                  placeholder="linda@example.com"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-slate-800">Relationship</label>
+                <select
+                  value={inviteRelationship}
+                  onChange={(e) => setInviteRelationship(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium"
+                >
+                  <option value="Daughter">Daughter</option>
+                  <option value="Son">Son</option>
+                  <option value="Spouse">Spouse</option>
+                  <option value="Sibling">Sibling</option>
+                  <option value="Legal Guardian">Legal Guardian</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-slate-800">Portal Access Level</label>
+                <select
+                  value={inviteAccess}
+                  onChange={(e) =>
+                    setInviteAccess(
+                      e.target.value as PortalFamilyMemberAccess["accessLevel"]
+                    )
+                  }
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium"
+                >
+                  <option value="Full Access">Full Access (Schedules, Notes &amp; Billing)</option>
+                  <option value="Read Only">Read Only (View Care Notes &amp; Schedule)</option>
+                  <option value="Billing Only">Billing Only (View &amp; Pay Invoices)</option>
+                </select>
+              </div>
+              <div className="pt-3 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowInviteModal(false)}
+                  className="min-h-[44px] px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-[44px] px-4 py-2 text-xs font-bold text-white bg-brand-teal hover:bg-teal-600 rounded-xl cursor-pointer"
+                >
+                  Send Invitation
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

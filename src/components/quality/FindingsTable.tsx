@@ -1,14 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { mockFindings, Finding } from "./mockData";
+import { Finding } from "./mockData";
 import { AlertCircle, FileText, CalendarDays, CheckCircle2 } from "lucide-react";
 import clsx from "clsx";
+import { toast } from "sonner";
 import { Modal } from "@/components/ui/Modal";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export function FindingsTable() {
-  const [findings] = useState<Finding[]>(mockFindings);
+  const { state, resolveQaFinding } = useAgencyStore();
+  const findings = state.qaFindings;
   const [findingToResolve, setFindingToResolve] = useState<Finding | null>(null);
+  const [correctiveNote, setCorrectiveNote] = useState("");
 
   const getSeverityColor = (severity: Finding['severity']) => {
     switch (severity) {
@@ -118,7 +122,14 @@ export function FindingsTable() {
               Cancel
             </button>
             <button
-              onClick={() => setFindingToResolve(null)}
+              onClick={() => {
+                if (findingToResolve) {
+                  resolveQaFinding(findingToResolve.id, "Closed", correctiveNote);
+                  toast.success(`Finding ${findingToResolve.id} resolved & audited`);
+                }
+                setCorrectiveNote("");
+                setFindingToResolve(null);
+              }}
               className="px-4 py-2 text-sm font-medium text-white bg-brand-teal hover:bg-brand-teal/90 rounded-xl transition-colors shadow-lg shadow-brand-teal/20"
             >
               Confirm Resolution
@@ -126,14 +137,21 @@ export function FindingsTable() {
           </>
         }
       >
-        <div className="py-2">
-          <p className="text-xs text-slate-600 mb-3">
-            This action will update the status of the finding and notify the assignee.
+        <div className="py-2 space-y-3">
+          <p className="text-xs text-slate-600">
+            This action will close the finding, log the corrective action note, and update live QA readiness.
           </p>
           <div className="bg-slate-50 px-4 py-3 rounded-xl border border-slate-100">
             <div className="font-semibold text-sm text-slate-900 mb-1">Finding Description:</div>
             <div className="text-xs text-slate-700">{findingToResolve?.description}</div>
           </div>
+          <input
+            type="text"
+            value={correctiveNote}
+            onChange={(e) => setCorrectiveNote(e.target.value)}
+            placeholder="Corrective action verified (optional note)..."
+            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+          />
         </div>
       </Modal>
     </div>

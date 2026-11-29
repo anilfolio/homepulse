@@ -13,6 +13,8 @@ import {
   CheckSquare,
   Award,
   BarChart3,
+  MessageSquare,
+  UserPlus,
 } from "lucide-react";
 import clsx from "clsx";
 import { motion } from "framer-motion";
@@ -32,10 +34,41 @@ export function MobileBottomNav() {
 
   const isItemActive = (patterns: string[]) => {
     if (!pathname) return false;
-    return patterns.some((p) => (p === "/" ? pathname === "/" : pathname.startsWith(p)));
+    return patterns.some((p) =>
+      p === "/" || p === "/portal" || p === "/caregiver" || p === "/scheduler" || p === "/field-supervisor" || p === "/billing"
+        ? pathname === p || pathname === `${p}/`
+        : pathname.startsWith(p)
+    );
   };
 
   const getNavItems = () => {
+    if (currentUser?.role === "SCHEDULER") {
+      return [
+        { name: "Home", href: "/scheduler", icon: LayoutDashboard, pattern: ["/scheduler"] },
+        { name: "Shifts", href: "/scheduler/shifts/board", icon: CalendarDays, pattern: ["/scheduler/shifts"] },
+        { name: "Visits", href: "/scheduler/dispatch/visits", icon: CheckSquare, pattern: ["/scheduler/dispatch", "/scheduler/requirements"] },
+        { name: "Staff", href: "/scheduler/caregivers/availability", icon: Users, pattern: ["/scheduler/caregivers", "/scheduler/patients"] },
+        { name: "Settings", href: "/scheduler/settings", icon: Settings, pattern: ["/scheduler/settings", "/scheduler/messages"] },
+      ];
+    }
+    if (currentUser?.role === "CAREGIVER") {
+      return [
+        { name: "Today", href: "/caregiver", icon: LayoutDashboard, pattern: ["/caregiver"] },
+        { name: "EVV", href: "/caregiver/visits/active", icon: CheckSquare, pattern: ["/caregiver/visits"] },
+        { name: "Schedule", href: "/caregiver/schedule", icon: CalendarDays, pattern: ["/caregiver/schedule"] },
+        { name: "Messages", href: "/caregiver/messages", icon: MessageSquare, pattern: ["/caregiver/messages"] },
+        { name: "Settings", href: "/caregiver/settings", icon: Settings, pattern: ["/caregiver/settings", "/caregiver/profile"] },
+      ];
+    }
+    if (currentUser?.role === "CLIENT" || currentUser?.role === "FAMILY") {
+      return [
+        { name: "Home", href: "/portal", icon: LayoutDashboard, pattern: ["/portal"] },
+        { name: "Schedule", href: "/portal/schedule", icon: CalendarDays, pattern: ["/portal/schedule", "/portal/visits"] },
+        { name: "Care Plan", href: "/portal/care-plan", icon: HeartHandshake, pattern: ["/portal/care-plan"] },
+        { name: "Messages", href: "/portal/messages", icon: MessageSquare, pattern: ["/portal/messages"] },
+        { name: "Settings", href: "/portal/settings", icon: Settings, pattern: ["/portal/settings"] },
+      ];
+    }
     if (currentUser?.role === "INTAKE_COORDINATOR") {
       return [
         { name: "Home", href: "/intake/dashboard", icon: LayoutDashboard, pattern: ["/intake/dashboard"] },
@@ -45,12 +78,39 @@ export function MobileBottomNav() {
         { name: "Settings", href: "/intake/settings", icon: Settings, pattern: ["/intake/settings"] },
       ];
     }
+    if (currentUser?.role === "FIELD_SUPERVISOR") {
+      return [
+        { name: "Home", href: "/field-supervisor", icon: LayoutDashboard, pattern: ["/field-supervisor"] },
+        { name: "Visits", href: "/field-supervisor/visits", icon: CheckSquare, pattern: ["/field-supervisor/visits", "/field-supervisor/incidents"] },
+        { name: "EVV", href: "/field-supervisor/evv-exceptions", icon: Award, pattern: ["/field-supervisor/evv-exceptions"] },
+        { name: "Team", href: "/field-supervisor/caregivers", icon: Users, pattern: ["/field-supervisor/caregivers", "/field-supervisor/clients"] },
+        { name: "Settings", href: "/field-supervisor/settings", icon: Settings, pattern: ["/field-supervisor/settings", "/field-supervisor/messages"] },
+      ];
+    }
+    if (currentUser?.role === "BILLING_FINANCE_STAFF") {
+      return [
+        { name: "Home", href: "/billing", icon: LayoutDashboard, pattern: ["/billing", "/billing/workspace"] },
+        { name: "Scrub", href: "/billing/qa-scrub", icon: CheckSquare, pattern: ["/billing/qa-scrub"] },
+        { name: "Claims", href: "/billing/claims", icon: Receipt, pattern: ["/billing/claims", "/billing/denials", "/billing/private-pay"] },
+        { name: "Auth", href: "/billing/authorizations", icon: Award, pattern: ["/billing/authorizations"] },
+        { name: "Settings", href: "/billing/settings", icon: Settings, pattern: ["/billing/settings", "/billing/messages"] },
+      ];
+    }
+    if (currentUser?.role === "HR") {
+      return [
+        { name: "Home", href: "/hr/dashboard", icon: LayoutDashboard, pattern: ["/hr/dashboard"] },
+        { name: "Recruit", href: "/hr/recruiting", icon: UserPlus, pattern: ["/hr/recruiting"] },
+        { name: "Staff", href: "/hr/caregivers", icon: HeartHandshake, pattern: ["/hr/caregivers", "/hr/training", "/hr/payroll"] },
+        { name: "Time-Off", href: "/hr/time-off", icon: CalendarDays, pattern: ["/hr/time-off"] },
+        { name: "Settings", href: "/hr/settings", icon: Settings, pattern: ["/hr/settings", "/hr/messages"] },
+      ];
+    }
     if (currentUser?.role === "CLINICAL_SUPERVISOR_RN") {
       return [
         { name: "Home", href: "/clinical", icon: LayoutDashboard, pattern: ["/clinical", "/clinical/dashboard"] },
         { name: "Patients", href: "/clinical/patients", icon: Users, pattern: ["/clinical/patients"] },
-        { name: "Assessments", href: "/clinical/assessments", icon: CheckSquare, pattern: ["/clinical/assessments"] },
-        { name: "QA", href: "/clinical/qa", icon: Award, pattern: ["/clinical/qa"] },
+        { name: "Care Plans", href: "/clinical/assessments", icon: CheckSquare, pattern: ["/clinical/assessments", "/clinical/pending-assessments"] },
+        { name: "Sup. Visits", href: "/clinical/supervisory-visits", icon: Award, pattern: ["/clinical/supervisory-visits", "/clinical/visit-notes"] },
         { name: "Settings", href: "/clinical/settings", icon: Settings, pattern: ["/clinical/settings"] },
       ];
     }

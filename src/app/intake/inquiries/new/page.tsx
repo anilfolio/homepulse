@@ -6,6 +6,7 @@ import { UploadCloud, Upload, Mic, MapPin, CheckCircle2, AlertTriangle, ArrowLef
 import { cn } from "@/components/ui/Card";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/Modal";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 const SectionBadge = ({ number, title, optional = false }: { number: number; title: string; optional?: boolean }) => (
   <div className="flex items-center gap-3 mb-4">
@@ -21,6 +22,7 @@ const SectionBadge = ({ number, title, optional = false }: { number: number; tit
 
 export default function NewInquiryPage() {
   const router = useRouter();
+  const { createIntakeReferral } = useAgencyStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDrafting, setIsDrafting] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'cancel' | 'draft' | 'submit' | null>(null);
@@ -92,13 +94,23 @@ export default function NewInquiryPage() {
 
   const executeSubmit = () => {
     setIsSubmitting(true);
-
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
-      toast.success("Inquiry created successfully");
-      router.back();
-    }, 600);
+    const created = createIntakeReferral({
+      workflowType: "Inquiry",
+      clientName: formData.clientName.trim() || "New Home Care Inquiry",
+      dob: formData.dob || undefined,
+      phone: formData.phone || undefined,
+      email: formData.email || undefined,
+      address: formData.address || undefined,
+      city: formData.city || undefined,
+      state: formData.state || "IL",
+      zip: formData.zip || undefined,
+      gender: formData.gender || undefined,
+      urgency: addressStatus === "out-of-zone" ? "Low" : "Medium",
+      notes: "Phone / Direct Family Inquiry logged into Intake Pipeline.",
+    });
+    setIsSubmitting(false);
+    toast.success(`Inquiry ${created.id} created & routed to Referrals Queue.`);
+    router.push("/intake/referrals");
   };
 
   const executeConfirmAction = () => {

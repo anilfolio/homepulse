@@ -5,6 +5,8 @@ import { Caregiver } from "@/lib/caregivers/mockData";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { DollarSign, Clock, FileText, Download, TrendingUp, CalendarDays } from "lucide-react";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { calculateAgencyPayroll } from "@/lib/engine/payrollEngine";
 
 interface PayrollTabProps {
   caregiver: Caregiver;
@@ -13,15 +15,44 @@ interface PayrollTabProps {
 }
 
 export function PayrollTab({ caregiver, onViewPayStubs, onDownloadPayStub }: PayrollTabProps) {
+  const { state } = useAgencyStore();
+  const matchedAgencyCg = state.caregivers.find(
+    (c) => c.id === caregiver.id || c.name.toLowerCase() === caregiver.name.toLowerCase()
+  );
+  const payrollSummary = calculateAgencyPayroll(state.caregivers, state.visits, state.clients);
+  const liveRow = matchedAgencyCg
+    ? payrollSummary.rows.find((r) => r.caregiverId === matchedAgencyCg.id)
+    : undefined;
+  const hourlyRate = matchedAgencyCg?.hourlyRate ?? caregiver.payRate ?? 24;
+  const regularHours = liveRow?.baseHours ?? 30;
+  const overtimeHours = (liveRow?.otHours ?? 0) + (liveRow?.dtHours ?? 0);
+  const totalHours = Number((regularHours + overtimeHours).toFixed(1));
+  const currentEarnings = liveRow?.grossPay ?? Number((totalHours * hourlyRate).toFixed(2));
+  const stubs =
+    state.caregiverPayStubs.length > 0
+      ? state.caregiverPayStubs.map((s) => ({
+          period: s.payPeriod,
+          date: s.payDate,
+          amount: `$${s.grossPay.toLocaleString(undefined, { minimumFractionDigits: 2 })}`,
+          status: s.status,
+        }))
+      : [
+          { period: "Jul 01 - Jul 15, 2026", date: "Jul 20, 2026", amount: `$${currentEarnings.toFixed(2)}`, status: "Processing" },
+          { period: "Jun 16 - Jun 30, 2026", date: "Jul 05, 2026", amount: "$1,320.50", status: "Paid" },
+          { period: "Jun 01 - Jun 15, 2026", date: "Jun 20, 2026", amount: "$1,480.00", status: "Paid" },
+        ];
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="p-6 bg-gradient-to-br from-slate-800 to-slate-900 text-white border-0 shadow-lg relative overflow-hidden">
           <div className="absolute -right-4 -top-4 w-32 h-32 bg-white/5 rounded-full blur-2xl pointer-events-none" />
           <div className="text-white/80 text-sm font-medium mb-1">Current Period Earnings</div>
-          <div className="text-3xl font-bold text-white mb-2">$1,450.00</div>
+          <div className="text-3xl font-bold text-white mb-2">
+            ${currentEarnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
           <div className="text-xs font-medium text-emerald-400 bg-emerald-400/10 w-fit px-2 py-0.5 rounded-full flex items-center gap-1">
-            <TrendingUp className="w-3 h-3" /> +$120 vs last period
+            <TrendingUp className="w-3 h-3" /> ${hourlyRate.toFixed(2)}/hr rate synced
           </div>
           <div className="absolute bottom-6 right-6 text-white/10">
             <DollarSign className="w-16 h-16" />
@@ -35,9 +66,9 @@ export function PayrollTab({ caregiver, onViewPayStubs, onDownloadPayStub }: Pay
             </div>
             <div className="text-slate-500 text-sm font-medium">Hours (Current Period)</div>
           </div>
-          <div className="text-3xl font-bold text-slate-800 mb-1">32.5<span className="text-lg text-slate-400 font-medium ml-1">hrs</span></div>
+          <div className="text-3xl font-bold text-slate-800 mb-1">{totalHours}<span className="text-lg text-slate-400 font-medium ml-1">hrs</span></div>
           <div className="text-xs text-slate-500">
-            Regular: <span className="font-medium text-slate-700">30 hrs</span> • Overtime: <span className="font-medium text-slate-700">2.5 hrs</span>
+            Regular: <span className="font-medium text-slate-700">{regularHours} hrs</span> • Overtime: <span className="font-medium text-slate-700">{overtimeHours} hrs</span>
           </div>
         </Card>
 
@@ -68,11 +99,7 @@ export function PayrollTab({ caregiver, onViewPayStubs, onDownloadPayStub }: Pay
           </div>
           
           <div className="space-y-3">
-            {[
-              { period: "Jul 01 - Jul 15, 2026", date: "Jul 20, 2026", amount: "$1,450.00", status: "Processing" },
-              { period: "Jun 16 - Jun 30, 2026", date: "Jul 05, 2026", amount: "$1,320.50", status: "Paid" },
-              { period: "Jun 01 - Jun 15, 2026", date: "Jun 20, 2026", amount: "$1,480.00", status: "Paid" },
-            ].map((stub, idx) => (
+            {stubs.map((stub, idx) => (
               <div key={idx} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-100 group">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0">

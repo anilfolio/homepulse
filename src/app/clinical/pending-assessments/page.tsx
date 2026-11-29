@@ -120,7 +120,13 @@ export default function PendingAssessmentsPage() {
                 <div className="flex gap-2 pl-2">
                   <button
                     type="button"
-                    onClick={() => router.push("/clinical/assessments")}
+                    onClick={() =>
+                      router.push(
+                        ref.admittedClientId
+                          ? `/clinical/assessments?patientId=${ref.admittedClientId}&referralId=${ref.id}`
+                          : `/clinical/assessments?referralId=${ref.id}`
+                      )
+                    }
                     className="flex-1 hp-primary-btn text-white py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <ClipboardList className="w-3.5 h-3.5" /> Start Assessment <ArrowRight className="w-3.5 h-3.5" />

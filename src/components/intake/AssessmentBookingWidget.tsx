@@ -18,7 +18,7 @@ import { toast } from "sonner";
 
 export function AssessmentBookingWidget() {
   const router = useRouter();
-  const { state, completeSupervisoryVisit } = useAgencyStore();
+  const { state, completeSupervisoryVisit, reassignSupervisoryRn } = useAgencyStore();
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
 
   const assessments = state.supervisoryVisits
@@ -138,14 +138,20 @@ export function AssessmentBookingWidget() {
                         {/* Dropdown for reassign */}
                         <div className="absolute bottom-full right-0 mb-2 w-48 bg-white border border-slate-200 rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] opacity-0 invisible group-hover/reassign:opacity-100 group-hover/reassign:visible transition-all z-20 overflow-hidden transform group-hover/reassign:translate-y-0 translate-y-2">
                           <div className="px-3 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50 border-b border-slate-100">Available RNs (Active)</div>
-                          <button className="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-brand-teal/5 hover:text-brand-teal font-medium flex justify-between items-center">
-                            Emily Chen, RN
-                            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                          </button>
-                          <button className="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-brand-teal/5 hover:text-brand-teal font-medium flex justify-between items-center">
-                            Michael Ross, RN
-                            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                          </button>
+                          {["Rachel Miller, RN", "Emily Chen, RN", "Michael Ross, RN"].map((rn) => (
+                            <button
+                              key={rn}
+                              type="button"
+                              onClick={() => {
+                                reassignSupervisoryRn(a.id, rn);
+                                toast.success(`Reassigned ${a.clientName} initial assessment to ${rn}`);
+                              }}
+                              className="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-brand-teal/5 hover:text-brand-teal font-medium flex justify-between items-center cursor-pointer"
+                            >
+                              {rn}
+                              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            </button>
+                          ))}
                         </div>
                       </div>
                       <button

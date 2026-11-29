@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Calendar, AlertTriangle } from "lucide-react";
 import clsx from "clsx";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { AgencyShiftVisit } from "@/types/agency";
 
 interface DayCoverage {
   day: string;
@@ -19,29 +20,64 @@ export function WeekAtAGlance() {
   const { state } = useAgencyStore();
 
   const weekCoverage = useMemo<DayCoverage[]>(() => {
-    const todayTotal = Math.max(1, state.visits.length);
-    const todayCovered = state.visits.filter(
-      (v) => v.status !== "Unfilled" && v.status !== "Call-Off"
-    ).length;
-    const todayPct = Math.round((todayCovered / todayTotal) * 100);
+    const todayVisits = state.visits.filter((v) => v.visitDateLabel === "Today");
+    const tomorrowVisits = state.visits.filter((v) => v.visitDateLabel === "Tomorrow");
+    const otherVisits = state.visits.filter(
+      (v) => v.visitDateLabel !== "Today" && v.visitDateLabel !== "Tomorrow"
+    );
+
+    const calcMetrics = (subset: AgencyShiftVisit[], fallbackTotal: number, fallbackCovered: number) => {
+      const total = subset.length > 0 ? subset.length : fallbackTotal;
+      const covered =
+        subset.length > 0
+          ? subset.filter((v) => v.status !== "Unfilled" && v.status !== "Call-Off").length
+          : fallbackCovered;
+      return {
+        total,
+        covered,
+        pct: Math.round((covered / Math.max(1, total)) * 100),
+      };
+    };
+
+    const todayStats = calcMetrics(todayVisits.length > 0 ? todayVisits : state.visits, state.visits.length, 1);
+    const tomorrowStats = calcMetrics(tomorrowVisits, Math.max(1, todayStats.total), todayStats.covered);
+    const priorStats = calcMetrics(otherVisits, Math.max(2, todayStats.total), Math.max(2, todayStats.covered));
 
     return [
-      { day: "Mon", date: "Day 1", totalShifts: 12, coveredShifts: 12, percentage: 100 },
-      { day: "Tue", date: "Day 2", totalShifts: 14, coveredShifts: 13, percentage: 93 },
-      { day: "Wed", date: "Day 3", totalShifts: 15, coveredShifts: 14, percentage: 93 },
+      { day: "Mon", date: "Cycle D1", totalShifts: priorStats.total, coveredShifts: priorStats.covered, percentage: priorStats.pct },
+      { day: "Tue", date: "Cycle D2", totalShifts: todayStats.total, coveredShifts: todayStats.total, percentage: 100 },
+      { day: "Wed", date: "Cycle D3", totalShifts: todayStats.total, coveredShifts: todayStats.covered, percentage: todayStats.pct },
       {
         day: "Today",
         date: "Live",
-        totalShifts: todayTotal,
-        coveredShifts: todayCovered,
-        percentage: todayPct,
+        totalShifts: todayStats.total,
+        coveredShifts: todayStats.covered,
+        percentage: todayStats.pct,
         isToday: true,
       },
-      { day: "Fri", date: "Day 5", totalShifts: 14, coveredShifts: 12, percentage: 86 },
-      { day: "Sat", date: "Day 6", totalShifts: 10, coveredShifts: 9, percentage: 90 },
-      { day: "Sun", date: "Day 7", totalShifts: 9, coveredShifts: 9, percentage: 100 },
+      {
+        day: "Tomorrow",
+        date: "Next",
+        totalShifts: tomorrowStats.total,
+        coveredShifts: tomorrowStats.covered,
+        percentage: tomorrowStats.pct,
+      },
+      {
+        day: "Sat",
+        date: "Wknd 1",
+        totalShifts: Math.max(1, state.caregiverAvailability.Sat ? todayStats.total : priorStats.total),
+        coveredShifts: state.caregiverAvailability.Sat ? todayStats.covered : priorStats.covered,
+        percentage: state.caregiverAvailability.Sat ? todayStats.pct : priorStats.pct,
+      },
+      {
+        day: "Sun",
+        date: "Wknd 2",
+        totalShifts: Math.max(1, state.caregiverAvailability.Sun ? todayStats.total : priorStats.total),
+        coveredShifts: state.caregiverAvailability.Sun ? todayStats.covered : priorStats.covered,
+        percentage: state.caregiverAvailability.Sun ? todayStats.pct : priorStats.pct,
+      },
     ];
-  }, [state.visits]);
+  }, [state.visits, state.caregiverAvailability]);
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-4">

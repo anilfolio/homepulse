@@ -32,8 +32,10 @@ interface SchedulerKpiStripProps {
   fillingSoonCount: number;
   callOffsCount: number;
   confirmedCount: number;
+  totalCount?: number;
   avgFillTimeMins?: number;
   availabilityGapsCount?: number;
+  evvCompliancePercent?: number;
 }
 
 export function SchedulerKpiStrip({
@@ -41,10 +43,13 @@ export function SchedulerKpiStrip({
   fillingSoonCount = 2,
   callOffsCount = 1,
   confirmedCount = 18,
+  totalCount,
   avgFillTimeMins = 24,
   availabilityGapsCount = 5,
   evvCompliancePercent = 94,
-}: SchedulerKpiStripProps & { evvCompliancePercent?: number }) {
+}: SchedulerKpiStripProps) {
+  const denom = Math.max(1, totalCount ?? confirmedCount + unfilledCount + callOffsCount);
+  const fillRatePct = Math.round((confirmedCount / denom) * 100);
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2.5 sm:gap-3.5 mb-5 sm:mb-6">
       {/* 1. Unfilled Shifts - Priority Card */}
@@ -133,7 +138,7 @@ export function SchedulerKpiStrip({
           <Counter value={confirmedCount} className="text-xl font-bold text-brand-teal" />
           <span className="text-[10px] text-emerald-600 font-medium truncate">Covered</span>
         </div>
-        <p className="text-[10px] sm:text-[11px] text-slate-500 mt-1 truncate">86% shift fill rate</p>
+        <p className="text-[10px] sm:text-[11px] text-slate-500 mt-1 truncate">{fillRatePct}% shift fill rate</p>
       </motion.div>
 
       {/* NEW: EVV Compliance Risk Gauge */}

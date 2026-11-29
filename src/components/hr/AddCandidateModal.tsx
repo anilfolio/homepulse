@@ -34,6 +34,12 @@ interface AddCandidateModalProps {
 
 type TabType = "personal" | "role" | "credentials" | "pipeline";
 
+let candidateSeq = 1000;
+function createUniqueCandidateId(prefix: string): string {
+  candidateSeq += 1;
+  return `${prefix}-${candidateSeq}-${new Date().getFullYear()}`;
+}
+
 export function AddCandidateModal({
   isOpen,
   onClose,
@@ -115,8 +121,9 @@ export function AddCandidateModal({
       return;
     }
 
+    const candId = createUniqueCandidateId("cand");
     const newCand: Candidate = {
-      id: `cand-${Date.now()}`,
+      id: candId,
       name: name.trim() || "New Candidate",
       email: email.trim() || "candidate@example.com",
       phone: phone.trim() || "(555) 000-0000",
@@ -151,7 +158,7 @@ export function AddCandidateModal({
       notes: initialNotes.trim()
         ? [
           {
-            id: `note-${Date.now()}`,
+            id: createUniqueCandidateId("note"),
             interviewerName: assignedRecruiter,
             interviewerRole: "Recruiter Intake",
             date: new Date().toISOString().split("T")[0],
@@ -479,7 +486,7 @@ export function AddCandidateModal({
                         <label className="font-bold text-slate-700 block mb-1">Preferred Contact Method</label>
                         <select
                           value={preferredContact}
-                          onChange={(e) => setPreferredContact(e.target.value as any)}
+                          onChange={(e) => setPreferredContact(e.target.value as "Phone" | "SMS" | "Email")}
                           className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 outline-none bg-white font-medium"
                         >
                           <option value="Phone">Phone Call</option>
@@ -632,7 +639,7 @@ export function AddCandidateModal({
                         <label className="font-bold text-slate-700 block mb-1">License / Cert Type</label>
                         <select
                           value={licenseType}
-                          onChange={(e) => setLicenseType(e.target.value as any)}
+                          onChange={(e) => setLicenseType(e.target.value as "CNA" | "HHA" | "RN" | "LPN" | "Companion")}
                           className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 outline-none bg-white font-medium"
                         >
                           <option value="CNA">CNA (Certified Nursing Assistant)</option>
@@ -658,7 +665,7 @@ export function AddCandidateModal({
                         <label className="font-bold text-slate-700 block mb-1">TB Test Status</label>
                         <select
                           value={tbStatus}
-                          onChange={(e) => setTbStatus(e.target.value as any)}
+                          onChange={(e) => setTbStatus(e.target.value as "Pending" | "Negative" | "Chest X-Ray Required" | "Completed")}
                           className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 outline-none bg-white font-medium"
                         >
                           <option value="Negative">Negative (Clear - Passed)</option>

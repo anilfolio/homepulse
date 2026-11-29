@@ -10,50 +10,85 @@ import {
   Save,
   CheckCircle2,
   Sliders,
-  Globe,
-  Lock
 } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import type { BillingSettingsConfig } from "@/types/agency";
+
+type BillingSettingsTab = "organization" | "invoicing" | "payments" | "tax" | "notifications";
 
 export default function BillingSettingsPage() {
+  const { currentUser } = useAuth();
+  const { state, updateBillingSettings } = useAgencyStore();
   // Active Category Tab
-  const [activeTab, setActiveTab] = useState<"organization" | "invoicing" | "payments" | "tax" | "notifications">("organization");
+  const [activeTab, setActiveTab] = useState<BillingSettingsTab>("organization");
 
   // Success Toast state
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [draft, setDraft] = useState<Partial<BillingSettingsConfig>>({});
 
-  // Organization Form State
-  const [agencyName, setAgencyName] = useState("HomePulse Regional Care");
-  const [contactName, setContactName] = useState("Marcus Billington");
-  const [phone, setPhone] = useState("(555) 123-4567");
-  const [email, setEmail] = useState("billing@homepulse.com");
-  const [address, setAddress] = useState("123 Care Lane, Springfield, IL 62701");
+  const settings: BillingSettingsConfig = {
+    ...state.billingSettings,
+    contactName: state.billingSettings.contactName || currentUser?.name || "Marcus Billington",
+    ...draft,
+  };
 
-  // Invoicing Settings State
-  const [invoiceTerm, setInvoiceTerm] = useState("Net 30");
-  const [autoGenerate, setAutoGenerate] = useState(true);
-  const [lateFee, setLateFee] = useState("1.5");
-  const [invoicePrefix, setInvoicePrefix] = useState("INV-");
+  const setField = <K extends keyof BillingSettingsConfig>(key: K, val: BillingSettingsConfig[K]) => {
+    setDraft((prev) => ({ ...prev, [key]: val }));
+  };
 
-  // Payment Gateway State
-  const [gateway, setGateway] = useState("stripe");
-  const [autoCharge, setAutoCharge] = useState(false);
-  const [acceptCreditCards, setAcceptCreditCards] = useState(true);
-  const [acceptACH, setAcceptACH] = useState(true);
+  const agencyName = settings.agencyName;
+  const setAgencyName = (v: string) => setField("agencyName", v);
+  const contactName = settings.contactName;
+  const setContactName = (v: string) => setField("contactName", v);
+  const phone = settings.phone;
+  const setPhone = (v: string) => setField("phone", v);
+  const email = settings.email;
+  const setEmail = (v: string) => setField("email", v);
+  const address = settings.address;
+  const setAddress = (v: string) => setField("address", v);
 
-  // Tax & NPI State
-  const [taxId, setTaxId] = useState("XX-XXXX123");
-  const [npiNumber, setNpiNumber] = useState("1234567890");
-  const [taxonomyCode, setTaxonomyCode] = useState("251E00000X");
+  const invoiceTerm = settings.invoiceTerm;
+  const setInvoiceTerm = (v: string) => setField("invoiceTerm", v);
+  const autoGenerate = settings.autoGenerate;
+  const setAutoGenerate = (v: boolean) => setField("autoGenerate", v);
+  const lateFee = settings.lateFee;
+  const setLateFee = (v: string) => setField("lateFee", v);
+  const invoicePrefix = settings.invoicePrefix;
+  const setInvoicePrefix = (v: string) => setField("invoicePrefix", v);
 
-  // Notification Settings State
-  const [emailNewInvoices, setEmailNewInvoices] = useState(true);
-  const [emailOverdue, setEmailOverdue] = useState(true);
-  const [emailPaymentReceived, setEmailPaymentReceived] = useState(true);
-  const [emailDenials, setEmailDenials] = useState(true);
+  const gateway = settings.gateway;
+  const setGateway = (v: string) => setField("gateway", v);
+  const autoCharge = settings.autoCharge;
+  const setAutoCharge = (v: boolean) => setField("autoCharge", v);
+  const acceptCreditCards = settings.acceptCreditCards;
+  const setAcceptCreditCards = (v: boolean) => setField("acceptCreditCards", v);
+  const acceptACH = settings.acceptACH;
+  const setAcceptACH = (v: boolean) => setField("acceptACH", v);
+
+  const taxId = settings.taxId;
+  const setTaxId = (v: string) => setField("taxId", v);
+  const npiNumber = settings.npiNumber;
+  const setNpiNumber = (v: string) => setField("npiNumber", v);
+  const taxonomyCode = settings.taxonomyCode;
+  const setTaxonomyCode = (v: string) => setField("taxonomyCode", v);
+
+  const emailNewInvoices = settings.emailNewInvoices;
+  const setEmailNewInvoices = (v: boolean) => setField("emailNewInvoices", v);
+  const emailOverdue = settings.emailOverdue;
+  const setEmailOverdue = (v: boolean) => setField("emailOverdue", v);
+  const emailPaymentReceived = settings.emailPaymentReceived;
+  const setEmailPaymentReceived = (v: boolean) => setField("emailPaymentReceived", v);
+  const emailDenials = settings.emailDenials;
+  const setEmailDenials = (v: boolean) => setField("emailDenials", v);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    updateBillingSettings(settings);
+    setDraft({});
     setSavedSuccess(true);
+    toast.success("Billing & Clearinghouse settings saved across workspace.");
     setTimeout(() => {
       setSavedSuccess(false);
     }, 3000);
@@ -85,19 +120,19 @@ export default function BillingSettingsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6">
         {/* Left Vertical Tab Navigation (1/4 width) */}
         <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-1 self-start">
-          {[
+          {([
             { id: "organization", label: "Organization Profile", icon: Building, desc: "Agency info & contacts" },
             { id: "invoicing", label: "Invoicing Terms", icon: Receipt, desc: "Terms, fees & prefixes" },
             { id: "payments", label: "Payment Gateways", icon: CreditCard, desc: "Stripe, ACH & Auto-charge" },
             { id: "tax", label: "Tax & NPI Details", icon: FileText, desc: "EIN, NPI & Taxonomy" },
             { id: "notifications", label: "Billing Alerts", icon: Bell, desc: "Email & overdue notices" },
-          ].map((t) => {
+          ] as const).map((t) => {
             const Icon = t.icon;
             const isActive = activeTab === t.id;
             return (
               <button
                 key={t.id}
-                onClick={() => setActiveTab(t.id as any)}
+                onClick={() => setActiveTab(t.id)}
                 className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${isActive
                   ? "bg-brand-teal text-white shadow-xs font-bold"
                   : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium"

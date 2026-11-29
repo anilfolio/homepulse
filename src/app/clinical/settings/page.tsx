@@ -15,51 +15,74 @@ import {
 
 import { toast } from "sonner";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { ClinicalSettingsConfig } from "@/types/agency";
 
 type ClinicalSettingsTab = "general" | "compliance" | "vitals" | "permissions" | "notifications";
 
 export default function ClinicalSettingsPage() {
-  const { logAuditEvent } = useAgencyStore();
+  const { state, updateClinicalSettings } = useAgencyStore();
   // Active Category Tab
   const [activeTab, setActiveTab] = useState<ClinicalSettingsTab>("general");
 
   // Success Toast state
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  // General Clinical State
-  const [defaultAssessmentFreq, setDefaultAssessmentFreq] = useState("60 Days");
-  const [requireCarePlanSig, setRequireCarePlanSig] = useState(true);
-  const [autoSaveNotes, setAutoSaveNotes] = useState(true);
+  // Draft overrides merged over persisted store config
+  const [draft, setDraft] = useState<Partial<ClinicalSettingsConfig>>({});
+  const cfg: ClinicalSettingsConfig = { ...state.clinicalSettings, ...draft };
 
-  // Compliance & QA State
-  const [incidentRouting, setIncidentRouting] = useState("qa_director");
-  const [requireSupervisorSignoff, setRequireSupervisorSignoff] = useState(true);
-  const [auditFrequency, setAuditFrequency] = useState("Quarterly");
+  const defaultAssessmentFreq = cfg.defaultAssessmentFreq;
+  const setDefaultAssessmentFreq = (v: string) =>
+    setDraft((prev) => ({ ...prev, defaultAssessmentFreq: v }));
+  const requireCarePlanSig = cfg.requireCarePlanSig;
+  const setRequireCarePlanSig = (v: boolean) =>
+    setDraft((prev) => ({ ...prev, requireCarePlanSig: v }));
+  const autoSaveNotes = cfg.autoSaveNotes;
+  const setAutoSaveNotes = (v: boolean) =>
+    setDraft((prev) => ({ ...prev, autoSaveNotes: v }));
 
-  // Vitals & Alerts State
-  const [enableCriticalAlerts, setEnableCriticalAlerts] = useState(true);
-  const [bpHighSystolic, setBpHighSystolic] = useState("160");
-  const [bpLowSystolic, setBpLowSystolic] = useState("90");
+  const incidentRouting = cfg.incidentRouting;
+  const setIncidentRouting = (v: string) =>
+    setDraft((prev) => ({ ...prev, incidentRouting: v }));
+  const requireSupervisorSignoff = cfg.requireSupervisorSignoff;
+  const setRequireSupervisorSignoff = (v: boolean) =>
+    setDraft((prev) => ({ ...prev, requireSupervisorSignoff: v }));
+  const auditFrequency = cfg.auditFrequency;
+  const setAuditFrequency = (v: string) =>
+    setDraft((prev) => ({ ...prev, auditFrequency: v }));
 
-  // Caregiver Permissions State
-  const [allowMedAdmin, setAllowMedAdmin] = useState(false);
-  const [allowAssessmentEdit, setAllowAssessmentEdit] = useState(false);
+  const enableCriticalAlerts = cfg.enableCriticalAlerts;
+  const setEnableCriticalAlerts = (v: boolean) =>
+    setDraft((prev) => ({ ...prev, enableCriticalAlerts: v }));
+  const bpHighSystolic = cfg.bpHighSystolic;
+  const setBpHighSystolic = (v: string) =>
+    setDraft((prev) => ({ ...prev, bpHighSystolic: v }));
+  const bpLowSystolic = cfg.bpLowSystolic;
+  const setBpLowSystolic = (v: string) =>
+    setDraft((prev) => ({ ...prev, bpLowSystolic: v }));
 
-  // Notification Settings State
-  const [emailNewIncidents, setEmailNewIncidents] = useState(true);
-  const [emailMissedVisits, setEmailMissedVisits] = useState(true);
-  const [emailCriticalVitals, setEmailCriticalVitals] = useState(true);
+  const allowMedAdmin = cfg.allowMedAdmin;
+  const setAllowMedAdmin = (v: boolean) =>
+    setDraft((prev) => ({ ...prev, allowMedAdmin: v }));
+  const allowAssessmentEdit = cfg.allowAssessmentEdit;
+  const setAllowAssessmentEdit = (v: boolean) =>
+    setDraft((prev) => ({ ...prev, allowAssessmentEdit: v }));
+
+  const emailNewIncidents = cfg.emailNewIncidents;
+  const setEmailNewIncidents = (v: boolean) =>
+    setDraft((prev) => ({ ...prev, emailNewIncidents: v }));
+  const emailMissedVisits = cfg.emailMissedVisits;
+  const setEmailMissedVisits = (v: boolean) =>
+    setDraft((prev) => ({ ...prev, emailMissedVisits: v }));
+  const emailCriticalVitals = cfg.emailCriticalVitals;
+  const setEmailCriticalVitals = (v: boolean) =>
+    setDraft((prev) => ({ ...prev, emailCriticalVitals: v }));
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    logAuditEvent({
-      action: "UPDATE",
-      resourceType: "Compliance",
-      resourceId: `clinical-${activeTab}`,
-      summary: `Updated clinical governance configuration tab: ${activeTab}.`,
-      status: "Success",
-    });
-    toast.success("Clinical configuration saved & logged");
+    updateClinicalSettings(cfg);
+    setDraft({});
+    toast.success("Clinical configuration saved & synced with Vitals Alert rules");
     setSavedSuccess(true);
     setTimeout(() => {
       setSavedSuccess(false);

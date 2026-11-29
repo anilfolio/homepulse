@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mic, FileText, CheckCircle2 } from "lucide-react";
+import { Mic, FileText, CheckCircle2, Info } from "lucide-react";
 import { HybridCarePlanWorkspace } from "@/components/clinical/HybridCarePlanWorkspace";
 import clsx from "clsx";
 
@@ -10,19 +11,43 @@ import { CarePlanStepper, CarePlanStep } from "@/components/clinical/CarePlanSte
 import { CarePlanCapture } from "@/components/clinical/CarePlanCapture";
 import { CarePlanSignOff } from "@/components/clinical/CarePlanSignOff";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
-import { Info } from "lucide-react";
 
-export default function ClinicalAssessmentsPage() {
+function ClinicalAssessmentsContent() {
   const { state } = useAgencyStore();
+  const searchParams = useSearchParams();
+  const queryPatientId = searchParams.get("patientId");
+  const queryReferralId = searchParams.get("referralId");
+
+  const activeReferral = useMemo(
+    () => (queryReferralId ? state.referrals.find((r) => r.id === queryReferralId) : undefined),
+    [queryReferralId, state.referrals]
+  );
+
   const [currentStep, setCurrentStep] = useState<CarePlanStep>("setup");
   const [captureMode, setCaptureMode] = useState<"voice" | "manual">("voice");
 
-  // Context Selection
-  const [patientId, setPatientId] = useState(() => state.clients[0]?.id ?? "");
+  // Context Selection (respects query ?patientId= or ?referralId=)
+  const [patientIdOverride, setPatientIdOverride] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState("initial");
 
-  const selectedClient = state.clients.find((c) => c.id === patientId);
+  const matchedReferralClient = activeReferral
+    ? state.clients.find(
+        (c) =>
+          c.id === activeReferral.admittedClientId ||
+          c.name.toLowerCase() === activeReferral.clientName.toLowerCase()
+      )
+    : undefined;
 
+  const patientId =
+    patientIdOverride ??
+    (queryPatientId && state.clients.some((c) => c.id === queryPatientId)
+      ? queryPatientId
+      : undefined) ??
+    matchedReferralClient?.id ??
+    state.clients[0]?.id ??
+    "";
+
+  const selectedClient = state.clients.find((c) => c.id === patientId);
   const isContextReady = patientId !== "" && templateId !== "";
 
   const handleStartVoice = () => {
@@ -49,6 +74,11 @@ export default function ClinicalAssessmentsPage() {
           <p className="text-xs text-slate-500 mt-1 font-medium">
             Complete initial and periodic client evaluations — voice and manual entry, unified.
           </p>
+          {activeReferral && (
+            <div className="mt-2 px-3 py-2 rounded-xl bg-brand-teal/10 border border-brand-teal/20 text-xs text-slate-700 font-medium">
+              Linked Intake Referral: <span className="font-bold text-slate-900">{activeReferral.clientName}</span> ({activeReferral.stage} • {activeReferral.insurance?.payer ?? "Pending"})
+            </div>
+          )}
         </div>
       )}
 
@@ -73,7 +103,7 @@ export default function ClinicalAssessmentsPage() {
                   <label className="text-xs font-semibold text-slate-700">Patient</label>
                   <select
                     value={patientId}
-                    onChange={e => setPatientId(e.target.value)}
+                    onChange={e => setPatientIdOverride(e.target.value)}
                     className="w-full p-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-teal outline-none bg-slate-50 focus:bg-white transition-colors"
                   >
                     <option value="">Select a client...</option>
@@ -207,8 +237,8 @@ export default function ClinicalAssessmentsPage() {
               patientName={selectedClient?.name}
               onComplete={() => {
                 setCurrentStep("setup");
-                setPatientId("");
-                setTemplateId("");
+                setPatientIdOverride(null);
+                setTemplateId("initial");
               }}
               onBack={() => setCurrentStep("review")}
             />
@@ -216,5 +246,13 @@ export default function ClinicalAssessmentsPage() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+export default function ClinicalAssessmentsPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading Assessment Builder...</div>}>
+      <ClinicalAssessmentsContent />
+    </Suspense>
   );
 }

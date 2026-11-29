@@ -56,15 +56,16 @@ const getNavGroups = (role?: string): NavGroup[] => {
   if (role === "CLIENT") {
     return [
       {
-        label: "",
+        label: "Patient Portal",
         items: [
           { name: "Overview", icon: LayoutDashboard, id: "overview" },
           { name: "My Schedule", icon: CalendarDays, id: "scheduling" },
           { name: "My Care Plan", icon: HeartHandshake, id: "care-plan" },
-          { name: "My Visits", icon: CalendarDays, id: "visits" },
+          { name: "My Visits", icon: ListTodo, id: "visits" },
           { name: "My Billing", icon: Receipt, id: "billing" },
           { name: "Messages", icon: MessageSquare, id: "messages" },
           { name: "My Documents", icon: FileText, id: "documents" },
+          { name: "Settings", icon: Settings, id: "portal-settings" },
         ],
       },
     ];
@@ -73,15 +74,16 @@ const getNavGroups = (role?: string): NavGroup[] => {
   if (role === "FAMILY") {
     return [
       {
-        label: "",
+        label: "Family Portal",
         items: [
           { name: "Overview", icon: LayoutDashboard, id: "overview" },
           { name: "Scheduling", icon: CalendarDays, id: "scheduling" },
           { name: "Care Plan", icon: HeartHandshake, id: "care-plan" },
-          { name: "Visit History", icon: CalendarDays, id: "visits" },
+          { name: "Visit History", icon: ListTodo, id: "visits" },
           { name: "Billing & Payments", icon: Receipt, id: "billing" },
           { name: "Messages", icon: MessageSquare, id: "messages" },
           { name: "Documents", icon: FileText, id: "documents" },
+          { name: "Settings", icon: Settings, id: "portal-settings" },
         ],
       },
     ];
@@ -93,12 +95,14 @@ const getNavGroups = (role?: string): NavGroup[] => {
         label: "Caregiver Navigation",
         items: [
           { name: "Today", icon: LayoutDashboard, id: "today" },
+          { name: "Active EVV", icon: Activity, id: "active-visit" },
           { name: "Schedule", icon: CalendarDays, id: "schedule" },
           { name: "Messages", icon: MessageSquare, id: "messages", badge: 1 },
           { name: "Training", icon: GraduationCap, id: "training", badge: 1 },
           { name: "Incident Report", icon: ShieldAlert, id: "incidents" },
-          { name: "Daily Assessment", icon: CheckSquare, id: "assessments" },
+          { name: "Daily Observation", icon: CheckSquare, id: "assessments" },
           { name: "Profile", icon: User, id: "profile" },
+          { name: "Settings", icon: Settings, id: "caregiver-settings" },
         ],
       },
     ];
@@ -112,6 +116,7 @@ const getNavGroups = (role?: string): NavGroup[] => {
           { name: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
           { name: "Recruiting", icon: UserPlus, id: "recruiting" },
           { name: "Caregivers", icon: HeartHandshake, id: "caregivers" },
+          { name: "Time-Off & Leave", icon: CalendarDays, id: "hr-time-off" },
           { name: "Training", icon: GraduationCap, id: "training" },
           { name: "Payroll", icon: Receipt, id: "payroll" },
           { name: "Messages", icon: MessageSquare, id: "messages" },
@@ -140,6 +145,7 @@ const getNavGroups = (role?: string): NavGroup[] => {
         items: [
           { name: "Route Planner", icon: MapPin, id: "route-optimizer" },
           { name: "Visit List", icon: List, id: "visit-list" },
+          { name: "GPS Route Tracker", icon: Activity, id: "scheduler-tracker" },
         ],
       },
       {
@@ -150,9 +156,10 @@ const getNavGroups = (role?: string): NavGroup[] => {
         ],
       },
       {
-        label: "Patients & Census",
+        label: "Patients & Requirements",
         items: [
-          { name: "Patient List & Care Plans", icon: Users, id: "patients" },
+          { name: "Patient Census & Auth", icon: Users, id: "patients" },
+          { name: "Care Plan Requirements", icon: CheckSquare, id: "scheduler-requirements" },
         ],
       },
       {
@@ -171,7 +178,9 @@ const getNavGroups = (role?: string): NavGroup[] => {
         items: [
           { name: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
           { name: "Referral & Intake", icon: Inbox, id: "referrals" },
+          { name: "Live Pipeline", icon: Activity, id: "intake-pipeline" },
           { name: "Patients", icon: Users, id: "patients" },
+          { name: "Non-Admits & Out", icon: ShieldAlert, id: "intake-discharge" },
           { name: "Reports", icon: BarChart3, id: "reports" },
         ],
       },
@@ -181,10 +190,14 @@ const getNavGroups = (role?: string): NavGroup[] => {
   if (role === "BILLING_FINANCE_STAFF") {
     return [
       {
-        label: "",
+        label: "Revenue Cycle & RCM",
         items: [
           { name: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
-          { name: "Billing & Claims", icon: Receipt, id: "billing-workspace" },
+          { name: "Billing Workspace", icon: Receipt, id: "billing-workspace" },
+          { name: "Pre-Bill QA Scrub", icon: CheckSquare, id: "billing-scrub" },
+          { name: "837/835 Clearinghouse", icon: Activity, id: "billing-claims" },
+          { name: "Denials & Appeals", icon: ShieldAlert, id: "billing-denials" },
+          { name: "Private Pay & Stripe", icon: FileText, id: "billing-private-pay" },
           { name: "Authorizations", icon: ShieldCheck, id: "authorizations" },
           { name: "Payroll", icon: Receipt, id: "payroll" },
           { name: "Reports (Financial)", icon: BarChart3, id: "reports" },
@@ -201,7 +214,10 @@ const getNavGroups = (role?: string): NavGroup[] => {
         items: [
           { name: "Clinical Dashboard", icon: LayoutDashboard, id: "dashboard" },
           { name: "Patients", icon: Users, id: "patients" },
+          { name: "Pending Intake RN", icon: UserPlus, id: "pending-assessments" },
           { name: "Assessments & Care Plan", icon: CheckSquare, id: "assessments" },
+          { name: "Supervisory Visits", icon: CalendarDays, id: "supervisory-visits" },
+          { name: "Visit Notes Co-Sign", icon: FileText, id: "clinical-visit-notes" },
           { name: "QA (Audits)", icon: Award, id: "qa" },
           { name: "Incident Reports", icon: ShieldAlert, id: "incidents" },
           { name: "Messages", icon: MessageSquare, id: "messages" },
@@ -229,11 +245,13 @@ const getNavGroups = (role?: string): NavGroup[] => {
   if (role === "FIELD_SUPERVISOR") {
     return [
       {
-        label: "",
+        label: "Field Supervision & Territory",
         items: [
           { name: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
           { name: "Supervisory Visits", icon: CheckSquare, id: "visits" },
+          { name: "EVV Exceptions", icon: Activity, id: "field-evv" },
           { name: "Incident Reports", icon: ShieldAlert, id: "incidents" },
+          { name: "Territory Clients", icon: MapPin, id: "field-clients" },
           { name: "Caregivers", icon: Users, id: "caregivers" },
           { name: "Messages", icon: MessageSquare, id: "messages" },
         ],
@@ -386,6 +404,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
 
   const activeItem = React.useMemo(() => {
     // portal
+    if (pathname?.startsWith("/portal/settings")) return "portal-settings";
     if (pathname?.startsWith("/portal/visits")) return "visits";
     if (pathname?.startsWith("/portal/schedule")) return "scheduling";
     if (pathname?.startsWith("/portal/messages")) return "messages";
@@ -395,6 +414,8 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     if (pathname === "/portal" || pathname?.startsWith("/portal")) return "overview";
 
     // caregiver
+    if (pathname?.startsWith("/caregiver/visits")) return "active-visit";
+    if (pathname?.startsWith("/caregiver/settings")) return "caregiver-settings";
     if (pathname === "/caregiver/schedule" || pathname?.startsWith("/caregiver/schedule")) return "schedule";
     if (pathname === "/caregiver/messages" || pathname?.startsWith("/caregiver/messages")) return "messages";
     if (pathname === "/caregiver/training" || pathname?.startsWith("/caregiver/training")) return "training";
@@ -406,9 +427,11 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     // hr
     if (pathname?.startsWith("/hr/recruiting")) return "recruiting";
     if (pathname?.startsWith("/hr/caregivers")) return "caregivers";
+    if (pathname?.startsWith("/hr/time-off")) return "hr-time-off";
     if (pathname?.startsWith("/hr/training")) return "training";
     if (pathname?.startsWith("/hr/payroll")) return "payroll";
     if (pathname?.startsWith("/hr/messages")) return "messages";
+    if (pathname?.startsWith("/hr/settings")) return "settings";
     if (pathname?.startsWith("/hr/dashboard") || pathname === "/hr") return "dashboard";
 
     // scheduler
@@ -419,6 +442,9 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     if (pathname?.startsWith("/scheduler/caregivers/availability")) return "availability";
     if (pathname?.startsWith("/scheduler/caregivers")) return "caregivers";
     if (pathname?.startsWith("/scheduler/patients/list")) return "patients";
+    if (pathname?.startsWith("/scheduler/requirements")) return "scheduler-requirements";
+    if (pathname?.startsWith("/scheduler/tracker")) return "scheduler-tracker";
+    if (pathname?.startsWith("/scheduler/settings")) return "settings";
     if (pathname?.startsWith("/scheduler/messages")) return "messages";
     if (pathname === "/scheduler" || pathname === "/scheduler/") return "dashboard";
 
@@ -433,6 +459,11 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     if (pathname?.startsWith("/users")) return "users";
     if (pathname?.startsWith("/training")) return "training";
     if (pathname?.startsWith("/billing/workspace") || pathname === "/billing/workspace") return "billing-workspace";
+    if (pathname?.startsWith("/billing/qa-scrub")) return "billing-scrub";
+    if (pathname?.startsWith("/billing/claims")) return "billing-claims";
+    if (pathname?.startsWith("/billing/denials")) return "billing-denials";
+    if (pathname?.startsWith("/billing/private-pay")) return "billing-private-pay";
+    if (pathname?.startsWith("/billing/settings")) return "settings";
     if (pathname?.startsWith("/billing/authorizations")) return "authorizations";
     if (pathname?.startsWith("/billing/payroll")) return "payroll";
     if (pathname?.startsWith("/billing/reports")) return "reports";
@@ -441,7 +472,10 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     if (pathname?.startsWith("/compliance/messages")) return "messages";
     if (pathname?.startsWith("/field-supervisor/messages")) return "messages";
     if (pathname?.startsWith("/clinical/patients")) return "patients";
-    if (pathname?.startsWith("/clinical/assessments")) return "assessments";
+    if (pathname?.startsWith("/clinical/pending-assessments")) return "pending-assessments";
+    if (pathname?.startsWith("/clinical/supervisory-visits")) return "supervisory-visits";
+    if (pathname?.startsWith("/clinical/visit-notes")) return "clinical-visit-notes";
+    if (pathname?.startsWith("/clinical/assessments") || pathname?.startsWith("/clinical/care-plans")) return "assessments";
     if (pathname?.startsWith("/clinical/qa")) return "qa";
     if (pathname?.startsWith("/compliance/qa")) return "qa";
     if (pathname?.startsWith("/clinical/incidents")) return "incidents";
@@ -455,10 +489,14 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     if (pathname?.startsWith("/quality-assurance")) return "qa";
     if (pathname?.startsWith("/styleguide")) return "styleguide";
     if (pathname?.startsWith("/field-supervisor/visits")) return "visits";
+    if (pathname?.startsWith("/field-supervisor/evv-exceptions")) return "field-evv";
+    if (pathname?.startsWith("/field-supervisor/clients")) return "field-clients";
     if (pathname?.startsWith("/field-supervisor/caregivers")) return "caregivers";
     if (pathname?.startsWith("/incidents")) return "incidents";
     if (pathname?.startsWith("/field-supervisor/incidents")) return "incidents";
-    if (pathname?.startsWith("/referrals") || pathname?.startsWith("/intake/referrals")) return "referrals";
+    if (pathname?.startsWith("/referrals") || pathname?.startsWith("/intake/referrals") || pathname?.startsWith("/intake/inquiries")) return "referrals";
+    if (pathname?.startsWith("/intake/pipeline")) return "intake-pipeline";
+    if (pathname?.startsWith("/intake/discharge")) return "intake-discharge";
     if (pathname?.startsWith("/communications") || pathname?.startsWith("/intake/communications")) return "communications";
     if (pathname?.startsWith("/compliance/reports")) return "reports";
     if (pathname?.startsWith("/intake/reports")) return "reports";
@@ -558,6 +596,16 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                 <span>Home</span>
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#6C88FF] to-[#57EAB6]">Pulse</span>
               </div>
+              {safeUser?.role === "CLIENT" && (
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
+                  Patient Portal
+                </span>
+              )}
+              {safeUser?.role === "FAMILY" && (
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
+                  Family Portal
+                </span>
+              )}
               {safeUser?.role === "CAREGIVER" && (
                 <span className="text-[10px] font-medium uppercase tracking-wider text-brand-teal flex items-center gap-1 mt-0.5">
                   <HeartHandshake className="w-3 h-3 inline shrink-0" /> Caregiver Portal
@@ -631,6 +679,10 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                   if (item.id === "training") href = safeUser?.role === "CAREGIVER" ? "/caregiver/training" : safeUser?.role === "HR" ? "/hr/training" : "/training";
                   if (item.id === "billing-admin") href = "/billing/workspace";
                   if (item.id === "billing-workspace") href = "/billing/workspace";
+                  if (item.id === "billing-scrub") href = "/billing/qa-scrub";
+                  if (item.id === "billing-claims") href = "/billing/claims";
+                  if (item.id === "billing-denials") href = "/billing/denials";
+                  if (item.id === "billing-private-pay") href = "/billing/private-pay";
                   if (item.id === "authorizations") href = "/billing/authorizations";
                   if (item.id === "payroll") href = safeUser?.role === "HR" ? "/hr/payroll" : safeUser?.role === "BILLING_FINANCE_STAFF" ? "/billing/payroll" : "/payroll";
                   if (item.id === "reports") href = safeUser?.role === "BILLING_FINANCE_STAFF" ? "/billing/reports" : safeUser?.role === "QA_COMPLIANCE_OFFICER" ? "/compliance/reports" : safeUser?.role === "INTAKE_COORDINATOR" ? "/intake/reports" : "/reports";
@@ -641,24 +693,37 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                   if (item.id === "evv-monitoring") href = "/evv-monitoring";
                   if (item.id === "qa") href = safeUser?.role === "QA_COMPLIANCE_OFFICER" ? "/compliance/qa" : safeUser?.role === "CLINICAL_SUPERVISOR_RN" ? "/clinical/qa" : "/quality-assurance";
                   if (item.id === "visits") href = safeUser?.role === "CLIENT" || safeUser?.role === "FAMILY" ? "/portal/visits" : "/field-supervisor/visits";
+                  if (item.id === "field-evv") href = "/field-supervisor/evv-exceptions";
+                  if (item.id === "field-clients") href = "/field-supervisor/clients";
                   if (item.id === "incidents") href = safeUser?.role === "CAREGIVER" ? "/caregiver/incidents" : safeUser?.role === "QA_COMPLIANCE_OFFICER" ? "/compliance/incidents" : safeUser?.role === "CLINICAL_SUPERVISOR_RN" ? "/clinical/incidents" : safeUser?.role === "FIELD_SUPERVISOR" ? "/field-supervisor/incidents" : "/incidents";
                   if (item.id === "assessments") href = safeUser?.role === "CAREGIVER" ? "/caregiver/assessments" : "/clinical/assessments";
+                  if (item.id === "pending-assessments") href = "/clinical/pending-assessments";
+                  if (item.id === "supervisory-visits") href = "/clinical/supervisory-visits";
+                  if (item.id === "clinical-visit-notes") href = "/clinical/visit-notes";
                   if (item.id === "compliance") href = safeUser?.role === "QA_COMPLIANCE_OFFICER" ? "/compliance/tracking" : safeUser?.role === "TRAINER" ? "/training-admin/compliance" : "/compliance";
                   if (item.id === "referrals") href = safeUser?.role === "INTAKE_COORDINATOR" ? "/intake/referrals" : "/referrals";
-                  if (item.id === "communications") href = safeUser?.role === "INTAKE_COORDINATOR" ? "/intake/communications" : "/communications";
-                  if (item.id === "settings") href = safeUser?.role === "QA_COMPLIANCE_OFFICER" ? "/compliance/settings" : safeUser?.role === "INTAKE_COORDINATOR" ? "/intake/settings" : safeUser?.role === "BILLING_FINANCE_STAFF" ? "/billing/settings" : safeUser?.role === "CLINICAL_SUPERVISOR_RN" ? "/clinical/settings" : safeUser?.role === "FIELD_SUPERVISOR" ? "/field-supervisor/settings" : safeUser?.role === "TRAINER" ? "/training-admin/settings" : "/settings";
+                  if (item.id === "intake-pipeline") href = "/intake/pipeline";
+                  if (item.id === "intake-discharge") href = "/intake/discharge";
+                  if (item.id === "communications") href = "/communications";
+                  if (item.id === "settings") href = safeUser?.role === "HR" ? "/hr/settings" : safeUser?.role === "SCHEDULER" ? "/scheduler/settings" : safeUser?.role === "QA_COMPLIANCE_OFFICER" ? "/compliance/settings" : safeUser?.role === "INTAKE_COORDINATOR" ? "/intake/settings" : safeUser?.role === "BILLING_FINANCE_STAFF" ? "/billing/settings" : safeUser?.role === "CLINICAL_SUPERVISOR_RN" ? "/clinical/settings" : safeUser?.role === "FIELD_SUPERVISOR" ? "/field-supervisor/settings" : safeUser?.role === "TRAINER" ? "/training-admin/settings" : "/settings";
                   if (item.id === "overview") href = "/portal";
                   if (item.id === "care-plan") href = "/portal/care-plan";
                   if (item.id === "billing") href = "/portal/billing";
                   if (item.id === "documents") href = "/portal/documents";
+                  if (item.id === "portal-settings") href = "/portal/settings";
                   if (item.id === "today") href = "/caregiver";
+                  if (item.id === "active-visit") href = "/caregiver/visits/active";
                   if (item.id === "schedule") href = "/caregiver/schedule";
                   if (item.id === "profile") href = "/caregiver/profile";
+                  if (item.id === "caregiver-settings") href = "/caregiver/settings";
                   if (item.id === "recruiting") href = "/hr/recruiting";
+                  if (item.id === "hr-time-off") href = "/hr/time-off";
                   if (item.id === "scheduled-shifts") href = "/scheduler/shifts/list";
                   if (item.id === "recurring-patterns") href = "/scheduler/shifts/recurring";
                   if (item.id === "route-optimizer") href = "/scheduler/dispatch/optimizer";
                   if (item.id === "visit-list") href = "/scheduler/dispatch/visits";
+                  if (item.id === "scheduler-tracker") href = "/scheduler/tracker";
+                  if (item.id === "scheduler-requirements") href = "/scheduler/requirements";
                   if (item.id === "availability") href = "/scheduler/caregivers/availability";
                   if (item.id === "course-builder") href = "/training-admin/courses/builder";
                   if (item.id === "courses") href = "/training-admin/courses";
@@ -849,16 +914,18 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                 )}
               >
                 <div className="flex flex-col gap-1">
+                  {safeUser?.role !== "CLIENT" && safeUser?.role !== "FAMILY" && safeUser?.role !== "CAREGIVER" && (
+                    <Link
+                      href="/styleguide"
+                      className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-sidebar-active rounded-xl transition-colors"
+                      onClick={() => setIsProfileOpen(false)}
+                    >
+                      <Sparkles className="w-4 h-4 text-[#57EAB6]" />
+                      UI Styleguide
+                    </Link>
+                  )}
                   <Link
-                    href="/styleguide"
-                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-sidebar-active rounded-xl transition-colors"
-                    onClick={() => setIsProfileOpen(false)}
-                  >
-                    <Sparkles className="w-4 h-4 text-[#57EAB6]" />
-                    UI Styleguide
-                  </Link>
-                  <Link
-                    href={safeUser?.role === "QA_COMPLIANCE_OFFICER" ? "/compliance/settings" : safeUser?.role === "INTAKE_COORDINATOR" ? "/intake/settings" : safeUser?.role === "BILLING_FINANCE_STAFF" ? "/billing/settings" : safeUser?.role === "CLINICAL_SUPERVISOR_RN" ? "/clinical/settings" : safeUser?.role === "FIELD_SUPERVISOR" ? "/field-supervisor/settings" : safeUser?.role === "TRAINER" ? "/training-admin/settings" : "/settings"}
+                    href={safeUser?.role === "CLIENT" || safeUser?.role === "FAMILY" ? "/portal/settings" : safeUser?.role === "CAREGIVER" ? "/caregiver/settings" : safeUser?.role === "HR" ? "/hr/settings" : safeUser?.role === "SCHEDULER" ? "/scheduler/settings" : safeUser?.role === "QA_COMPLIANCE_OFFICER" ? "/compliance/settings" : safeUser?.role === "INTAKE_COORDINATOR" ? "/intake/settings" : safeUser?.role === "BILLING_FINANCE_STAFF" ? "/billing/settings" : safeUser?.role === "CLINICAL_SUPERVISOR_RN" ? "/clinical/settings" : safeUser?.role === "FIELD_SUPERVISOR" ? "/field-supervisor/settings" : safeUser?.role === "TRAINER" ? "/training-admin/settings" : "/settings"}
                     className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-sidebar-active rounded-xl transition-colors"
                     onClick={() => setIsProfileOpen(false)}
                   >

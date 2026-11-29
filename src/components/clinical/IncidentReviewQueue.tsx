@@ -7,10 +7,11 @@ import Link from "next/link";
 import clsx from "clsx";
 import { toast } from "sonner";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { filterClinicalSupervisorIncidents } from "@/lib/clinical/clinicalScope";
 
 export function IncidentReviewQueue() {
   const { state, resolveRestrictedIncident } = useAgencyStore();
-  const items = state.incidents
+  const items = filterClinicalSupervisorIncidents(state.incidents)
     .filter((inc) => inc.status !== "Closed")
     .map((inc) => ({
       id: inc.id,

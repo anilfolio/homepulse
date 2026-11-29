@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, ShieldAlert, FileText, Send, AlertOctagon, Sparkles } from "lucide-react";
 import { ActionQueueItem } from "@/types/hr";
@@ -13,12 +14,17 @@ interface HrActionQueueProps {
 }
 
 export function HrActionQueue({ initialItems, onOpenCandidateDetail }: HrActionQueueProps) {
+  const router = useRouter();
   const { state, resolveHrActionItem } = useAgencyStore();
   const items = state.hrActionQueue.length > 0 ? state.hrActionQueue : initialItems;
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [notification, setNotification] = useState<string | null>(null);
 
   const handleAction = (item: ActionQueueItem) => {
+    if (item.category === "time_off") {
+      router.push("/hr/time-off");
+      return;
+    }
     setCompletedIds(prev => [...prev, item.id]);
     setNotification(`Action completed for ${item.candidateOrCaregiverName}`);
 
@@ -85,6 +91,10 @@ export function HrActionQueue({ initialItems, onOpenCandidateDetail }: HrActionQ
                 exit={{ opacity: 0, height: 0, marginBottom: 0, overflow: "hidden" }}
                 transition={{ duration: 0.3 }}
                 onClick={() => {
+                  if (item.category === "time_off") {
+                    router.push("/hr/time-off");
+                    return;
+                  }
                   if (item.relatedId && onOpenCandidateDetail) {
                     onOpenCandidateDetail(item.relatedId);
                   }

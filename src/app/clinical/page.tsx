@@ -4,6 +4,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { filterClinicalSupervisorIncidents } from "@/lib/clinical/clinicalScope";
 
 import { ClinicalKpiStrip } from "@/components/clinical/ClinicalKpiStrip";
 import { ClinicalEscalationQueue } from "@/components/clinical/ClinicalEscalationQueue";
@@ -31,7 +32,9 @@ export default function ClinicalDashboardPage() {
   const { state } = useAgencyStore();
 
   const plansCount = state.carePlanReviews.filter((c) => c.status !== "completed").length;
-  const openIncidentsCount = state.incidents.filter((i) => i.status !== "Closed").length;
+  const openIncidentsCount = filterClinicalSupervisorIncidents(state.incidents).filter(
+    (i) => i.status !== "Closed"
+  ).length;
   const visitsCount = state.supervisoryVisits.filter((v) => v.status !== "completed").length;
   const headerSubtext = `${plansCount} care plan(s) due for review, ${openIncidentsCount} clinical incident(s) open, ${visitsCount} supervisory visit(s) scheduled.`;
 

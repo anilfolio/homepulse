@@ -68,6 +68,10 @@ export function KpiCardsRow() {
   const stalledCount = refs.filter((r) => r.daysInStage >= 4).length;
   const urgentDischarges = refs.filter((r) => r.urgency === "High" && r.stage !== "Admitted" && r.stage !== "Converted").length;
   const overdueActions = refs.filter((r) => r.nextAction?.isOverdue).length;
+  const avgDaysStage =
+    totalRefs > 0
+      ? (refs.reduce((sum, r) => sum + (r.daysInStage || 1), 0) / totalRefs).toFixed(1)
+      : "1.5";
 
   const kpis = [
     {
@@ -85,9 +89,9 @@ export function KpiCardsRow() {
       icon: TrendingUp,
     },
     {
-      title: "Avg. Time to Admit",
-      value: "3.4 days",
-      trend: "-0.8 days",
+      title: "Avg. Stage Dwell",
+      value: `${avgDaysStage} days`,
+      trend: `${state.clients.length} census`,
       trendUp: true,
       icon: Clock,
     },

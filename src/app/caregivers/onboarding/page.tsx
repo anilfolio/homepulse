@@ -3,11 +3,22 @@
 import React, { useState } from "react";
 import { HRNavHeader } from "@/components/caregivers/HRNavHeader";
 import { OnboardingList } from "@/components/caregivers/onboarding/OnboardingList";
-import { Users, FileCheck, AlertCircle, Sparkles, FilterX } from "lucide-react";
+import { Users, FileCheck, AlertCircle } from "lucide-react";
 import { cn } from "@/components/ui/Card";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export default function OnboardingPage() {
+  const { state } = useAgencyStore();
   const [activeKpiFilter, setActiveKpiFilter] = useState<"all" | "completed" | "missing">("all");
+  const totalInOnboarding = state.candidates.length;
+  const completedOnboardingCount = state.candidates.filter(
+    (c) =>
+      c.onboardingChecklist.i9Submitted &&
+      c.onboardingChecklist.w4Submitted &&
+      c.backgroundCheck.status === "Clear" &&
+      c.credentialVerification.cprCertified
+  ).length;
+  const missingDocsCount = Math.max(0, totalInOnboarding - completedOnboardingCount);
 
   return (
     <div className="w-full mx-auto space-y-6">
@@ -30,7 +41,7 @@ export default function OnboardingPage() {
               <Users className="w-6 h-6" />
             </div>
             <div>
-              <div className="text-xl font-bold text-slate-800">12</div>
+              <div className="text-xl font-bold text-slate-800">{totalInOnboarding}</div>
               <div className="text-sm text-slate-500 font-medium">In Onboarding</div>
             </div>
           </div>
@@ -56,8 +67,8 @@ export default function OnboardingPage() {
               <FileCheck className="w-6 h-6" />
             </div>
             <div>
-              <div className="text-xl font-bold text-slate-800">5</div>
-              <div className="text-sm text-slate-500 font-medium">Completed this week</div>
+              <div className="text-xl font-bold text-slate-800">{completedOnboardingCount}</div>
+              <div className="text-sm text-slate-500 font-medium">Completed Packet</div>
             </div>
           </div>
           {activeKpiFilter === "completed" && (
@@ -82,7 +93,7 @@ export default function OnboardingPage() {
               <AlertCircle className="w-6 h-6" />
             </div>
             <div>
-              <div className="text-xl font-bold text-slate-800">3</div>
+              <div className="text-xl font-bold text-slate-800">{missingDocsCount}</div>
               <div className="text-sm text-slate-500 font-medium">Missing Documents</div>
             </div>
           </div>

@@ -27,9 +27,7 @@ export default function EditVisitPage() {
   const {
     state,
     getClientById,
-    assignShift,
-    updateVisitStatus,
-    logAuditEvent,
+    updateVisitSchedule,
   } = useAgencyStore();
 
   const visit = useMemo(
@@ -45,7 +43,7 @@ export default function EditVisitPage() {
   );
   const [caregiverId, setCaregiverId] = useState(visit?.caregiverId ?? "");
   const [status, setStatus] = useState<AgencyShiftStatus>(visit?.status ?? "Scheduled");
-  const [notes, setNotes] = useState(visit?.visitNotes ?? "");
+  const [notes, setNotes] = useState(visit?.dispatchInstructions ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!visit) {
@@ -60,25 +58,21 @@ export default function EditVisitPage() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    if (caregiverId && caregiverId !== visit.caregiverId) {
-      assignShift(visit.id, caregiverId);
-    } else if (!caregiverId && status === "Scheduled") {
-      updateVisitStatus(visit.id, "Unfilled");
-    }
+    const timeParts = timeWindow.split("-").map((s) => s.trim());
+    const scheduledStart = timeParts[0] || visit.scheduledStart;
+    const scheduledEnd = timeParts[1] || visit.scheduledEnd;
 
-    if (status !== visit.status) {
-      updateVisitStatus(visit.id, status);
-    }
-
-    logAuditEvent({
-      action: "UPDATE",
-      resourceType: "Visit",
-      resourceId: visit.id,
-      summary: `Updated visit schedule (${date} • ${timeWindow})${notes ? " and dispatcher instructions" : ""}.`,
-      status: "Success",
+    updateVisitSchedule({
+      visitId: visit.id,
+      visitDate: date.trim() || visit.visitDate,
+      scheduledStart,
+      scheduledEnd,
+      caregiverId: caregiverId || null,
+      status: !caregiverId && status === "Scheduled" ? "Unfilled" : status,
+      dispatchInstructions: notes,
     });
 
-    toast.success(`Visit ${visit.id} saved and synced`);
+    toast.success(`Visit ${visit.id} schedule & instructions saved live`);
     router.push(`/scheduler/dispatch/visits/${visit.id}`);
   };
 

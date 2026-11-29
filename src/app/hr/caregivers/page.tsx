@@ -28,7 +28,7 @@ import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import clsx from "clsx";
 
 export default function HrCaregiversRosterPage() {
-  const { state, addCandidate, logAuditEvent } = useAgencyStore();
+  const { state, addCandidate, updateCaregiverHrStatus, logAuditEvent } = useAgencyStore();
   const [caregivers, setCaregivers] = useState<Record<string, Caregiver>>(mockCaregivers);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -43,11 +43,13 @@ export default function HrCaregiversRosterPage() {
 
   const [exitInterviewData, setExitInterviewData] = useState<{
     isOpen: boolean;
+    caregiverId: string;
     caregiverName: string;
     reasonCode: string;
     effectiveDate: string;
   }>({
     isOpen: false,
+    caregiverId: "",
     caregiverName: "",
     reasonCode: "",
     effectiveDate: ""
@@ -66,7 +68,17 @@ export default function HrCaregiversRosterPage() {
         name: cg.name,
         avatarUrl: cg.avatarUrl ?? "",
         role: cg.roleTitle,
-        status: caregivers[cg.id]?.status ?? (cg.complianceValid ? "Active" : "On Leave"),
+        status:
+          caregivers[cg.id]?.status ??
+          (cg.hrStatus === "Leave of Absence"
+            ? "On Leave"
+            : cg.hrStatus === "Terminated"
+              ? "Inactive"
+              : cg.hrStatus === "Onboarding"
+                ? "Onboarding"
+                : cg.complianceValid
+                  ? "Active"
+                  : "On Leave"),
         rating: cg.rating,
         yearsWithAgency: 2,
         phone: "(555) 234-8910",
@@ -162,19 +174,19 @@ export default function HrCaregiversRosterPage() {
     }));
 
     const cgName = selectedCaregiverForStatus.name;
-    logAuditEvent({
-      action: "UPDATE",
-      resourceType: "Compliance",
-      resourceId: cgId,
-      summary: `Updated HR roster status to ${newStatus} for ${cgName}.`,
-      status: "Success",
+    updateCaregiverHrStatus({
+      caregiverId: cgId,
+      newStatus,
+      reasonCode,
+      effectiveDate,
     });
     setSelectedCaregiverForStatus(null);
-    showToast(`Status updated to "${newStatus}" for ${cgName}`);
+    showToast(`Status updated to "${newStatus}" for ${cgName} (Scheduler eligibility synced)`);
 
     if (newStatus === "Terminated") {
       setExitInterviewData({
         isOpen: true,
+        caregiverId: cgId,
         caregiverName: cgName,
         reasonCode,
         effectiveDate
@@ -892,7 +904,16 @@ export default function HrCaregiversRosterPage() {
         caregiverName={exitInterviewData.caregiverName}
         reasonCode={exitInterviewData.reasonCode}
         effectiveDate={exitInterviewData.effectiveDate}
-        onSubmitExitInterview={() => {
+        onSubmitExitInterview={(data) => {
+          if (exitInterviewData.caregiverId) {
+            updateCaregiverHrStatus({
+              caregiverId: exitInterviewData.caregiverId,
+              newStatus: "Terminated",
+              reasonCode: exitInterviewData.reasonCode,
+              effectiveDate: exitInterviewData.effectiveDate,
+              exitInterview: data,
+            });
+          }
           showToast(`Exit interview saved for ${exitInterviewData.caregiverName}. Retention Pulse data updated.`);
         }}
       />

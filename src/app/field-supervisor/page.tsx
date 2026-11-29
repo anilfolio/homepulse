@@ -45,7 +45,7 @@ export default function FieldSupervisorDashboard() {
         <div>
           <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Good morning, {currentUser?.name?.split(",")[0] || "Supervisor"}
+              Good morning, {(state.fieldSupervisorSettings.name || currentUser?.name || "Supervisor").split(",")[0]}
             </h1>
             <span className="inline-flex items-center gap-1 bg-brand-teal/10 text-brand-teal text-xs font-medium px-3 py-1 rounded-full border border-brand-teal/20 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
               <ShieldCheck className="w-3.5 h-3.5" />

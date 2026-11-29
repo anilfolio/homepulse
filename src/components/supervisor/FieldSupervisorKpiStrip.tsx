@@ -12,13 +12,31 @@ export function FieldSupervisorKpiStrip() {
   const openFindings = state.fieldFindings.filter((f) => f.status === "Open");
   const urgentFindings = openFindings.filter((f) => f.severity === "urgent" || f.severity === "moderate").length;
 
+  const totalSup = state.supervisoryVisits.length;
+  const unannouncedCount = state.supervisoryVisits.filter(
+    (v) => v.visitType === "annual_unannounced"
+  ).length;
+  const unannouncedPct =
+    totalSup > 0
+      ? Math.round((unannouncedCount / totalSup) * 100)
+      : Number(state.fieldSupervisorSettings.unannouncedTargetPct) || 85;
+
+  const portalRatings = [
+    ...Object.values(state.portalVisitFeedback).map((v) => v.rating),
+    ...state.portalFeedback.map((f) => f.rating),
+  ];
+  const avgSatisfaction =
+    portalRatings.length > 0
+      ? (portalRatings.reduce((s, r) => s + r, 0) / portalRatings.length).toFixed(1)
+      : "4.8";
+
   const kpiData = [
     { label: "Visits Due This Week", value: String(pendingVisits.length), trend: "Synced with Clinical RN", icon: CalendarCheck, color: "text-brand-teal", bg: "bg-brand-teal/20", trendColor: "text-brand-teal" },
     { label: "Visits Overdue", value: String(overdueCount), trend: overdueCount > 0 ? "Needs immediate action" : "All on schedule", icon: AlertTriangle, color: "text-accent-red", bg: "bg-accent-red/20", trendColor: "text-accent-red" },
-    { label: "Unannounced Visits", value: "85%", trend: "42 of 49 annual requirement", icon: CheckCircle2, color: "text-accent-blue", bg: "bg-accent-blue/20", trendColor: "text-text-secondary" },
+    { label: "Unannounced Visits", value: `${unannouncedPct}%`, trend: `${unannouncedCount} of ${totalSup} supervisory logs`, icon: CheckCircle2, color: "text-accent-blue", bg: "bg-accent-blue/20", trendColor: "text-text-secondary" },
     { label: "Open Findings", value: String(openFindings.length), trend: `${urgentFindings} need clinical review`, icon: ShieldAlert, color: "text-accent-amber", bg: "bg-accent-amber/20", trendColor: "text-accent-amber" },
     { label: "My Caregivers", value: String(state.caregivers.length), trend: "Active field roster", icon: Users, color: "text-accent-purple", bg: "bg-accent-purple/20", trendColor: "text-text-secondary" },
-    { label: "Avg. Client Satisfaction", value: "4.8", trend: "Based on last 30 visits", icon: Star, color: "text-brand-teal", bg: "bg-brand-teal/20", trendColor: "text-brand-teal" },
+    { label: "Avg. Client Satisfaction", value: avgSatisfaction, trend: `Based on ${portalRatings.length || 1} live rating(s)`, icon: Star, color: "text-brand-teal", bg: "bg-brand-teal/20", trendColor: "text-brand-teal" },
   ];
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">

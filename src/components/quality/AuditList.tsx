@@ -2,22 +2,30 @@
 
 import React, { useState } from "react";
 import { Search, Filter, Calendar as CalendarIcon, User, ChevronRight } from "lucide-react";
-import { mockAudits, Audit, AuditType, AuditStatus } from "./mockData";
+import { Audit, AuditStatus } from "./mockData";
 import clsx from "clsx";
 import { Modal } from "@/components/ui/Modal";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export function AuditList() {
-  const [audits] = useState<Audit[]>(mockAudits);
+  const { state } = useAgencyStore();
+  const audits = state.qaAudits;
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("All Statuses");
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [activeAudit, setActiveAudit] = useState<Audit | null>(null);
 
-  const filteredAudits = audits.filter(audit => {
+  const filteredAudits = audits.filter((audit) => {
+    const matchesStatus =
+      statusFilter === "All Statuses" || audit.status === statusFilter;
+    if (!matchesStatus) return false;
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
-    return audit.subjectName.toLowerCase().includes(q) ||
+    return (
+      audit.subjectName.toLowerCase().includes(q) ||
       audit.type.toLowerCase().includes(q) ||
-      audit.assignedSupervisor.toLowerCase().includes(q);
+      audit.assignedSupervisor.toLowerCase().includes(q)
+    );
   });
 
   const getStatusColor = (status: AuditStatus) => {
@@ -133,7 +141,10 @@ export function AuditList() {
         footer={
           <>
             <button
-              onClick={() => setIsFilterModalOpen(false)}
+              onClick={() => {
+                setStatusFilter("All Statuses");
+                setIsFilterModalOpen(false);
+              }}
               className="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition-colors"
             >
               Clear All
@@ -150,12 +161,16 @@ export function AuditList() {
         <div className="space-y-3">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
-            <select className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal">
-              <option>All Statuses</option>
-              <option>Completed</option>
-              <option>In Progress</option>
-              <option>Pending</option>
-              <option>Overdue</option>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal"
+            >
+              <option value="All Statuses">All Statuses</option>
+              <option value="Completed">Completed</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="Overdue">Overdue</option>
             </select>
           </div>
           <div>

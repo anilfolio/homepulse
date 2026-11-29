@@ -4,16 +4,33 @@ import React, { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Search, MapPin, ShieldAlert, ArrowUpDown } from "lucide-react";
 import { PatientDetailsDrawer } from "@/components/scheduler/PatientDetailsDrawer";
+import { CreateShiftModal } from "@/components/scheduling/CreateShiftModal";
+import { buildCreateShiftInputFromModal } from "@/lib/scheduling/agencyShiftAdapter";
+import type { Shift } from "@/lib/scheduling/mockData";
 import { SchedulerPatient } from "@/types/scheduler";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { toast } from "sonner";
 
 export default function PatientsListPage() {
-  const { state } = useAgencyStore();
+  const { state, createShift, autoAssignBestCaregiver } = useAgencyStore();
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<"All" | "Admitted">("All");
   const [sortColumn, setSortColumn] = useState<"name" | "hours" | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [selectedPatient, setSelectedPatient] = useState<SchedulerPatient | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
+  const handleCreateShiftFromDrawer = (newShift: Shift, options?: { autoMatch?: boolean }) => {
+    const built = buildCreateShiftInputFromModal(newShift, state.clients);
+    if (!built) return;
+    const created = createShift(built.input);
+    if (created && options?.autoMatch) {
+      autoAssignBestCaregiver(created.id);
+    }
+    if (created) {
+      toast.success(`Shift ${created.shiftNumber} created for ${built.client.name}`);
+    }
+  };
 
   const livePatients = useMemo<SchedulerPatient[]>(() => {
     const cgMap = new Map(state.caregivers.map((c) => [c.id, c]));
@@ -220,6 +237,16 @@ export default function PatientsListPage() {
         isOpen={Boolean(selectedPatient)}
         patient={selectedPatient}
         onClose={() => setSelectedPatient(null)}
+        onSchedule={() => {
+          setSelectedPatient(null);
+          setIsCreateModalOpen(true);
+        }}
+      />
+
+      <CreateShiftModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onCreate={handleCreateShiftFromDrawer}
       />
     </div>
   );

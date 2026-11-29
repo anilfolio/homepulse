@@ -3,24 +3,25 @@
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Clock,
-  MapPin,
-  CheckCircle2,
-  Plus,
   AlertTriangle,
-  DollarSign,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  DollarSign,
+  MapPin,
+  Plus,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { CaregiverLayout } from "@/components/caregiver/CaregiverLayout";
-import {
-  INITIAL_TIME_OFF,
-  TimeOffRequest,
-} from "@/lib/caregiver/caregiverPortalData";
+import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { Avatar } from "@/components/ui/Avatar";
+import {
+  filterCaregiverAssignedVisits,
+  resolveActiveCaregiver,
+} from "@/lib/caregiver/caregiverScope";
 
 type ScheduleTab = "week" | "open" | "availability" | "timeoff";
 
@@ -36,23 +37,31 @@ const WEEK_COLUMNS = [
 
 export default function CaregiverSchedulePage() {
   const router = useRouter();
+  const { currentUser } = useAuth();
   const {
     state,
     getClientById,
     assignShift,
     acceptBackfillOffer,
     triggerCallOff,
-    logAuditEvent,
+    saveCaregiverAvailability,
+    submitCaregiverTimeOff,
   } = useAgencyStore();
+
+  const activeCaregiver = useMemo(
+    () => resolveActiveCaregiver(currentUser, state.caregivers),
+    [currentUser, state.caregivers]
+  );
 
   const [weekOffset, setWeekOffset] = useState(0);
   const [activeTab, setActiveTab] = useState<ScheduleTab>("week");
-  const [timeOffRequests, setTimeOffRequests] = useState<TimeOffRequest[]>(INITIAL_TIME_OFF);
+  const [availabilityDraft, setAvailabilityDraft] = useState<Record<string, boolean> | null>(null);
+
+  const availability = availabilityDraft ?? state.caregiverAvailability;
 
   const [showCallOffModal, setShowCallOffModal] = useState(false);
   const [selectedCallOffVisitId, setSelectedCallOffVisitId] = useState<string>("");
   const [callOffReason, setCallOffReason] = useState("Illness / Unwell");
-  const [callOffSubmitted, setCallOffSubmitted] = useState(false);
 
   const [showTimeOffModal, setShowTimeOffModal] = useState(false);
   const [startDate, setStartDate] = useState("2026-08-01");
@@ -60,36 +69,15 @@ export default function CaregiverSchedulePage() {
   const [toReason, setToReason] = useState("Personal / Family");
 
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const [availability, setAvailability] = useState<Record<string, boolean>>({
-    "Mon-morning": true,
-    "Mon-afternoon": true,
-    "Tue-morning": true,
-    "Tue-afternoon": true,
-    "Wed-morning": true,
-    "Wed-afternoon": true,
-    "Thu-morning": true,
-    "Thu-afternoon": true,
-    "Fri-morning": true,
-    "Fri-afternoon": false,
-    "Sat-morning": true,
-    "Sat-afternoon": false,
-    "Sun-morning": false,
-    "Sun-afternoon": false,
-  });
 
-  // Live assigned shifts for active caregiver (cg-101)
   const myAssignedVisits = useMemo(
     () =>
-      state.visits.filter(
-        (v) =>
-          v.caregiverId === "cg-101" &&
-          v.status !== "Call-Off" &&
-          v.status !== "Unfilled"
+      filterCaregiverAssignedVisits(state.visits, activeCaregiver?.id).filter(
+        (v) => v.status !== "Call-Off" && v.status !== "Unfilled"
       ),
-    [state.visits]
+    [state.visits, activeCaregiver?.id]
   );
 
-  // Live open shifts & backfill broadcasts
   const openShiftVisits = useMemo(
     () =>
       state.visits.filter(
@@ -101,8 +89,15 @@ export default function CaregiverSchedulePage() {
     [state.visits]
   );
 
-  const activeCallOffVisitId =
-    selectedCallOffVisitId || myAssignedVisits[0]?.id || "";
+  const myTimeOffRequests = useMemo(
+    () =>
+      activeCaregiver
+        ? state.caregiverTimeOff.filter((r) => r.caregiverId === activeCaregiver.id)
+        : state.caregiverTimeOff,
+    [state.caregiverTimeOff, activeCaregiver]
+  );
+
+  const activeCallOffVisitId = selectedCallOffVisitId || myAssignedVisits[0]?.id || "";
 
   const getWeekRangeLabel = (offset: number) => {
     if (offset === 0) return "Current Operational Week (Live Store)";
@@ -111,72 +106,57 @@ export default function CaregiverSchedulePage() {
   };
 
   const toggleAvailabilityCell = (key: string) => {
-    setAvailability((prev) => ({ ...prev, [key]: !prev[key] }));
+    setAvailabilityDraft((prev) => {
+      const base = prev ?? state.caregiverAvailability;
+      return { ...base, [key]: !base[key] };
+    });
   };
 
   const handleSaveAvailability = () => {
-    logAuditEvent({
-      action: "UPDATE",
-      resourceType: "Session",
-      resourceId: "cg-101",
-      summary: "Updated caregiver weekly availability matrix for scheduler dispatch matching.",
-      status: "Success",
-    });
+    saveCaregiverAvailability(availability);
+    setAvailabilityDraft(null);
     toast.success("Availability preferences saved & synced with Admin Scheduler");
   };
 
   const handleAcceptOpenShift = (visitId: string, status: string) => {
+    if (!activeCaregiver) return;
     if (status === "Call-Off" || status === "Offer Sent") {
-      acceptBackfillOffer(visitId, "cg-101");
+      acceptBackfillOffer(visitId, activeCaregiver.id);
     } else {
-      assignShift(visitId, "cg-101");
+      assignShift(visitId, activeCaregiver.id);
     }
     toast.success("Open shift accepted! Added to your active dispatch schedule.");
   };
 
   const handleTimeOffSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const newReq: TimeOffRequest = {
-      id: `to-${timeOffRequests.length + 10}`,
+    if (!activeCaregiver) return;
+    submitCaregiverTimeOff({
+      caregiverId: activeCaregiver.id,
       startDate,
       endDate,
       reason: toReason,
-      status: "Pending",
-      submittedAt: new Date().toISOString().split("T")[0],
-    };
-    setTimeOffRequests([newReq, ...timeOffRequests]);
-    logAuditEvent({
-      action: "CREATE",
-      resourceType: "Session",
-      resourceId: newReq.id,
-      summary: `Submitted caregiver time-off request (${startDate} to ${endDate}).`,
-      status: "Success",
     });
     setShowTimeOffModal(false);
-    toast.success("Time-off request routed to HR & Scheduler");
+    toast.success("Time-off request routed live to HR & Scheduler");
   };
 
   const handleCallOffSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeCallOffVisitId) return;
-    setCallOffSubmitted(true);
     triggerCallOff(activeCallOffVisitId, callOffReason);
     toast.warning("Call-off broadcast sent to Scheduler Backfill Queue");
-    setTimeout(() => {
-      setCallOffSubmitted(false);
-      setShowCallOffModal(false);
-    }, 600);
+    setShowCallOffModal(false);
   };
 
   return (
     <CaregiverLayout>
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header & Tabs */}
-        <div className="bg-white/80 backdrop-blur-xl p-5 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-white/85 backdrop-blur-xl p-5 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Schedule & Shift Management</h1>
+            <h1 className="text-2xl font-bold text-gray-900">Schedule &amp; Shift Management</h1>
             <p className="text-xs text-gray-500 mt-1">
-              Live shifts synced with Scheduler Dispatch, Open Shift Backfill Board, and HR Availability.
+              Live shifts synced with Scheduler Dispatch, Backfill Board, and HR Time-Off Queue.
             </p>
           </div>
 
@@ -186,14 +166,14 @@ export default function CaregiverSchedulePage() {
                 { id: "week", label: `My Week Grid (${myAssignedVisits.length})` },
                 { id: "open", label: `Open Shifts (${openShiftVisits.length})` },
                 { id: "availability", label: "Availability Editor" },
-                { id: "timeoff", label: "Time-Off Requests" },
+                { id: "timeoff", label: `Time-Off (${myTimeOffRequests.length})` },
               ] as const
             ).map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`px-3 py-2 rounded-lg transition-all ${
+                className={`min-h-[40px] px-3 py-2 rounded-lg transition-all cursor-pointer ${
                   activeTab === t.id
                     ? "bg-white text-gray-900 shadow-xs font-bold"
                     : "text-gray-600 hover:text-gray-900"
@@ -208,32 +188,36 @@ export default function CaregiverSchedulePage() {
         {/* TAB 1: WEEK CALENDAR GRID */}
         {activeTab === "week" && (
           <div className="space-y-4">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex items-center justify-between">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setWeekOffset((prev) => prev - 1)}
-                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-gray-100 text-gray-600 cursor-pointer transition-colors"
+                    aria-label="Previous week"
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-slate-200 hover:bg-gray-100 text-gray-600 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setWeekOffset((prev) => prev + 1)}
-                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-gray-100 text-gray-600 cursor-pointer transition-colors"
+                    aria-label="Next week"
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-slate-200 hover:bg-gray-100 text-gray-600 cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
-                <h3 className="text-base font-bold text-gray-900">{getWeekRangeLabel(weekOffset)}</h3>
+                <h3 className="text-base font-bold text-gray-900">
+                  {getWeekRangeLabel(weekOffset)}
+                </h3>
               </div>
 
               <button
                 type="button"
                 onClick={() => setShowCallOffModal(true)}
                 disabled={myAssignedVisits.length === 0}
-                className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-xl border border-rose-200 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-xl border border-rose-200 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
                 <span>Call-off / Can&apos;t Make Shift</span>
@@ -250,11 +234,15 @@ export default function CaregiverSchedulePage() {
                 return (
                   <div
                     key={col.day}
-                    className="bg-white rounded-2xl border border-slate-200 p-3 min-h-[220px] flex flex-col space-y-2"
+                    className="bg-white rounded-2xl border border-slate-200 p-3 min-h-[210px] flex flex-col space-y-2"
                   >
                     <div className="border-b border-gray-100 pb-2 text-center">
                       <span className="text-xs font-bold text-gray-500 uppercase">{col.day}</span>
-                      <div className={`text-xs ${col.isToday ? "text-brand-teal font-bold" : "text-gray-700 font-semibold"}`}>
+                      <div
+                        className={`text-xs ${
+                          col.isToday ? "text-brand-teal font-bold" : "text-gray-700 font-semibold"
+                        }`}
+                      >
                         {col.label}
                       </div>
                     </div>
@@ -264,10 +252,11 @@ export default function CaregiverSchedulePage() {
                         dayShifts.map((v) => {
                           const client = getClientById(v.clientId);
                           return (
-                            <div
+                            <button
+                              type="button"
                               key={v.id}
                               onClick={() => router.push("/caregiver/visits/active")}
-                              className="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs space-y-1 cursor-pointer hover:bg-blue-100 transition-colors"
+                              className="w-full text-left p-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs space-y-1 cursor-pointer hover:bg-blue-100 transition-colors"
                             >
                               <span className="font-bold text-blue-950 block truncate">
                                 {client?.name ?? v.clientId}
@@ -278,7 +267,7 @@ export default function CaregiverSchedulePage() {
                               <span className="text-[10px] bg-white text-blue-700 px-1.5 py-0.5 rounded font-medium inline-block border border-blue-100">
                                 {v.status}
                               </span>
-                            </div>
+                            </button>
                           );
                         })
                       ) : (
@@ -294,17 +283,18 @@ export default function CaregiverSchedulePage() {
           </div>
         )}
 
-        {/* TAB 2: OPEN SHIFTS TABLE */}
+        {/* TAB 2: OPEN SHIFTS */}
         {activeTab === "open" && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
               <div>
-                <h3 className="text-base font-bold text-gray-900">Available Open & Backfill Shifts</h3>
+                <h3 className="text-base font-bold text-gray-900">
+                  Available Open &amp; Backfill Shifts
+                </h3>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Live unfilled shifts & call-off broadcasts from Scheduler Dispatch.
+                  Live unfilled shifts &amp; call-off broadcasts from Scheduler Dispatch.
                 </p>
               </div>
-
               <span className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-full font-semibold">
                 Instant Acceptance Enabled
               </span>
@@ -312,7 +302,7 @@ export default function CaregiverSchedulePage() {
 
             {openShiftVisits.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-500">
-                All agency shifts are currently staffed. Check back soon or update your availability.
+                All agency shifts are currently staffed.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -321,7 +311,7 @@ export default function CaregiverSchedulePage() {
                   return (
                     <div
                       key={v.id}
-                      className="p-4 rounded-2xl border border-slate-200 bg-white shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-3 flex flex-col justify-between"
+                      className="p-4 rounded-2xl border border-slate-200 bg-white space-y-3 flex flex-col justify-between"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center gap-3">
@@ -341,7 +331,8 @@ export default function CaregiverSchedulePage() {
                             {v.visitDateLabel} ({v.visitDate})
                           </div>
                           <div className="text-gray-600 flex items-center gap-1 font-mono">
-                            <Clock className="w-3.5 h-3.5 text-blue-600" /> {v.scheduledStart} - {v.scheduledEnd}
+                            <Clock className="w-3.5 h-3.5 text-blue-600" /> {v.scheduledStart} -{" "}
+                            {v.scheduledEnd}
                           </div>
                         </div>
 
@@ -361,7 +352,7 @@ export default function CaregiverSchedulePage() {
                         <button
                           type="button"
                           onClick={() => handleAcceptOpenShift(v.id, v.status)}
-                          className="px-4 py-2 bg-brand-teal hover:bg-brand-teal/90 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1"
+                          className="min-h-[44px] px-4 py-2 bg-brand-teal hover:bg-teal-600 text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Accept Shift
@@ -375,18 +366,22 @@ export default function CaregiverSchedulePage() {
           </div>
         )}
 
-        {/* TAB 3: AVAILABILITY GRID */}
+        {/* TAB 3: AVAILABILITY */}
         {activeTab === "availability" && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-gray-100">
               <div>
-                <h3 className="text-base font-bold text-gray-900">Weekly Availability Hours Editor</h3>
-                <p className="text-xs text-gray-500 mt-0.5">Feeds the Scheduler match algorithm for shift dispatching.</p>
+                <h3 className="text-base font-bold text-gray-900">
+                  Weekly Availability Hours Editor
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Persisted directly to Agency Store for Scheduler shift matching.
+                </p>
               </div>
               <button
                 type="button"
                 onClick={handleSaveAvailability}
-                className="px-4 py-2 bg-brand-teal text-white font-bold rounded-xl text-xs shadow-[0_4px_24px_rgba(0,0,0,0.04)] hover:bg-brand-teal/90"
+                className="min-h-[44px] px-4 py-2 bg-brand-teal hover:bg-teal-600 text-white font-bold rounded-xl text-xs cursor-pointer"
               >
                 Save Availability
               </button>
@@ -395,25 +390,29 @@ export default function CaregiverSchedulePage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
               {days.map((day) => (
                 <div key={day} className="space-y-3">
-                  <div className="text-center font-bold text-xs text-gray-700 uppercase pb-2 border-b border-gray-100">{day}</div>
-
+                  <div className="text-center font-bold text-xs text-gray-700 uppercase pb-2 border-b border-gray-100">
+                    {day}
+                  </div>
                   {["morning", "afternoon"].map((period) => {
                     const key = `${day}-${period}`;
-                    const isAvail = availability[key];
+                    const isAvail = Boolean(availability[key]);
                     return (
                       <button
-                        key={period}
                         type="button"
+                        key={key}
                         onClick={() => toggleAvailabilityCell(key)}
-                        className={`w-full p-3 rounded-xl border text-xs font-bold text-center transition-all ${
+                        className={`w-full min-h-[68px] p-3 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1 cursor-pointer ${
                           isAvail
-                            ? "bg-brand-teal/10 border-brand-teal text-brand-teal shadow-2xs"
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-900"
                             : "bg-gray-50 border-gray-200 text-gray-400"
                         }`}
                       >
-                        <div className="capitalize">{period}</div>
-                        <div className="text-[10px] font-normal mt-0.5">{period === "morning" ? "8am - 2pm" : "2pm - 8pm"}</div>
-                        <div className="mt-1 font-bold">{isAvail ? "AVAILABLE" : "UNAVAILABLE"}</div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                          {period === "morning" ? "AM (8a-1p)" : "PM (1p-6p)"}
+                        </span>
+                        <span className="text-xs font-bold">
+                          {isAvail ? "Available ✓" : "Unavailable"}
+                        </span>
                       </button>
                     );
                   })}
@@ -423,58 +422,53 @@ export default function CaregiverSchedulePage() {
           </div>
         )}
 
-        {/* TAB 4: TIME-OFF REQUESTS */}
+        {/* TAB 4: TIME-OFF */}
         {activeTab === "timeoff" && (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div>
-                <h3 className="text-base font-bold text-gray-900">Time-Off Requests & Status</h3>
-                <p className="text-xs text-gray-500 mt-0.5">Submit upcoming PTO or medical leave for HR approval.</p>
+                <h3 className="text-base font-bold text-gray-900">Time-Off Requests</h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Synchronized directly with HR Time-Off &amp; Scheduler conflict checks.
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowTimeOffModal(true)}
-                className="px-4 py-2 bg-brand-teal text-white font-bold rounded-xl text-xs shadow-[0_4px_24px_rgba(0,0,0,0.04)] hover:bg-brand-teal/90 flex items-center gap-1.5"
+                className="min-h-[44px] px-4 py-2 bg-brand-teal hover:bg-teal-600 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> Request Time Off
               </button>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50 text-gray-500 uppercase font-semibold border-b border-gray-100">
-                  <tr>
-                    <th className="p-3">Dates</th>
-                    <th className="p-3">Reason</th>
-                    <th className="p-3">Submitted</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Reviewer Note</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {timeOffRequests.map((req) => (
-                    <tr key={req.id} className="hover:bg-gray-50/60 font-medium">
-                      <td className="p-3 font-bold text-gray-900">{req.startDate} to {req.endDate}</td>
-                      <td className="p-3 text-gray-700">{req.reason}</td>
-                      <td className="p-3 text-gray-500">{req.submittedAt}</td>
-                      <td className="p-3">
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                            req.status === "Approved"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : req.status === "Pending"
-                                ? "bg-amber-100 text-amber-900"
-                                : "bg-rose-100 text-rose-800"
-                          }`}
-                        >
-                          {req.status}
-                        </span>
-                      </td>
-                      <td className="p-3 text-gray-500">{req.reviewerNote || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="divide-y divide-gray-100">
+              {myTimeOffRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                >
+                  <div>
+                    <div className="font-bold text-gray-900">
+                      {req.startDate} to {req.endDate} — {req.reason}
+                    </div>
+                    <div className="text-gray-500 mt-0.5">
+                      Submitted {req.submittedAt}
+                      {req.reviewerNote ? ` • ${req.reviewerNote}` : ""}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-3 py-1 rounded-full font-bold self-start sm:self-center ${
+                      req.status === "Approved"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : req.status === "Denied"
+                          ? "bg-rose-100 text-rose-800"
+                          : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {req.status}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -488,58 +482,50 @@ export default function CaregiverSchedulePage() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-gray-100"
+              className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-gray-100 space-y-4"
             >
-              <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-bold text-gray-900">Call-off / Shift Relief Request</h3>
-              <p className="text-xs text-gray-600 mt-1">
-                Immediately triggers Scheduler backfill broadcast and ranks eligible replacement caregivers.
-              </p>
-              <form onSubmit={handleCallOffSubmit} className="my-4 space-y-3">
+              <h3 className="text-lg font-bold text-gray-900">Broadcast Shift Call-Off</h3>
+              <form onSubmit={handleCallOffSubmit} className="space-y-3 text-xs">
                 <div>
-                  <label className="text-xs font-semibold text-gray-700 block mb-1">Select Shift to Call Off</label>
+                  <label className="font-bold text-gray-700 block mb-1">Select Shift</label>
                   <select
                     value={activeCallOffVisitId}
                     onChange={(e) => setSelectedCallOffVisitId(e.target.value)}
-                    className="w-full p-2.5 border border-gray-300 rounded-xl text-xs font-medium bg-white"
+                    className="w-full p-2.5 border border-slate-200 rounded-xl bg-white"
                   >
-                    {myAssignedVisits.map((v) => {
-                      const client = getClientById(v.clientId);
-                      return (
-                        <option key={v.id} value={v.id}>
-                          {v.visitDateLabel}: {client?.name ?? v.clientId} ({v.scheduledStart} - {v.scheduledEnd})
-                        </option>
-                      );
-                    })}
+                    {myAssignedVisits.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {getClientById(v.clientId)?.name ?? v.clientId} • {v.visitDateLabel} (
+                        {v.scheduledStart})
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-gray-700 block mb-1">Call-off Reason *</label>
+                  <label className="font-bold text-gray-700 block mb-1">Reason</label>
                   <select
                     value={callOffReason}
                     onChange={(e) => setCallOffReason(e.target.value)}
-                    className="w-full p-2.5 border border-gray-300 rounded-xl text-xs font-medium bg-white"
+                    className="w-full p-2.5 border border-slate-200 rounded-xl bg-white"
                   >
                     <option value="Illness / Unwell">Illness / Unwell</option>
                     <option value="Family Emergency">Family Emergency</option>
-                    <option value="Vehicle Breakdown">Vehicle Breakdown</option>
+                    <option value="Vehicle / Transit Issue">Vehicle / Transit Issue</option>
                   </select>
                 </div>
-                <div className="flex items-center justify-end gap-3 pt-2">
+                <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowCallOffModal(false)}
-                    className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl text-xs font-semibold"
+                    className="min-h-[44px] px-4 py-2 bg-gray-100 rounded-xl font-semibold cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-rose-700"
+                    className="min-h-[44px] px-4 py-2 bg-rose-600 text-white rounded-xl font-bold cursor-pointer"
                   >
-                    {callOffSubmitted ? "Notifying Dispatcher..." : "Submit Call-off"}
+                    Notify Dispatch
                   </button>
                 </div>
               </form>
@@ -548,7 +534,7 @@ export default function CaregiverSchedulePage() {
         )}
       </AnimatePresence>
 
-      {/* Time Off Modal */}
+      {/* Time-off Modal */}
       <AnimatePresence>
         {showTimeOffModal && (
           <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
@@ -556,50 +542,55 @@ export default function CaregiverSchedulePage() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-gray-100"
+              className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-gray-100 space-y-4"
             >
               <h3 className="text-lg font-bold text-gray-900">Request Time Off</h3>
-              <form onSubmit={handleTimeOffSubmit} className="my-4 space-y-3 text-xs">
-                <div>
-                  <label className="font-semibold text-gray-700 block mb-1">Start Date</label>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full p-2.5 border border-gray-300 rounded-xl font-medium"
-                  />
+              <form onSubmit={handleTimeOffSubmit} className="space-y-3 text-xs">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-bold text-gray-700 block mb-1">Start Date</label>
+                    <input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      required
+                      className="w-full p-2.5 border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-gray-700 block mb-1">End Date</label>
+                    <input
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      required
+                      className="w-full p-2.5 border border-slate-200 rounded-xl"
+                    />
+                  </div>
                 </div>
                 <div>
-                  <label className="font-semibold text-gray-700 block mb-1">End Date</label>
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full p-2.5 border border-gray-300 rounded-xl font-medium"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold text-gray-700 block mb-1">Reason</label>
+                  <label className="font-bold text-gray-700 block mb-1">Reason</label>
                   <input
                     type="text"
                     value={toReason}
                     onChange={(e) => setToReason(e.target.value)}
-                    className="w-full p-2.5 border border-gray-300 rounded-xl font-medium"
+                    required
+                    className="w-full p-2.5 border border-slate-200 rounded-xl"
                   />
                 </div>
-                <div className="flex justify-end gap-3 pt-2">
+                <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowTimeOffModal(false)}
-                    className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl font-semibold"
+                    className="min-h-[44px] px-4 py-2 bg-gray-100 rounded-xl font-semibold cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 bg-brand-teal text-white rounded-xl font-bold"
+                    className="min-h-[44px] px-4 py-2 bg-brand-teal text-white rounded-xl font-bold cursor-pointer"
                   >
-                    Submit Request
+                    Submit to HR
                   </button>
                 </div>
               </form>

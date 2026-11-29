@@ -87,7 +87,7 @@ export interface ActionQueueItem {
   title: string;
   subtitle: string;
   candidateOrCaregiverName: string;
-  category: "background_check" | "oig_sam" | "offer_letter" | "onboarding" | "i9_w4";
+  category: "background_check" | "oig_sam" | "offer_letter" | "onboarding" | "i9_w4" | "time_off";
   priority: "high" | "urgent" | "normal";
   actionLabel: string;
   relatedId?: string;

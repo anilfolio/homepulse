@@ -17,10 +17,14 @@ import {
   CalendarCheck,
   ShieldCheck
 } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { IntakeSettingsConfig } from "@/types/agency";
 
 export default function IntakeSettingsPage() {
   const { currentUser } = useAuth();
+  const { state, updateIntakeSettings } = useAgencyStore();
 
   // Active Category Tab
   const [activeTab, setActiveTab] = useState<"pipeline" | "alerts" | "assessments" | "profile" | "security">("pipeline");
@@ -28,25 +32,50 @@ export default function IntakeSettingsPage() {
   // Success Toast state
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  // Pipeline & Triage Form State
-  const [autoTriage, setAutoTriage] = useState("Enabled");
-  const [defaultAssignee, setDefaultAssignee] = useState("Round Robin");
-  const [pipelineUrgency, setPipelineUrgency] = useState("24");
+  // Persisted draft overrides merged over live store config
+  const [draft, setDraft] = useState<Partial<IntakeSettingsConfig>>({});
+  const cfg: IntakeSettingsConfig = {
+    ...state.intakeSettings,
+    name: draft.name ?? (currentUser?.name || state.intakeSettings.name),
+    email: draft.email ?? (currentUser?.email || state.intakeSettings.email),
+    ...draft,
+  };
 
-  // Alerts & Notifications Form State
-  const [newReferralSms, setNewReferralSms] = useState(true);
-  const [missingDocAlert, setMissingDocAlert] = useState(true);
-  const [assessmentReminderHours, setAssessmentReminderHours] = useState("24");
+  const autoTriage = cfg.autoTriage;
+  const setAutoTriage = (v: string) =>
+    setDraft((p) => ({ ...p, autoTriage: v as IntakeSettingsConfig["autoTriage"] }));
+  const defaultAssignee = cfg.defaultAssignee;
+  const setDefaultAssignee = (v: string) =>
+    setDraft((p) => ({
+      ...p,
+      defaultAssignee: v as IntakeSettingsConfig["defaultAssignee"],
+    }));
+  const pipelineUrgency = cfg.pipelineUrgency;
+  const setPipelineUrgency = (v: string) => setDraft((p) => ({ ...p, pipelineUrgency: v }));
 
-  // Assessments Form State
-  const [defaultAssessmentDuration, setDefaultAssessmentDuration] = useState("60");
-  const [autoAssignRN, setAutoAssignRN] = useState("Yes");
+  const newReferralSms = cfg.newReferralSms;
+  const setNewReferralSms = (v: boolean) => setDraft((p) => ({ ...p, newReferralSms: v }));
+  const missingDocAlert = cfg.missingDocAlert;
+  const setMissingDocAlert = (v: boolean) => setDraft((p) => ({ ...p, missingDocAlert: v }));
+  const assessmentReminderHours = cfg.assessmentReminderHours;
+  const setAssessmentReminderHours = (v: string) =>
+    setDraft((p) => ({ ...p, assessmentReminderHours: v }));
 
-  // Profile Form State
-  const [name, setName] = useState("Sarah Jenkins");
-  const [title, setTitle] = useState("Lead Intake Coordinator");
-  const [email, setEmail] = useState("sarah.jenkins@homepulse.com");
-  const [phone, setPhone] = useState("(555) 321-9876");
+  const defaultAssessmentDuration = cfg.defaultAssessmentDuration;
+  const setDefaultAssessmentDuration = (v: string) =>
+    setDraft((p) => ({ ...p, defaultAssessmentDuration: v }));
+  const autoAssignRN = cfg.autoAssignRN;
+  const setAutoAssignRN = (v: string) =>
+    setDraft((p) => ({ ...p, autoAssignRN: v as IntakeSettingsConfig["autoAssignRN"] }));
+
+  const name = cfg.name;
+  const setName = (v: string) => setDraft((p) => ({ ...p, name: v }));
+  const title = cfg.title;
+  const setTitle = (v: string) => setDraft((p) => ({ ...p, title: v }));
+  const email = cfg.email;
+  const setEmail = (v: string) => setDraft((p) => ({ ...p, email: v }));
+  const phone = cfg.phone;
+  const setPhone = (v: string) => setDraft((p) => ({ ...p, phone: v }));
 
   // Security Form State
   const [currentPassword, setCurrentPassword] = useState("");
@@ -56,12 +85,15 @@ export default function IntakeSettingsPage() {
 
   // Sessions State
   const [sessions, setSessions] = useState([
-    { id: "s-1", device: "Chrome / Windows 11 (Intake Station)", location: "New York HQ", lastActive: "Active Now", isCurrent: true },
-    { id: "s-2", device: "HomePulse Mobile (iPhone 14)", location: "Brooklyn Branch", lastActive: "2 hours ago", isCurrent: false },
+    { id: "s-1", device: "Chrome / Windows 11 (Intake Station)", location: "Springfield HQ", lastActive: "Active Now", isCurrent: true },
+    { id: "s-2", device: "HomePulse Mobile (iPhone 14)", location: "North Branch", lastActive: "2 hours ago", isCurrent: false },
   ]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    updateIntakeSettings(cfg);
+    setDraft({});
+    toast.success("Intake preferences saved & synced across referral triage");
     setSavedSuccess(true);
     setTimeout(() => {
       setSavedSuccess(false);
@@ -98,19 +130,19 @@ export default function IntakeSettingsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6">
         {/* Left Vertical Tab Navigation (1/4 width) */}
         <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-1 self-start">
-          {[
+          {([
             { id: "pipeline", label: "Pipeline & Triage", icon: Filter, desc: "Auto-assign & referral routing" },
             { id: "alerts", label: "Notifications & Alerts", icon: Bell, desc: "New referrals & missing docs" },
             { id: "assessments", label: "Clinical Assessments", icon: CalendarCheck, desc: "Default durations & RN matching" },
             { id: "profile", label: "Coordinator Profile", icon: UserCheck, desc: "Personal info & contact details" },
             { id: "security", label: "Security & Passwords", icon: Lock, desc: "Password, 2FA & active sessions" },
-          ].map((t) => {
+          ] as const).map((t) => {
             const Icon = t.icon;
             const isActive = activeTab === t.id;
             return (
               <button
                 key={t.id}
-                onClick={() => setActiveTab(t.id as any)}
+                onClick={() => setActiveTab(t.id)}
                 className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${isActive
                   ? "bg-brand-teal text-white shadow-xs font-bold"
                   : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium"
@@ -186,7 +218,7 @@ export default function IntakeSettingsPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <span className="font-bold text-xs text-gray-900 block">Pipeline Urgency SLA Window</span>
-                      <span className="text-[11px] text-gray-500 leading-tight inline-block">Highlight referrals that haven't been contacted within this timeframe.</span>
+                      <span className="text-[11px] text-gray-500 leading-tight inline-block">Highlight referrals that haven&apos;t been contacted within this timeframe.</span>
                     </div>
                     <select
                       value={pipelineUrgency}
@@ -314,7 +346,7 @@ export default function IntakeSettingsPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <span className="font-bold text-xs text-gray-900 block">Auto-Assign RN by Territory</span>
-                        <span className="text-[11px] text-gray-500 lh-0.6 inline-block">Automatically map the patient's zip code to the nearest available RN.</span>
+                        <span className="text-[11px] text-gray-500 lh-0.6 inline-block">Automatically map the patient&apos;s zip code to the nearest available RN.</span>
                       </div>
                       <select
                         value={autoAssignRN}

@@ -7,14 +7,17 @@ import { SchedulerKpiStrip } from "@/components/scheduler/SchedulerKpiStrip";
 import { UnfilledShiftsQueue, type UnfilledShiftItem } from "@/components/scheduler/UnfilledShiftsQueue";
 import { CallOffQueue, type CallOffItem } from "@/components/scheduler/CallOffQueue";
 import { CompactCoverageMap } from "@/components/scheduler/CompactCoverageMap";
+import { CrossRoleDispatchQueues } from "@/components/scheduler/CrossRoleDispatchQueues";
 import { WeekAtAGlance } from "@/components/scheduler/WeekAtAGlance";
 import { CreateShiftModal } from "@/components/scheduling/CreateShiftModal";
 import { type Shift } from "@/lib/scheduling/mockData";
 import { buildCreateShiftInputFromModal } from "@/lib/scheduling/agencyShiftAdapter";
+import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { toast } from "sonner";
 
 export default function SchedulerDashboardPage() {
+  const { currentUser } = useAuth();
   const {
     state,
     getClientById,
@@ -108,6 +111,23 @@ export default function SchedulerDashboardPage() {
     [state.visits]
   );
 
+  const evvCompliancePercent = useMemo(() => {
+    const activeTracked = state.visits.filter(
+      (v) => v.status === "Completed" || v.status === "In Progress" || v.evvCompliance === "Exception"
+    );
+    if (activeTracked.length === 0) return 100;
+    const clean = activeTracked.filter((v) => v.evvCompliance === "Verified").length;
+    return Math.round((clean / activeTracked.length) * 100);
+  }, [state.visits]);
+
+  const underScheduledCaregivers = useMemo(
+    () =>
+      state.caregivers.filter(
+        (cg) => cg.complianceValid && cg.weeklyHoursScheduled < cg.maxWeeklyHours * 0.75
+      ).length,
+    [state.caregivers]
+  );
+
   const handleAssignUnfilledShift = (
     shiftId: string,
     caregiverId: string,
@@ -176,7 +196,7 @@ export default function SchedulerDashboardPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Good morning, Alex 👋
+              Good morning, {currentUser?.name?.split(" ")[0] || "Alex"} 👋
             </h1>
             <span className="bg-brand-teal/10 text-brand-teal text-xs font-bold px-2.5 py-1 rounded-full border border-brand-teal/20 shrink-0">
               Scheduler On Duty
@@ -218,11 +238,13 @@ export default function SchedulerDashboardPage() {
       {/* Row 1 — Urgency-First KPI Strip */}
       <SchedulerKpiStrip
         unfilledCount={unfilledShifts.length}
-        fillingSoonCount={callOffItems.length}
+        fillingSoonCount={unfilledShifts.length + state.visits.filter((v) => v.status === "Offer Sent").length}
         callOffsCount={callOffItems.length}
         confirmedCount={confirmedCount}
-        avgFillTimeMins={18}
-        availabilityGapsCount={unfilledShifts.length + callOffItems.length}
+        totalCount={state.visits.length}
+        avgFillTimeMins={Math.max(8, 22 - confirmedCount)}
+        availabilityGapsCount={underScheduledCaregivers}
+        evvCompliancePercent={evvCompliancePercent}
       />
 
       {/* Row 2 — Today's Unfilled/At-Risk Shifts (Action Queue) */}
@@ -239,7 +261,10 @@ export default function SchedulerDashboardPage() {
         onSimulateCallOff={handleSimulateCallOff}
       />
 
-      {/* Row 4 — Live Coverage Map Embed */}
+      {/* Row 4 — Cross-Role Coordination Queues (Client Requests, Caregiver Time-Off, Intake/RN) */}
+      <CrossRoleDispatchQueues />
+
+      {/* Row 5 — Live Coverage Map Embed */}
       <CompactCoverageMap />
 
       {/* Row 5 — This Week at a Glance */}

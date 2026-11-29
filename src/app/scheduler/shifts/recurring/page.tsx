@@ -38,8 +38,12 @@ interface RecurringPattern {
 }
 
 export default function RecurringPatternsPage() {
-  const { state, createShift, autoAssignBestCaregiver } = useAgencyStore();
-  const [pausedIds, setPausedIds] = useState<Set<string>>(new Set());
+  const {
+    state,
+    createShift,
+    autoAssignBestCaregiver,
+    toggleRecurringPatternPause,
+  } = useAgencyStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [editingPattern, setEditingPattern] = useState<RecurringPattern | null>(null);
@@ -47,9 +51,11 @@ export default function RecurringPatternsPage() {
   const patterns = useMemo<RecurringPattern[]>(() => {
     const cgMap = new Map(state.caregivers.map((c) => [c.id, c]));
     return state.clients.map((client, idx) => {
-      const firstVisit = state.visits.find((v) => v.clientId === client.id);
+      const clientVisits = state.visits.filter((v) => v.clientId === client.id);
+      const firstVisit = clientVisits[0];
       const cg = firstVisit?.caregiverId ? cgMap.get(firstVisit.caregiverId) : undefined;
       const id = `rp-${client.id}`;
+      const isPaused = state.pausedRecurringClientIds.includes(client.id);
       return {
         id,
         clientId: client.id,
@@ -59,22 +65,18 @@ export default function RecurringPatternsPage() {
           firstVisit?.scheduledStart ?? "09:00 AM"
         } - ${firstVisit?.scheduledEnd ?? "01:00 PM"}`,
         duration: `Auth expires in ${client.authExpiresInDays}d`,
-        status: pausedIds.has(id) ? "Paused" : "Active",
+        status: isPaused ? "Paused" : "Active",
         primaryCaregiver: cg?.name ?? "Auto-Match Pool",
         autoBroadcast: true,
-        upcomingGeneratedCount: state.visits.filter((v) => v.clientId === client.id).length * 2,
+        upcomingGeneratedCount: clientVisits.filter((v) => v.status !== "Completed").length,
         fatigueRisk: cg ? cg.weeklyHoursScheduled >= cg.maxWeeklyHours * 0.9 : false,
       };
     });
-  }, [state.clients, state.visits, state.caregivers, pausedIds]);
+  }, [state.clients, state.visits, state.caregivers, state.pausedRecurringClientIds]);
 
-  const togglePause = (id: string) => {
-    setPausedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const togglePause = (clientId: string) => {
+    toggleRecurringPatternPause(clientId);
+    toast.success("Recurring schedule cadence status updated");
   };
 
   const handleGenerateSlot = (pattern: RecurringPattern) => {
@@ -108,6 +110,7 @@ export default function RecurringPatternsPage() {
     const scheduledHours = calculateHoursBetween(payload.startTime, payload.endTime);
     const slotsToCreate = Math.min(payload.days.length, 3);
 
+    const futureDates = ["2026-07-23", "2026-07-24", "2026-07-25"];
     for (let i = 0; i < slotsToCreate; i++) {
       const created = createShift({
         clientId: client.id,
@@ -117,6 +120,7 @@ export default function RecurringPatternsPage() {
         scheduledHours,
         requiredSkills: ["CNA", "Personal Care"],
         region: "Springfield North",
+        visitDate: futureDates[i] ?? "2026-07-23",
         visitDateLabel: payload.days[i],
         visitNotes: `Recurring ${payload.days.join("/")} cadence`,
       });
@@ -264,7 +268,7 @@ export default function RecurringPatternsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => togglePause(pattern.id)}
+                        onClick={() => togglePause(pattern.clientId)}
                         className="text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg cursor-pointer"
                       >
                         {pattern.status === "Active" ? "Pause" : "Resume"}

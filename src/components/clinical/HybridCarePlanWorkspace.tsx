@@ -288,6 +288,7 @@ export function HybridCarePlanWorkspace({ patientId, templateId, initialMode, on
           <div className="flex-1 overflow-y-auto custom-scrollbar">
             <div className="p-3 md:p-4 h-full">
               <ComprehensiveCarePlanForm
+                patientId={patientId}
                 isHybridMode={true}
                 hoveredFieldId={hoveredFieldId}
                 onFieldHover={handleFieldHover}

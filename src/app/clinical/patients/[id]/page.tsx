@@ -1,14 +1,15 @@
-import { redirect } from "next/navigation";
+import React from "react";
 import { mockPatients } from "@/lib/patients/mockData";
 import { INITIAL_AGENCY_CLIENTS } from "@/lib/store/agencySeedData";
+import { PatientHubClient } from "@/components/patients/PatientHubClient";
 
-export default async function ClinicalPatientRedirectPage({
+export default async function ClinicalPatientHubPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const resolvedParams = await params;
-  redirect(`/patients/${resolvedParams.id}`);
+  return <PatientHubClient patientId={resolvedParams.id} />;
 }
 
 export function generateStaticParams() {

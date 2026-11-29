@@ -14,12 +14,24 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { toast } from "sonner";
+
+const WEEK_DAYS = [
+  { key: "Mon", label: "M" },
+  { key: "Tue", label: "T" },
+  { key: "Wed", label: "W" },
+  { key: "Thu", label: "Th" },
+  { key: "Fri", label: "F" },
+  { key: "Sat", label: "S" },
+  { key: "Sun", label: "Su" },
+] as const;
 
 export default function CaregiverAvailabilityPage() {
-  const { state } = useAgencyStore();
+  const { state, reviewCaregiverTimeOff } = useAgencyStore();
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"name" | "status" | "hours" | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const otWarnHrs = Number(state.schedulerSettings.overtimeWarning) || 38;
 
   const handleSort = (field: "name" | "status" | "hours") => {
     if (sortBy === field) {
@@ -62,7 +74,7 @@ export default function CaregiverAvailabilityPage() {
   const activeCount = state.caregivers.filter((c) => c.complianceValid).length;
   const holdCount = state.caregivers.length - activeCount;
   const fatigueCount = state.caregivers.filter(
-    (c) => c.weeklyHoursScheduled >= c.maxWeeklyHours * 0.9
+    (c) => c.weeklyHoursScheduled >= Math.min(c.maxWeeklyHours, otWarnHrs)
   ).length;
 
   return (
@@ -212,22 +224,26 @@ export default function CaregiverAvailabilityPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
-                        {["M", "T", "W", "Th", "F"].map((day) => (
-                          <span
-                            key={day}
-                            className="w-6 h-6 rounded-md bg-brand-teal/10 text-brand-teal flex items-center justify-center text-[10px] font-bold border border-brand-teal/20"
-                          >
-                            {day}
-                          </span>
-                        ))}
-                        {["S", "Su"].map((day) => (
-                          <span
-                            key={day}
-                            className="w-6 h-6 rounded-md bg-slate-100 text-slate-400 flex items-center justify-center text-[10px] font-bold border border-slate-200"
-                          >
-                            {day}
-                          </span>
-                        ))}
+                        {WEEK_DAYS.map((day) => {
+                          const isAvail =
+                            cg.id === "cg-101"
+                              ? Boolean(state.caregiverAvailability[day.key])
+                              : day.key !== "Sat" && day.key !== "Sun";
+                          return (
+                            <span
+                              key={day.key}
+                              title={`${day.key}: ${isAvail ? "Available" : "Off"}`}
+                              className={clsx(
+                                "w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold border",
+                                isAvail
+                                  ? "bg-brand-teal/10 text-brand-teal border-brand-teal/20"
+                                  : "bg-slate-100 text-slate-400 border-slate-200"
+                              )}
+                            >
+                              {day.label}
+                            </span>
+                          );
+                        })}
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -259,6 +275,76 @@ export default function CaregiverAvailabilityPage() {
               })}
             </tbody>
           </table>
+        </div>
+      </Card>
+
+      {/* Synced Caregiver Time-Off Requests Queue */}
+      <Card className="p-5 bg-white border border-slate-200 rounded-xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              Caregiver Time-Off Requests ({state.caregiverTimeOff.filter((t) => t.status === "Pending").length} Pending)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Submitted from Caregiver Portal — approved PTO blocks conflicting Smart Dispatch assignments.
+            </p>
+          </div>
+        </div>
+        <div className="space-y-2.5">
+          {state.caregiverTimeOff.map((pto) => {
+            const cg = state.caregivers.find((c) => c.id === pto.caregiverId);
+            const isPending = pto.status === "Pending";
+            return (
+              <div
+                key={pto.id}
+                className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-sm text-slate-900">{cg?.name ?? pto.caregiverId}</span>
+                    <span className="text-xs font-semibold text-slate-700">{pto.startDate} to {pto.endDate}</span>
+                    <span
+                      className={clsx(
+                        "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                        pto.status === "Approved"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : pto.status === "Denied"
+                            ? "bg-rose-100 text-rose-700"
+                            : "bg-amber-100 text-amber-800"
+                      )}
+                    >
+                      {pto.status}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 mt-0.5">{pto.reason}</p>
+                </div>
+                {isPending && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        reviewCaregiverTimeOff(pto.id, "Approved");
+                        toast.success(`Approved time off for ${cg?.name ?? "Caregiver"}`);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        reviewCaregiverTimeOff(pto.id, "Denied");
+                        toast.warning(`Denied time off for ${cg?.name ?? "Caregiver"}`);
+                      }}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                    >
+                      Deny
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </Card>
     </div>

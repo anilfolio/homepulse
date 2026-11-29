@@ -16,11 +16,15 @@ interface ReferralDetailPanelProps {
   onUpdate: (referral: Referral) => void;
 }
 
-export function ReferralDetailPanel({ referral, onClose, onUpdate }: ReferralDetailPanelProps) {
+export function ReferralDetailPanel({ referral: referralProp, onClose, onUpdate }: ReferralDetailPanelProps) {
   const {
+    state,
     admitReferralToActiveCare,
     scheduleReferralAssessment,
     declineOrReferOutReferral,
+    verifyReferralEligibilityAndAuth,
+    updateReferralDocumentStatus,
+    mergeDuplicateReferral,
   } = useAgencyStore();
   const [isReferredOutModalOpen, setIsReferredOutModalOpen] = React.useState(false);
   const [isBookAssessmentModalOpen, setIsBookAssessmentModalOpen] = React.useState(false);
@@ -29,8 +33,26 @@ export function ReferralDetailPanel({ referral, onClose, onUpdate }: ReferralDet
   const [isFollowingUp, setIsFollowingUp] = React.useState(false);
   const [assessDate, setAssessDate] = React.useState("2026-07-23");
   const [assessRn, setAssessRn] = React.useState("Rachel Miller, RN");
+  const [payerOverride, setPayerOverride] = React.useState<{ id: string; value: string } | null>(null);
+  const [authNumberOverride, setAuthNumberOverride] = React.useState<{ id: string; value: string } | null>(null);
+  const [authHoursOverride, setAuthHoursOverride] = React.useState<{ id: string; value: string } | null>(null);
 
+  const referral = state.referrals.find((r) => r.id === referralProp?.id) ?? referralProp;
   if (!referral) return null;
+
+  const effectivePayer =
+    payerOverride?.id === referral.id ? payerOverride.value : (referral.insurance?.payer ?? "");
+  const effectiveAuthNumber =
+    authNumberOverride?.id === referral.id ? authNumberOverride.value : (referral.insurance?.policyNumber ?? "");
+  const effectiveAuthHours =
+    authHoursOverride?.id === referral.id
+      ? authHoursOverride.value
+      : String(referral.insurance?.authorizedHours ?? 20);
+  const missingDocsCount = referral.documents.filter((d) => d.status === "Missing").length;
+  const missingConsentsCount = referral.consents.filter((c) => !c.signed).length;
+  const totalMissingDocs = missingDocsCount + missingConsentsCount;
+  const isAuthCleared = referral.insurance?.status === "Verified" || referral.authorizationStatus === "Approved";
+  const isReadyForAdmission = totalMissingDocs === 0 && isAuthCleared && !referral.isPossibleDuplicate;
 
   const recommendedRns = recommendRnForAssessment(referral);
   const latestAICall = referral.communications.find(c => c.summary && c.recordingUrl);
@@ -141,8 +163,28 @@ export function ReferralDetailPanel({ referral, onClose, onUpdate }: ReferralDet
                               <div className="text-xs text-slate-500">DOB: {match.dob}</div>
                             </div>
                             <div className="flex gap-2">
-                              <button className="text-xs font-medium text-amber-700 hover:text-amber-800 bg-amber-100 px-3 py-1.5 rounded-md">Merge</button>
-                              <button className="text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 px-3 py-1.5 rounded-md">Dismiss</button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  mergeDuplicateReferral(referral.id);
+                                  onUpdate?.(referral);
+                                  toast.success(`Merged duplicate match (${match.name}) into this referral.`);
+                                }}
+                                className="text-xs font-medium text-amber-700 hover:text-amber-800 bg-amber-100 px-3 py-1.5 rounded-md cursor-pointer transition-colors"
+                              >
+                                Merge
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  mergeDuplicateReferral(referral.id);
+                                  onUpdate?.(referral);
+                                  toast.success(`Dismissed duplicate alert for ${match.name}.`);
+                                }}
+                                className="text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 px-3 py-1.5 rounded-md cursor-pointer transition-colors"
+                              >
+                                Dismiss
+                              </button>
                             </div>
                           </div>
                         ))}
@@ -272,11 +314,21 @@ export function ReferralDetailPanel({ referral, onClose, onUpdate }: ReferralDet
                 <div className="px-4 py-3 border-b border-slate-100 flex justify-between items-center">
                   <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-brand-teal" />
-                    Eligibility & Insurance
+                    Eligibility & Insurance (270/271)
                   </h3>
+                  <span
+                    className={clsx(
+                      "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full",
+                      isAuthCleared
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-amber-50 text-amber-700 border border-amber-200"
+                    )}
+                  >
+                    {isAuthCleared ? "EDI Cleared" : "Auth Required"}
+                  </span>
                 </div>
-                <div className="px-4 py-3 bg-slate-50/50">
-                  <div className="flex items-center justify-between mb-4">
+                <div className="px-4 py-3 bg-slate-50/50 space-y-4">
+                  <div className="flex items-center justify-between">
                     <div>
                       <div className="text-xs text-slate-500">Service Zone Check</div>
                       <div className="text-xs font-medium text-slate-900 mt-1 flex items-center gap-2">
@@ -289,10 +341,16 @@ export function ReferralDetailPanel({ referral, onClose, onUpdate }: ReferralDet
                     </div>
                   </div>
                   {referral.insurance && (
-                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-200">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-200">
                       <div>
                         <div className="text-xs text-slate-500">Payer</div>
                         <div className="text-xs font-medium text-slate-900">{referral.insurance.payer}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-slate-500">Authorized Hours</div>
+                        <div className="text-xs font-medium text-slate-900">
+                          {referral.insurance.authorizedHours ? `${referral.insurance.authorizedHours} hrs/wk` : "Pending"}
+                        </div>
                       </div>
                       <div>
                         <div className="text-xs text-slate-500">Status</div>
@@ -300,7 +358,7 @@ export function ReferralDetailPanel({ referral, onClose, onUpdate }: ReferralDet
                           <span className={clsx(
                             "px-2 py-1 rounded-md text-xs",
                             referral.insurance.status === "Verified" ? "bg-emerald-100 text-emerald-700" :
-                              referral.insurance.status === "Pending" ? "bg-amber-100 text-amber-700 border border-amber-300 animate-pulse" :
+                              referral.insurance.status === "Pending" ? "bg-amber-100 text-amber-700 border border-amber-300" :
                                 "bg-red-100 text-red-700"
                           )}>
                             {referral.insurance.status === "Pending" ? "Pending Verification" : referral.insurance.status}
@@ -309,6 +367,60 @@ export function ReferralDetailPanel({ referral, onClose, onUpdate }: ReferralDet
                       </div>
                     </div>
                   )}
+
+                  {/* WellSky / AxisCare 270/271 EDI Check & Auth Pre-Allocation */}
+                  <div className="pt-3 border-t border-slate-200 space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Payer Plan</label>
+                        <input
+                          type="text"
+                          value={effectivePayer}
+                          onChange={(e) => setPayerOverride({ id: referral.id, value: e.target.value })}
+                          placeholder="e.g. Medicare Advantage"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-brand-teal"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Prior Auth #</label>
+                        <input
+                          type="text"
+                          value={effectiveAuthNumber}
+                          onChange={(e) => setAuthNumberOverride({ id: referral.id, value: e.target.value })}
+                          placeholder="AUTH-2026-001"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-brand-teal"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Auth Hrs/Wk</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={168}
+                          value={effectiveAuthHours}
+                          onChange={(e) => setAuthHoursOverride({ id: referral.id, value: e.target.value })}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-brand-teal"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const parsedHours = Number.parseFloat(effectiveAuthHours);
+                        verifyReferralEligibilityAndAuth({
+                          referralId: referral.id,
+                          payer: effectivePayer.trim() || "Private Pay",
+                          authNumber: effectiveAuthNumber.trim() || undefined,
+                          authorizedHours: Number.isFinite(parsedHours) && parsedHours > 0 ? parsedHours : undefined,
+                          verified: true,
+                        });
+                        toast.success(`270/271 Eligibility & Prior Auth verified for ${referral.clientName}.`);
+                      }}
+                      className="w-full py-2 px-3 rounded-lg bg-[#141D3C] hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      Run 270/271 Check &amp; Clear Prior Auth
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -342,9 +454,48 @@ export function ReferralDetailPanel({ referral, onClose, onUpdate }: ReferralDet
 
                       {doc.status === "Missing" && (
                         <div className="flex flex-wrap gap-2 mt-2 ml-8">
-                          <button className="text-[10px] font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:border-slate-300 px-3 py-1.5 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all">eFax Hospital</button>
-                          <button className="text-[10px] font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:border-slate-300 px-3 py-1.5 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all">Send SMS Link to Family</button>
-                          <button className="text-[10px] font-semibold text-brand-teal bg-teal-50 border border-teal-100 hover:bg-teal-100 hover:border-teal-200 px-3 py-1.5 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all">Upload File</button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updateReferralDocumentStatus({
+                                referralId: referral.id,
+                                docName: doc.name,
+                                action: "efax_hospital",
+                              });
+                              toast.success(`eFax request sent for ${doc.name}.`);
+                            }}
+                            className="text-[10px] font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:border-slate-300 px-3 py-1.5 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all cursor-pointer"
+                          >
+                            eFax Hospital
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updateReferralDocumentStatus({
+                                referralId: referral.id,
+                                docName: doc.name,
+                                action: "sms_family",
+                              });
+                              toast.success(`SMS e-sign link sent to family for ${doc.name}.`);
+                            }}
+                            className="text-[10px] font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:border-slate-300 px-3 py-1.5 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all cursor-pointer"
+                          >
+                            Send SMS Link to Family
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updateReferralDocumentStatus({
+                                referralId: referral.id,
+                                docName: doc.name,
+                                action: "verify_upload",
+                              });
+                              toast.success(`${doc.name} marked Verified & Uploaded.`);
+                            }}
+                            className="text-[10px] font-semibold text-brand-teal bg-teal-50 border border-teal-100 hover:bg-teal-100 hover:border-teal-200 px-3 py-1.5 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all cursor-pointer"
+                          >
+                            Upload File
+                          </button>
                         </div>
                       )}
                     </div>
@@ -411,7 +562,27 @@ export function ReferralDetailPanel({ referral, onClose, onUpdate }: ReferralDet
             </div>
 
             {/* Footer Actions */}
-            <div className="flex-shrink-0 p-4 bg-white border-t border-slate-200 shadow-[0_-4px_24px_rgba(0,0,0,0.04)] relative z-20">
+            <div className="flex-shrink-0 p-4 bg-white border-t border-slate-200 shadow-[0_-4px_24px_rgba(0,0,0,0.04)] relative z-20 space-y-2.5">
+              {/* Admission Readiness Gate Indicator */}
+              <div
+                className={clsx(
+                  "flex items-center justify-between px-3 py-2 rounded-lg border text-xs font-medium",
+                  isReadyForAdmission
+                    ? "bg-emerald-50/70 border-emerald-200 text-emerald-800"
+                    : "bg-amber-50/70 border-amber-200 text-amber-800"
+                )}
+              >
+                <span className="flex items-center gap-1.5">
+                  {isReadyForAdmission ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  )}
+                  {isReadyForAdmission
+                    ? "Ready for Admission: Docs & 270/271 Auth Cleared"
+                    : `Admission Gate: ${totalMissingDocs} missing doc(s) · Auth ${referral.insurance?.status ?? "Pending"}${referral.isPossibleDuplicate ? " · Duplicate Check" : ""}`}
+                </span>
+              </div>
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={() => {

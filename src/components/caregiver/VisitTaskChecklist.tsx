@@ -96,21 +96,21 @@ export function VisitTaskChecklist({
                       <button
                         type="button"
                         onClick={() => onLogMedication(med.id, "took")}
-                        className="flex-1 py-1.5 px-2 rounded-lg bg-brand-teal hover:bg-brand-teal/90 text-white text-[11px] font-bold shadow-xs transition-colors"
+                        className="min-h-[44px] flex-1 py-2 px-2.5 rounded-xl bg-brand-teal hover:bg-teal-600 text-white text-[11px] font-bold shadow-xs transition-colors cursor-pointer"
                       >
                         Client Took It ✓
                       </button>
                       <button
                         type="button"
                         onClick={() => onLogMedication(med.id, "reminded")}
-                        className="py-1.5 px-2.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 text-[11px] font-semibold transition-colors"
+                        className="min-h-[44px] py-2 px-3 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-800 text-[11px] font-semibold transition-colors cursor-pointer"
                       >
                         Reminded ✓
                       </button>
                       <button
                         type="button"
                         onClick={() => onLogMedication(med.id, "declined")}
-                        className="py-1.5 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold border border-rose-200 transition-colors"
+                        className="min-h-[44px] py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold border border-rose-200 transition-colors cursor-pointer"
                       >
                         Declined
                       </button>
@@ -163,30 +163,36 @@ export function VisitTaskChecklist({
                         : "bg-white border-slate-200 hover:border-slate-300 shadow-[0_6px_32px_rgba(0,0,0,0.06)]"
                       }`}
                   >
-                    {/* Animated Checkbox Button */}
+                    {/* Accessible 44px Touch Target Checkbox */}
                     <button
                       type="button"
                       onClick={() => onToggleTask(t.id)}
-                      className={`w-5 h-5 rounded-md shrink-0 mt-0.5 border flex items-center justify-center transition-all ${t.completed
-                        ? "bg-brand-teal border-brand-teal text-white shadow-xs"
-                        : "border-gray-300 hover:border-brand-teal bg-white"
-                        }`}
+                      aria-label={`Mark ${t.title} complete`}
+                      className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      {t.completed && (
-                        <motion.svg
-                          initial={{ scale: 0, rotate: -45 }}
-                          animate={{ scale: 1, rotate: 0 }}
-                          className="w-3.5 h-3.5 stroke-white"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <polyline points="20 6 9 17 4 12" />
-                        </motion.svg>
-                      )}
+                      <span
+                        className={`w-6 h-6 rounded-lg border flex items-center justify-center transition-all ${
+                          t.completed
+                            ? "bg-brand-teal border-brand-teal text-white shadow-xs"
+                            : "border-gray-300 hover:border-brand-teal bg-white"
+                        }`}
+                      >
+                        {t.completed && (
+                          <motion.svg
+                            initial={{ scale: 0, rotate: -45 }}
+                            animate={{ scale: 1, rotate: 0 }}
+                            className="w-3.5 h-3.5 stroke-white"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </motion.svg>
+                        )}
+                      </span>
                     </button>
 
                     <div className="flex-1 min-w-0">

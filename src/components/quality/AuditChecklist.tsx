@@ -12,15 +12,9 @@ interface Props {
 }
 
 export function AuditChecklist({ activeTab }: Props) {
-  const [items, setItems] = useState<ChecklistItem[]>(mockChecklists[activeTab] || []);
+  const [items, setItems] = useState<ChecklistItem[]>(() => mockChecklists[activeTab] || []);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [showComments, setShowComments] = useState<Record<string, boolean>>({});
-
-  // Reset items when tab changes
-  React.useEffect(() => {
-    setItems(mockChecklists[activeTab] || []);
-    setShowComments({});
-  }, [activeTab]);
 
   const handleStatusChange = (id: string, status: ChecklistItem['status']) => {
     setItems(items.map(item => item.id === id ? { ...item, status } : item));

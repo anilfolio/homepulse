@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, ChevronDown, LayoutDashboard, Send, CreditCard } from "lucide-react";
+import { Plus, ChevronDown, LayoutDashboard, Send, CreditCard, ShieldCheck, CheckSquare, AlertTriangle } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -62,61 +62,39 @@ export function BillingHeader() {
       </div>
 
       <div className="flex items-center p-1.5 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.06)] rounded-2xl overflow-x-auto border border-slate-200 w-full sm:w-max max-w-full">
-        <Link
-          href="/billing"
-          className={`relative px-4 py-2.5 text-sm font-semibold transition-colors whitespace-nowrap rounded-xl flex items-center gap-2 ${pathname === "/billing" ? "text-brand-teal" : "text-slate-500 hover:text-slate-800 hover:bg-slate-200/50"
-            }`}
-        >
-          <span className="relative z-10 flex items-center gap-2">
-            <LayoutDashboard className="w-4 h-4" />
-            Dashboard
-          </span>
-          {pathname === "/billing" && (
-            <motion.div
-              layoutId="billing-tab"
-              className="absolute inset-0 bg-brand-teal/10 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-brand-teal/20"
-              initial={false}
-              transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
-            />
-          )}
-        </Link>
-        <Link
-          href="/billing/claims"
-          className={`relative px-4 py-2.5 text-sm font-semibold transition-colors whitespace-nowrap rounded-xl flex items-center gap-2 ${pathname === "/billing/claims" ? "text-brand-teal" : "text-slate-500 hover:text-slate-800 hover:bg-slate-200/50"
-            }`}
-        >
-          <span className="relative z-10 flex items-center gap-2">
-            <Send className="w-4 h-4" />
-            Claims Clearinghouse
-          </span>
-          {pathname === "/billing/claims" && (
-            <motion.div
-              layoutId="billing-tab"
-              className="absolute inset-0 bg-brand-teal/10 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-brand-teal/20"
-              initial={false}
-              transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
-            />
-          )}
-        </Link>
-        <Link
-          href="/billing/private-pay"
-          className={`relative px-4 py-2.5 text-sm font-semibold transition-colors whitespace-nowrap rounded-xl flex items-center gap-2 ${pathname === "/billing/private-pay" ? "text-brand-teal" : "text-slate-500 hover:text-slate-800 hover:bg-slate-200/50"
-            }`}
-        >
-          <span className="relative z-10 flex items-center gap-2">
-            <CreditCard className="w-4 h-4" />
-            Private Pay
-          </span>
-          {pathname === "/billing/private-pay" && (
-            <motion.div
-              layoutId="billing-tab"
-              className="absolute inset-0 bg-brand-teal/10 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-brand-teal/20"
-              initial={false}
-              transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
-            />
-          )}
-        </Link>
-
+        {([
+          { href: "/billing", label: "Dashboard", icon: LayoutDashboard },
+          { href: "/billing/workspace", label: "Workspace", icon: ShieldCheck },
+          { href: "/billing/qa-scrub", label: "QA Scrub", icon: CheckSquare },
+          { href: "/billing/claims", label: "Clearinghouse", icon: Send },
+          { href: "/billing/denials", label: "Denials", icon: AlertTriangle },
+          { href: "/billing/private-pay", label: "Private Pay", icon: CreditCard },
+        ] as const).map((tab) => {
+          const Icon = tab.icon;
+          const active = pathname === tab.href;
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`relative px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap rounded-xl flex items-center gap-2 ${
+                active ? "text-brand-teal" : "text-slate-500 hover:text-slate-800 hover:bg-slate-200/50"
+              }`}
+            >
+              <span className="relative z-10 flex items-center gap-1.5">
+                <Icon className="w-4 h-4" />
+                {tab.label}
+              </span>
+              {active && (
+                <motion.div
+                  layoutId="billing-tab"
+                  className="absolute inset-0 bg-brand-teal/10 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-brand-teal/20"
+                  initial={false}
+                  transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
+                />
+              )}
+            </Link>
+          );
+        })}
       </div>
 
       <NewClaimModal

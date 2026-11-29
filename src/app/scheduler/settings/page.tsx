@@ -22,10 +22,14 @@ import {
   Laptop,
   UserCheck,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { SchedulerSettingsConfig } from "@/types/agency";
 
 export default function SchedulerSettingsPage() {
   const { currentUser } = useAuth();
+  const { state, updateSchedulerSettings } = useAgencyStore();
 
   // Active Category Tab
   const [activeTab, setActiveTab] = useState<"dispatch" | "alerts" | "regional" | "profile" | "security">("dispatch");
@@ -33,27 +37,53 @@ export default function SchedulerSettingsPage() {
   // Success Toast state
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  // Dispatch & Smart-Match Rules Form State
-  const [maxTravelRadius, setMaxTravelRadius] = useState("10");
-  const [skillWeight, setSkillWeight] = useState("Strict");
-  const [rankingWeight, setRankingWeight] = useState("Proximity");
-  const [overtimeWarning, setOvertimeWarning] = useState("38");
+  // Persisted draft overrides merged over live store config
+  const [draft, setDraft] = useState<Partial<SchedulerSettingsConfig>>({});
+  const cfg: SchedulerSettingsConfig = {
+    ...state.schedulerSettings,
+    name: draft.name ?? (currentUser?.name || state.schedulerSettings.name),
+    email: draft.email ?? (currentUser?.email || state.schedulerSettings.email),
+    ...draft,
+  };
 
-  // Alerts & Notifications Form State
-  const [callOffSms, setCallOffSms] = useState(true);
-  const [callOffSound, setCallOffSound] = useState(true);
-  const [unfilledUrgencyHours, setUnfilledUrgencyHours] = useState("4");
-  const [availabilityReminders, setAvailabilityReminders] = useState(true);
+  const maxTravelRadius = cfg.maxTravelRadius;
+  const setMaxTravelRadius = (v: string) => setDraft((p) => ({ ...p, maxTravelRadius: v }));
+  const skillWeight = cfg.skillWeight;
+  const setSkillWeight = (v: string) =>
+    setDraft((p) => ({ ...p, skillWeight: v as SchedulerSettingsConfig["skillWeight"] }));
+  const rankingWeight = cfg.rankingWeight;
+  const setRankingWeight = (v: string) =>
+    setDraft((p) => ({ ...p, rankingWeight: v as SchedulerSettingsConfig["rankingWeight"] }));
+  const overtimeWarning = cfg.overtimeWarning;
+  const setOvertimeWarning = (v: string) => setDraft((p) => ({ ...p, overtimeWarning: v }));
 
-  // Regional Form State
-  const [primaryRegion, setPrimaryRegion] = useState("All Regions");
-  const [crossTerritoryApproval, setCrossTerritoryApproval] = useState("Auto-Approve");
+  const callOffSms = cfg.callOffSms;
+  const setCallOffSms = (v: boolean) => setDraft((p) => ({ ...p, callOffSms: v }));
+  const callOffSound = cfg.callOffSound;
+  const setCallOffSound = (v: boolean) => setDraft((p) => ({ ...p, callOffSound: v }));
+  const unfilledUrgencyHours = cfg.unfilledUrgencyHours;
+  const setUnfilledUrgencyHours = (v: string) => setDraft((p) => ({ ...p, unfilledUrgencyHours: v }));
+  const availabilityReminders = cfg.availabilityReminders;
+  const setAvailabilityReminders = (v: boolean) =>
+    setDraft((p) => ({ ...p, availabilityReminders: v }));
 
-  // Profile Form State
-  const [name, setName] = useState("Alex Rivera");
-  const [title, setTitle] = useState("Lead Scheduler / Dispatcher");
-  const [email, setEmail] = useState("alex.rivera@homepulse.com");
-  const [phone, setPhone] = useState("(555) 492-1088");
+  const primaryRegion = cfg.primaryRegion;
+  const setPrimaryRegion = (v: string) => setDraft((p) => ({ ...p, primaryRegion: v }));
+  const crossTerritoryApproval = cfg.crossTerritoryApproval;
+  const setCrossTerritoryApproval = (v: string) =>
+    setDraft((p) => ({
+      ...p,
+      crossTerritoryApproval: v as SchedulerSettingsConfig["crossTerritoryApproval"],
+    }));
+
+  const name = cfg.name;
+  const setName = (v: string) => setDraft((p) => ({ ...p, name: v }));
+  const title = cfg.title;
+  const setTitle = (v: string) => setDraft((p) => ({ ...p, title: v }));
+  const email = cfg.email;
+  const setEmail = (v: string) => setDraft((p) => ({ ...p, email: v }));
+  const phone = cfg.phone;
+  const setPhone = (v: string) => setDraft((p) => ({ ...p, phone: v }));
 
   // Security Form State
   const [currentPassword, setCurrentPassword] = useState("");
@@ -63,12 +93,15 @@ export default function SchedulerSettingsPage() {
 
   // Sessions State
   const [sessions, setSessions] = useState([
-    { id: "s-1", device: "Chrome / Windows 11 (Dispatch Station)", location: "New York HQ", lastActive: "Active Now", isCurrent: true },
-    { id: "s-2", device: "HomePulse Dispatch Mobile (iPad Pro)", location: "Queens Branch", lastActive: "1 hour ago", isCurrent: false },
+    { id: "s-1", device: "Chrome / Windows 11 (Dispatch Station)", location: "Springfield HQ", lastActive: "Active Now", isCurrent: true },
+    { id: "s-2", device: "HomePulse Dispatch Mobile (iPad Pro)", location: "North Branch", lastActive: "1 hour ago", isCurrent: false },
   ]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    updateSchedulerSettings(cfg);
+    setDraft({});
+    toast.success("Scheduler preferences saved & synced to Smart Dispatch engine");
     setSavedSuccess(true);
     setTimeout(() => {
       setSavedSuccess(false);
@@ -105,19 +138,19 @@ export default function SchedulerSettingsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6">
         {/* Left Vertical Tab Navigation (1/4 width) */}
         <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] space-y-1 self-start">
-          {[
+          {([
             { id: "dispatch", label: "Smart-Match & Dispatch", icon: Sliders, desc: "Proximity, skill strictness & auto-rank" },
             { id: "alerts", label: "Notifications & Alerts", icon: Bell, desc: "Call-off SMS, push & urgency alerts" },
             { id: "regional", label: "Territory Coverage", icon: MapPin, desc: "Primary dispatch zones & region scope" },
             { id: "profile", label: "Dispatcher Profile", icon: UserCheck, desc: "Personal info & contact details" },
             { id: "security", label: "Security & Passwords", icon: Lock, desc: "Password, 2FA & active sessions" },
-          ].map((t) => {
+          ] as const).map((t) => {
             const Icon = t.icon;
             const isActive = activeTab === t.id;
             return (
               <button
                 key={t.id}
-                onClick={() => setActiveTab(t.id as any)}
+                onClick={() => setActiveTab(t.id)}
                 className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${isActive
                   ? "bg-brand-teal text-white shadow-xs font-bold"
                   : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium"

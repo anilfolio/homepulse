@@ -73,7 +73,11 @@ export function ShiftModal({
       caregiverId,
       state.visits,
       state.caregivers,
-      state.clients
+      state.clients,
+      {
+        caregiverTimeOff: state.caregiverTimeOff,
+        overtimeWarningHours: Number(state.schedulerSettings.overtimeWarning) || 38,
+      }
     );
     if (!check.canAssign) {
       toast.error("Dispatch blocked by safety guardrail", {
@@ -240,7 +244,11 @@ export function ShiftModal({
                             cand.caregiver.id,
                             state.visits,
                             state.caregivers,
-                            state.clients
+                            state.clients,
+                            {
+                              caregiverTimeOff: state.caregiverTimeOff,
+                              overtimeWarningHours: Number(state.schedulerSettings.overtimeWarning) || 38,
+                            }
                           );
                           return (
                             <div

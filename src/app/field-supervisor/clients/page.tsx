@@ -120,11 +120,35 @@ export default function FieldClientsPage() {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#3F5BD9]">
-                <span>{client.payer} • {client.serviceCode}</span>
-                <span className="inline-flex items-center gap-1">
-                  Open 360 Chart <ArrowRight className="w-3.5 h-3.5" />
-                </span>
+              <div className="pt-3 border-t border-slate-100 flex flex-col gap-2.5 text-xs">
+                <div className="flex items-center justify-between font-semibold text-[#3F5BD9]">
+                  <span>{client.payer} • {client.serviceCode}</span>
+                  <span className="inline-flex items-center gap-1">
+                    Open 360 Chart <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      router.push(`/field-supervisor/visits?client=${encodeURIComponent(client.name)}`);
+                    }}
+                    className="flex-1 py-1.5 px-2.5 rounded-lg bg-brand-teal/10 hover:bg-brand-teal/20 text-brand-teal font-semibold text-center cursor-pointer transition-colors"
+                  >
+                    Start Visit Eval
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      router.push(`/field-supervisor/incidents?client=${encodeURIComponent(client.name)}`);
+                    }}
+                    className="flex-1 py-1.5 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-center cursor-pointer transition-colors"
+                  >
+                    Report Incident
+                  </button>
+                </div>
               </div>
             </Card>
           );

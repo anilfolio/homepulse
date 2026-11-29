@@ -3,6 +3,7 @@ import {
   AgencyClient,
   AgencyShiftStatus,
   AgencyShiftVisit,
+  CaregiverTimeOffEntry,
 } from "@/types/agency";
 import type { CreateShiftInput } from "@/lib/store/AgencyStoreContext";
 import { Caregiver, Shift, ShiftStatus } from "@/lib/scheduling/mockData";
@@ -139,7 +140,11 @@ export function validateAssignmentGuardrail(
   caregiverId: string,
   visits: AgencyShiftVisit[],
   caregivers: AgencyCaregiver[],
-  clients: AgencyClient[]
+  clients: AgencyClient[],
+  options?: {
+    caregiverTimeOff?: CaregiverTimeOffEntry[];
+    overtimeWarningHours?: number;
+  }
 ): AssignmentGuardrailResult {
   const visit = visits.find((v) => v.id === visitId);
   const caregiver = caregivers.find((c) => c.id === caregiverId);
@@ -153,6 +158,22 @@ export function validateAssignmentGuardrail(
         caregiver.certExpiresInDays <= 0
           ? "Compliance hold: Expired certification"
           : "Compliance hold: Pending credential verification",
+      overtimeRisk: false,
+    };
+  }
+
+  // Cross-role check: block if Caregiver has an Approved time-off window covering the visit date
+  const approvedTimeOff = (options?.caregiverTimeOff ?? []).find(
+    (t) =>
+      t.caregiverId === caregiver.id &&
+      t.status === "Approved" &&
+      visit.visitDate >= t.startDate &&
+      visit.visitDate <= t.endDate
+  );
+  if (approvedTimeOff) {
+    return {
+      canAssign: false,
+      blockReason: `Approved Time-Off (${approvedTimeOff.startDate} to ${approvedTimeOff.endDate})`,
       overtimeRisk: false,
     };
   }
@@ -176,8 +197,10 @@ export function validateAssignmentGuardrail(
     };
   }
 
+  const otLimit = options?.overtimeWarningHours ?? caregiver.maxWeeklyHours;
   const overtimeRisk =
-    caregiver.weeklyHoursScheduled + visit.scheduledHours > caregiver.maxWeeklyHours;
+    caregiver.weeklyHoursScheduled + visit.scheduledHours >
+    Math.min(caregiver.maxWeeklyHours, otLimit);
 
   const client = clients.find((c) => c.id === visit.clientId);
   const lowAuthWarning =
@@ -215,7 +238,8 @@ export function mapAgencyVisitsToShifts(
       assignedCaregiverName: cg?.name,
       assignedCaregiverAvatar: cg?.avatarUrl,
       shiftNumber: v.shiftNumber,
-      notes: v.visitNotes || v.exceptionDetail,
+      // PoLP: Scheduler view displays dispatch logistics & EVV exceptions, never clinical point-of-care nursing notes
+      notes: v.dispatchInstructions || v.exceptionDetail,
     };
   });
 }

@@ -31,6 +31,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/components/ui/Card";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import type { Candidate } from "@/types/hr";
 
 export type DocStatus = "completed" | "missing" | "pending";
 
@@ -141,11 +143,69 @@ interface OnboardingListProps {
   onSelectKpiFilter?: (filter: "all" | "completed" | "missing") => void;
 }
 
+function candidateToOnboardingHire(cand: Candidate): OnboardingHire {
+  const docs: OnboardingHire["documents"] = {
+    i9: cand.onboardingChecklist.i9Submitted
+      ? { status: "completed", fileName: "I-9_Verified.pdf", updatedAt: cand.dateApplied }
+      : { status: "missing" },
+    w4: cand.onboardingChecklist.w4Submitted
+      ? { status: "completed", fileName: "W-4_Verified.pdf", updatedAt: cand.dateApplied }
+      : { status: "missing" },
+    backgroundCheck:
+      cand.backgroundCheck.status === "Clear"
+        ? {
+            status: "completed",
+            fileName: `${cand.backgroundCheck.provider}_Clearance.pdf`,
+            updatedAt: cand.backgroundCheck.lastCheckedDate || cand.dateApplied,
+          }
+        : cand.backgroundCheck.status === "Pending"
+          ? { status: "pending", fileName: `${cand.backgroundCheck.provider}_Pending.pdf` }
+          : { status: "missing" },
+    cprCert: cand.credentialVerification.cprCertified
+      ? { status: "completed", fileName: "CPR_Active.pdf", updatedAt: cand.dateApplied }
+      : { status: "missing" },
+  };
+  return {
+    id: cand.id,
+    name: cand.name,
+    role: cand.positionApplied,
+    startDate: cand.dateApplied,
+    email: cand.email,
+    phone: cand.phone,
+    progress: calculateProgress(docs),
+    documents: docs,
+  };
+}
+
 export function OnboardingList({ activeKpiFilter = "all", onSelectKpiFilter }: OnboardingListProps) {
-  const [hires, setHires] = useState<OnboardingHire[]>(initialNewHires);
+  const { state, updateCandidate, addCandidate, logAuditEvent } = useAgencyStore();
+  const [extraHires, setExtraHires] = useState<OnboardingHire[]>([]);
+  const [reminderMap, setReminderMap] = useState<Record<string, string>>({});
+  const hires: OnboardingHire[] = [
+    ...state.candidates.map((cand) => {
+      const mapped = candidateToOnboardingHire(cand);
+      return { ...mapped, lastReminderSent: reminderMap[cand.id] };
+    }),
+    ...extraHires,
+  ];
+  const setHires = setExtraHires;
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "completed" | "missing" | "pending">("all");
+  const [statusOverride, setStatusOverride] = useState<{
+    kpi: "all" | "completed" | "missing";
+    value: "all" | "completed" | "missing" | "pending";
+  } | null>(null);
+  const statusFilter: "all" | "completed" | "missing" | "pending" =
+    statusOverride && statusOverride.kpi === activeKpiFilter
+      ? statusOverride.value
+      : activeKpiFilter === "completed"
+        ? "completed"
+        : activeKpiFilter === "missing"
+          ? "missing"
+          : "all";
+  const setStatusFilter = (value: "all" | "completed" | "missing" | "pending") => {
+    setStatusOverride({ kpi: activeKpiFilter, value });
+  };
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
 
   // Active Dropdown Action Menu State
@@ -174,17 +234,6 @@ export function OnboardingList({ activeKpiFilter = "all", onSelectKpiFilter }: O
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Synchronize KPI Filter from Props
-  useEffect(() => {
-    if (activeKpiFilter === "completed") {
-      setStatusFilter("completed");
-    } else if (activeKpiFilter === "missing") {
-      setStatusFilter("missing");
-    } else {
-      setStatusFilter("all");
-    }
-  }, [activeKpiFilter]);
-
   // Click outside listener for action dropdown menus
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -201,48 +250,100 @@ export function OnboardingList({ activeKpiFilter = "all", onSelectKpiFilter }: O
 
   // Update document status for a hire
   const handleUpdateDocStatus = (hireId: string, docKey: keyof OnboardingHire["documents"], newStatus: DocStatus, fileName?: string) => {
-    setHires((prev) =>
-      prev.map((hire) => {
-        if (hire.id !== hireId) return hire;
-        const updatedDocs = {
-          ...hire.documents,
-          [docKey]: {
-            ...hire.documents[docKey],
-            status: newStatus,
-            fileName: fileName || hire.documents[docKey].fileName || `${docLabels[docKey].replace(/\s+/g, "_")}_Uploaded.pdf`,
-            updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
-          },
-        };
-        const newProgress = calculateProgress(updatedDocs);
-        return {
-          ...hire,
-          documents: updatedDocs,
-          progress: newProgress,
-        };
-      })
-    );
-    showToast(`Updated ${docLabels[docKey]} status to ${newStatus.toUpperCase()}`);
+    const matchedCand = state.candidates.find((c) => c.id === hireId);
+    if (matchedCand) {
+      const nextCand: Candidate = {
+        ...matchedCand,
+        onboardingChecklist: {
+          ...matchedCand.onboardingChecklist,
+          i9Submitted: docKey === "i9" ? newStatus === "completed" : matchedCand.onboardingChecklist.i9Submitted,
+          w4Submitted: docKey === "w4" ? newStatus === "completed" : matchedCand.onboardingChecklist.w4Submitted,
+        },
+        backgroundCheck:
+          docKey === "backgroundCheck"
+            ? {
+                ...matchedCand.backgroundCheck,
+                status: newStatus === "completed" ? "Clear" : newStatus === "pending" ? "Pending" : "Not Started",
+                lastCheckedDate: new Date().toISOString().split("T")[0],
+              }
+            : matchedCand.backgroundCheck,
+        credentialVerification:
+          docKey === "cprCert"
+            ? {
+                ...matchedCand.credentialVerification,
+                cprCertified: newStatus === "completed",
+              }
+            : matchedCand.credentialVerification,
+      };
+      updateCandidate(nextCand);
+    } else {
+      setHires((prev) =>
+        prev.map((hire) => {
+          if (hire.id !== hireId) return hire;
+          const updatedDocs = {
+            ...hire.documents,
+            [docKey]: {
+              ...hire.documents[docKey],
+              status: newStatus,
+              fileName: fileName || hire.documents[docKey].fileName || `${docLabels[docKey].replace(/\s+/g, "_")}_Uploaded.pdf`,
+              updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
+            },
+          };
+          const newProgress = calculateProgress(updatedDocs);
+          return {
+            ...hire,
+            documents: updatedDocs,
+            progress: newProgress,
+          };
+        })
+      );
+    }
+    showToast(`Updated ${docLabels[docKey]} status to ${newStatus.toUpperCase()} (synced with HR)`);
   };
 
   // Mark all documents completed for a hire
   const handleApproveAllDocs = (hireId: string) => {
-    setHires((prev) =>
-      prev.map((h) => {
-        if (h.id !== hireId) return h;
-        const updatedDocs = {
-          i9: { status: "completed" as DocStatus, fileName: h.documents.i9.fileName || "I-9_Approved.pdf", updatedAt: "Today" },
-          w4: { status: "completed" as DocStatus, fileName: h.documents.w4.fileName || "W-4_Approved.pdf", updatedAt: "Today" },
-          backgroundCheck: { status: "completed" as DocStatus, fileName: h.documents.backgroundCheck.fileName || "BGC_Pass.pdf", updatedAt: "Today" },
-          cprCert: { status: "completed" as DocStatus, fileName: h.documents.cprCert.fileName || "CPR_Valid.pdf", updatedAt: "Today" },
-        };
-        return {
-          ...h,
-          documents: updatedDocs,
-          progress: 100,
-        };
-      })
-    );
-    showToast("All documents marked 100% completed & verified!");
+    const matchedCand = state.candidates.find((c) => c.id === hireId);
+    if (matchedCand) {
+      updateCandidate({
+        ...matchedCand,
+        backgroundCheck: {
+          ...matchedCand.backgroundCheck,
+          status: "Clear",
+          lastCheckedDate: new Date().toISOString().split("T")[0],
+        },
+        credentialVerification: {
+          ...matchedCand.credentialVerification,
+          status: "Verified",
+          cprCertified: true,
+        },
+        onboardingChecklist: {
+          policyAcknowledged: true,
+          hipaaTrainingCompleted: true,
+          abuseReportingCompleted: true,
+          i9Submitted: true,
+          w4Submitted: true,
+        },
+      });
+    } else {
+      setHires((prev) =>
+        prev.map((h) => {
+          if (h.id !== hireId) return h;
+          const updatedDocs = {
+            i9: { status: "completed" as DocStatus, fileName: h.documents.i9.fileName || "I-9_Approved.pdf", updatedAt: "Today" },
+            w4: { status: "completed" as DocStatus, fileName: h.documents.w4.fileName || "W-4_Approved.pdf", updatedAt: "Today" },
+            backgroundCheck: { status: "completed" as DocStatus, fileName: h.documents.backgroundCheck.fileName || "BGC_Pass.pdf", updatedAt: "Today" },
+            cprCert: { status: "completed" as DocStatus, fileName: h.documents.cprCert.fileName || "CPR_Valid.pdf", updatedAt: "Today" },
+          };
+          return {
+            ...h,
+            documents: updatedDocs,
+            progress: 100,
+          };
+        })
+      );
+    }
+    showToast("All documents marked 100% completed & synced with HR Recruiting!");
     if (selectedHireForDossier?.id === hireId) {
       setSelectedHireForDossier(null);
     }
@@ -253,9 +354,18 @@ export function OnboardingList({ activeKpiFilter = "all", onSelectKpiFilter }: O
     const hire = hires.find((h) => h.id === hireId);
     if (!hire) return;
     const nowStr = "Just now (" + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ")";
+    setReminderMap((prev) => ({ ...prev, [hireId]: nowStr }));
     setHires((prev) =>
       prev.map((h) => (h.id === hireId ? { ...h, lastReminderSent: nowStr } : h))
     );
+    logAuditEvent({
+      action: "CREATE",
+      resourceType: "Compliance",
+      resourceId: hireId,
+      summary: customNote
+        ? `Sent onboarding reminder to ${hire.name}: ${customNote}`
+        : `Dispatched SMS & email onboarding packet reminder to ${hire.name}.`,
+    });
     setReminderHire(null);
     showToast(`Reminder email & SMS sent to ${hire.name}`);
   };
@@ -265,26 +375,43 @@ export function OnboardingList({ activeKpiFilter = "all", onSelectKpiFilter }: O
     e.preventDefault();
     if (!newHireData.name.trim()) return;
 
-    const createdHire: OnboardingHire = {
-      id: String(Date.now()),
-      name: newHireData.name,
-      role: newHireData.role,
-      startDate: newHireData.startDate || "Nov 15, 2026",
+    const newCandId = `cand-${Date.now()}`;
+    const cand: Candidate = {
+      id: newCandId,
+      name: newHireData.name.trim(),
       email: newHireData.email || `${newHireData.name.toLowerCase().replace(/\s+/g, ".")}@homepulse.com`,
       phone: newHireData.phone || "(555) 000-1234",
-      progress: 0,
-      documents: {
-        i9: { status: "missing" },
-        w4: { status: "missing" },
-        backgroundCheck: { status: "missing" },
-        cprCert: { status: "missing" },
+      positionApplied: newHireData.role,
+      source: "Employee Referral",
+      dateApplied: newHireData.startDate || new Date().toISOString().split("T")[0],
+      assignedRecruiter: state.hrSettings.name || "Sarah Jenkins",
+      statusTag: "Onboarding Started",
+      stage: "Offer",
+      experienceYears: 2,
+      backgroundCheck: { status: "Pending", provider: "Checkr" },
+      sexOffenderCheck: { status: "Not Started" },
+      oigSamCheck: { status: "Not Started" },
+      tbTest: { result: "Pending" },
+      credentialVerification: {
+        licenseType: newHireData.role.includes("RN") ? "RN" : newHireData.role.includes("HHA") ? "HHA" : "CNA",
+        licenseNumber: `PEND-${String(Date.now()).slice(-5)}`,
+        status: "Pending Verification",
+        cprCertified: false,
       },
+      offerLetter: { status: "Signed", sentDate: new Date().toISOString().split("T")[0] },
+      onboardingChecklist: {
+        policyAcknowledged: false,
+        hipaaTrainingCompleted: false,
+        abuseReportingCompleted: false,
+        i9Submitted: false,
+        w4Submitted: false,
+      },
+      notes: [],
     };
-
-    setHires([createdHire, ...hires]);
+    addCandidate(cand);
     setIsAddHireModalOpen(false);
     setNewHireData({ name: "", role: "Registered Nurse (RN)", startDate: "", email: "", phone: "" });
-    showToast(`Added ${createdHire.name} to Onboarding Roster`);
+    showToast(`Added ${cand.name} to Onboarding & HR Recruiting Pipeline`);
   };
 
   // Delete / Archive Hire
@@ -369,16 +496,16 @@ export function OnboardingList({ activeKpiFilter = "all", onSelectKpiFilter }: O
                     Onboarding Status
                   </label>
                   <div className="space-y-1">
-                    {[
+                    {([
                       { id: "all", label: "All Statuses" },
                       { id: "missing", label: "Missing Documents" },
                       { id: "pending", label: "Pending Review" },
                       { id: "completed", label: "100% Completed" },
-                    ].map((st) => (
+                    ] as const).map((st) => (
                       <button
                         key={st.id}
                         onClick={() => {
-                          setStatusFilter(st.id as any);
+                          setStatusFilter(st.id);
                           if (onSelectKpiFilter) {
                             onSelectKpiFilter(st.id === "completed" ? "completed" : st.id === "missing" ? "missing" : "all");
                           }

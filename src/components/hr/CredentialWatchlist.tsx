@@ -3,9 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, BellRing, ArrowUpDown, ShieldAlert, Check } from "lucide-react";
+import { AlertTriangle, BellRing, ArrowUpDown, ShieldAlert, Check, CheckCircle2 } from "lucide-react";
 import { CredentialWatchItem } from "@/types/hr";
 import clsx from "clsx";
+import { toast } from "sonner";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 interface CredentialWatchlistProps {
@@ -13,7 +14,7 @@ interface CredentialWatchlistProps {
 }
 
 export function CredentialWatchlist({ initialItems }: CredentialWatchlistProps) {
-  const { state, sendCredentialReminder } = useAgencyStore();
+  const { state, sendCredentialReminder, verifyAndRenewCredential } = useAgencyStore();
   const items = state.credentialWatchlist.length > 0 ? state.credentialWatchlist : initialItems;
   const [sortField, setSortField] = useState<"daysRemaining" | "caregiverName" | "credentialType">("daysRemaining");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
@@ -156,19 +157,35 @@ export function CredentialWatchlist({ initialItems }: CredentialWatchlistProps) 
                     )}
                   </td>
                   <td className="py-3 px-4 text-right">
-                    {isNotified ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 whitespace-nowrap">
-                        <Check className="w-3.5 h-3.5" /> Reminded
-                      </span>
-                    ) : (
+                    <div className="flex items-center justify-end gap-2">
+                      {isNotified ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 whitespace-nowrap">
+                          <Check className="w-3.5 h-3.5" /> Reminded
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleNotify(item)}
+                          className="px-3 py-1.5 text-xs font-medium text-amber-900 bg-amber-100 hover:bg-amber-200 rounded-full transition-all active:scale-95 flex items-center gap-1.5 border border-amber-200 whitespace-nowrap cursor-pointer"
+                        >
+                          <BellRing className="w-3.5 h-3.5" />
+                          Notify
+                        </button>
+                      )}
                       <button
-                        onClick={() => handleNotify(item)}
-                        className="px-3 py-1.5 text-xs font-medium text-amber-900 bg-amber-100 hover:bg-amber-200 rounded-full transition-all active:scale-95 flex items-center gap-1.5 ml-auto border border-amber-200 whitespace-nowrap"
+                        type="button"
+                        onClick={() => {
+                          verifyAndRenewCredential(item.id);
+                          toast.success(
+                            `${item.caregiverName} (${item.credentialType}) verified & cleared for Scheduler dispatch.`
+                          );
+                        }}
+                        className="px-3 py-1.5 text-xs font-semibold text-white bg-brand-teal hover:bg-brand-teal/90 rounded-full transition-all active:scale-95 flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-xs"
                       >
-                        <BellRing className="w-3.5 h-3.5" />
-                        Notify Caregiver
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Verify &amp; Renew
                       </button>
-                    )}
+                    </div>
                   </td>
                 </tr>
               );

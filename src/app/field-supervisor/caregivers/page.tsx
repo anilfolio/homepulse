@@ -45,13 +45,12 @@ function mapToCaregiverView(cg: AgencyCaregiver, visits: AgencyShiftVisit[]): Ca
 }
 
 export default function ScopedCaregiversPage() {
-  const { state, logAuditEvent } = useAgencyStore();
+  const { state, logFieldCoachingNote } = useAgencyStore();
   const [selectedCaregiverId, setSelectedCaregiverId] = useState<string>(
     () => state.caregivers[0]?.id ?? ""
   );
   const [searchTerm, setSearchTerm] = useState("");
   const [coachingNote, setCoachingNote] = useState("");
-  const [savedNotes, setSavedNotes] = useState<{ caregiverId: string; note: string; at: string }[]>([]);
   const [isSavingNote, setIsSavingNote] = useState(false);
 
   const filteredCaregivers = useMemo(() => {
@@ -85,29 +84,15 @@ export default function ScopedCaregiversPage() {
   const handleSaveNote = () => {
     if (!coachingNote.trim() || !activeAgencyCaregiver) return;
     setIsSavingNote(true);
-    logAuditEvent({
-      action: "UPDATE",
-      resourceType: "Compliance",
-      resourceId: activeAgencyCaregiver.id,
-      summary: `Field Supervisor logged coaching feedback note for ${activeAgencyCaregiver.name}.`,
-      status: "Success",
-    });
-    setSavedNotes((prev) => [
-      {
-        caregiverId: activeAgencyCaregiver.id,
-        note: coachingNote.trim(),
-        at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      },
-      ...prev,
-    ]);
+    logFieldCoachingNote(activeAgencyCaregiver.id, coachingNote);
     setCoachingNote("");
     setIsSavingNote(false);
-    toast.success(`Coaching note logged for ${activeAgencyCaregiver.name}`);
+    toast.success(`Coaching note persisted & synced for ${activeAgencyCaregiver.name}`);
   };
 
-  const caregiverNotes = savedNotes.filter(
-    (n) => n.caregiverId === activeAgencyCaregiver?.id
-  );
+  const caregiverNotes = state.fieldCoachingNotes
+    .filter((n) => n.caregiverId === activeAgencyCaregiver?.id)
+    .map((n) => ({ note: n.note, at: n.createdAtLabel }));
 
   return (
     <div className="w-full flex flex-col">

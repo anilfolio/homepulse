@@ -15,16 +15,24 @@ interface FindingDraft {
 function SupervisoryVisitsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { submitFieldEvaluation } = useAgencyStore();
+  const { state, submitFieldEvaluation } = useAgencyStore();
   const visitIdParam = searchParams.get("visitId") || undefined;
-  const clientParam = searchParams.get("client") || "Eleanor Ruth Whitfield";
+  const matchedSupVisit = visitIdParam
+    ? state.supervisoryVisits.find((sv) => sv.id === visitIdParam)
+    : undefined;
+  const clientParam =
+    searchParams.get("client") ||
+    matchedSupVisit?.clientName ||
+    state.clients[0]?.name ||
+    "Eleanor Ruth Whitfield";
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [carePlanFlagConfirmed, setCarePlanFlagConfirmed] = useState(false);
   const [findings, setFindings] = useState<FindingDraft[]>([]);
 
   const [formData, setFormData] = useState({
     clientName: clientParam,
-    caregiverName: "Maria Santos, CNA",
+    caregiverName: state.caregivers[0]?.name || "Maria Santos, CNA",
     visitType: "Periodic",
     isUnannounced: false,
 
@@ -68,6 +76,9 @@ function SupervisoryVisitsContent() {
       visitId: visitIdParam,
       clientName: formData.clientName,
       caregiverName: formData.caregiverName,
+      visitType: formData.visitType,
+      isUnannounced: formData.isUnannounced,
+      flagCarePlanReview: formData.carePlanAccurate === "no" || carePlanFlagConfirmed,
       findings,
     });
 
@@ -96,16 +107,39 @@ function SupervisoryVisitsContent() {
           <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-sm font-semibold text-slate-700">Client</label>
-              <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm">
-                <User className="w-4 h-4 text-slate-400" />
-                {formData.clientName}
+              <div className="relative flex items-center">
+                <User className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+                <select
+                  value={formData.clientName}
+                  onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
+                  className="w-full text-sm pl-9 pr-3 py-3 bg-white border border-slate-300 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                >
+                  {state.clients.map((c) => (
+                    <option key={c.id} value={c.name}>
+                      {c.name} ({c.payer})
+                    </option>
+                  ))}
+                  {!state.clients.some((c) => c.name === formData.clientName) && (
+                    <option value={formData.clientName}>{formData.clientName}</option>
+                  )}
+                </select>
               </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-semibold text-slate-700">Caregiver on Shift</label>
-              <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm">
-                <User className="w-4 h-4 text-slate-400" />
-                {formData.caregiverName}
+              <div className="relative flex items-center">
+                <User className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+                <select
+                  value={formData.caregiverName}
+                  onChange={(e) => setFormData({ ...formData, caregiverName: e.target.value })}
+                  className="w-full text-sm pl-9 pr-3 py-3 bg-white border border-slate-300 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                >
+                  {state.caregivers.map((cg) => (
+                    <option key={cg.id} value={cg.name}>
+                      {cg.name} ({cg.roleTitle})
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <div className="space-y-2">
@@ -180,8 +214,19 @@ function SupervisoryVisitsContent() {
                   <span className="text-sm text-accent-amber font-medium flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4" /> This will be flagged for Clinical Care Plan Review.
                   </span>
-                  <button type="button" className="text-xs bg-white border border-accent-amber/50 text-accent-amber px-3 py-1.5 rounded-lg hover:bg-accent-amber hover:text-white transition-colors">
-                    Flag for Review
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCarePlanFlagConfirmed(true);
+                      toast.warning(`Clinical RN Care Plan review queued on save for ${formData.clientName}.`);
+                    }}
+                    className={`text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer font-semibold ${
+                      carePlanFlagConfirmed
+                        ? "bg-accent-amber text-white border border-accent-amber"
+                        : "bg-white border border-accent-amber/50 text-accent-amber hover:bg-accent-amber hover:text-white"
+                    }`}
+                  >
+                    {carePlanFlagConfirmed ? "Flagged for RN Review" : "Flag for Review"}
                   </button>
                 </div>
               )}

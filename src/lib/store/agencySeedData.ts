@@ -1,4 +1,5 @@
 import { initialReferrals } from "@/components/referrals/MockData";
+import { mockAudits, mockFindings } from "@/components/quality/mockData";
 import { mockOrganization, mockTeamMembers } from "@/lib/partner/mockData";
 import { mockStateDeadlines } from "@/lib/mock-data/compliance-dashboard";
 import { mockVerificationQueue } from "@/lib/mock-data/compliance";
@@ -7,6 +8,7 @@ import {
   initialActionQueue,
   initialCandidates,
   initialCredentialWatchlist,
+  initialRetentionData,
 } from "@/lib/hr/mockData";
 import { INITIAL_TRAINING_COURSES } from "@/lib/caregiver/caregiverPortalData";
 import { mapStageToPartnerStatus, scoreReferralUrgency } from "@/lib/engine/intakeAutomation";
@@ -26,6 +28,25 @@ import {
   AgencyShiftVisit,
   AgencyStoreState,
   AgencySupervisoryVisit,
+  Billing835EraEntry,
+  Billing837BatchEntry,
+  BillingSettingsConfig,
+  CaregiverPayStubEntry,
+  CaregiverPreferences,
+  CaregiverTimeOffEntry,
+  ClinicalSettingsConfig,
+  FieldCoachingNoteEntry,
+  FieldSupervisorSettingsConfig,
+  HrSettingsConfig,
+  IntakeSettingsConfig,
+  PortalDocumentItem,
+  PortalFamilyMemberAccess,
+  PortalFeedbackEntry,
+  PortalPaymentMethod,
+  PortalScheduleRequest,
+  PortalTodoItem,
+  PortalUserPreferences,
+  SchedulerSettingsConfig,
 } from "@/types/agency";
 
 export const INITIAL_AGENCY_CAREGIVERS: AgencyCaregiver[] = [
@@ -144,6 +165,12 @@ export const INITIAL_AGENCY_CLIENTS: AgencyClient[] = [
     authNumber: "AUTH-90412M",
     authExpiresInDays: 5,
     fallRiskLevel: "High",
+    carePlanVersion: "2.4",
+    carePlanGoals: [
+      "Fall prevention: maintain clear walking pathways & supervised transfers",
+      "Daily medication reminders (Lisinopril, Atorvastatin, Vitamin D3)",
+      "Afternoon hydration, nutrition & 20-minute guided mobility walk",
+    ],
   },
   {
     id: "cl-mabel",
@@ -255,8 +282,36 @@ export const INITIAL_AGENCY_VISITS: AgencyShiftVisit[] = [
       { id: "t-201", category: "Meals", title: "Afternoon meal prep & fluid intake", completed: false },
       { id: "t-202", category: "Mobility", title: "Physical therapy exercise prompt", completed: false },
       { id: "t-203", category: "Household", title: "Light housekeeping & fall hazard check", completed: false },
+      { id: "t-204", category: "Health Monitoring", title: "Afternoon blood pressure & medication check", completed: false },
     ],
-    medications: [],
+    medications: [
+      {
+        id: "m-rob-1",
+        medicationName: "Lisinopril",
+        dosage: "10 mg",
+        scheduleTime: "09:00 AM",
+        instructions: "Take once daily with a full glass of water for blood pressure.",
+        status: "reminded",
+        loggedAt: "09:10 AM",
+      },
+      {
+        id: "m-rob-2",
+        medicationName: "Atorvastatin",
+        dosage: "20 mg",
+        scheduleTime: "05:00 PM",
+        instructions: "Take in the evening after dinner for cholesterol.",
+        status: "pending",
+      },
+      {
+        id: "m-rob-3",
+        medicationName: "Vitamin D3",
+        dosage: "1000 IU",
+        scheduleTime: "09:00 AM",
+        instructions: "Daily bone health supplement with breakfast.",
+        status: "took",
+        loggedAt: "09:15 AM",
+      },
+    ],
     billingStatus: "Pending Review",
     auditHistory: [],
   },
@@ -383,10 +438,58 @@ export const INITIAL_AGENCY_VISITS: AgencyShiftVisit[] = [
     ],
     medications: [],
     visitNotes: "Helped Robert with his afternoon medication. Played cards after lunch.",
+    vitals: {
+      bp: "126/78",
+      hr: "72 bpm",
+      temp: "98.4°F",
+    },
     signatureCaptured: true,
+    patientEvvSigned: true,
+    patientEvvSignedAt: "Yesterday, 1:01 PM",
     billingStatus: "Hold",
     billingHoldReason: "GPS capture was 185m from client residence (limit 100m).",
     claimId: "CLM-10231",
+    auditHistory: [],
+  },
+  {
+    id: "visit-103-thu",
+    evvId: "EVV-2026-006",
+    shiftNumber: "SH-405",
+    clientId: "cl-eleanor",
+    caregiverId: "cg-101",
+    region: "Springfield North",
+    visitDate: "2026-07-23",
+    visitDateLabel: "Tomorrow",
+    scheduledStart: "08:30 AM",
+    scheduledEnd: "12:30 PM",
+    scheduledHours: 4,
+    requiredSkills: ["CNA", "Dementia"],
+    status: "Scheduled",
+    clockInTime: null,
+    clockOutTime: null,
+    evvMethod: "GPS",
+    evvCompliance: "Verified",
+    exceptionCategory: "None",
+    exceptionDetail: "Upcoming scheduled morning visit.",
+    gpsDistanceMeters: 16,
+    timeVarianceMinutes: 0,
+    geofenceThresholdMeters: 100,
+    tasks: [
+      { id: "t-601", category: "Personal Care", title: "Morning shower & dressing assistance", completed: false },
+      { id: "t-602", category: "Meals", title: "Low-sodium breakfast & hydration", completed: false },
+      { id: "t-603", category: "Health Monitoring", title: "Blood pressure & medication prompt", completed: false },
+    ],
+    medications: [
+      {
+        id: "m-thu-1",
+        medicationName: "Lisinopril",
+        dosage: "10 mg",
+        scheduleTime: "09:00 AM",
+        instructions: "Remind client with full glass of water after breakfast.",
+        status: "pending",
+      },
+    ],
+    billingStatus: "Pending Review",
     auditHistory: [],
   },
 ];
@@ -658,6 +761,8 @@ export const INITIAL_CARE_PLAN_REVIEWS: AgencyCarePlanReview[] = [
     dueDate: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
     triggerReason: "periodic_60",
     status: "overdue",
+    mdCoSignStatus: "Pending",
+    mdName: "Dr. Sarah Jenkins, MD",
   },
   {
     id: "cp-2",
@@ -666,6 +771,8 @@ export const INITIAL_CARE_PLAN_REVIEWS: AgencyCarePlanReview[] = [
     dueDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 3).toISOString(),
     triggerReason: "post_hospitalization",
     status: "approaching",
+    mdCoSignStatus: "Pending",
+    mdName: "Dr. Michael Patel, MD",
   },
   {
     id: "cp-3",
@@ -674,6 +781,9 @@ export const INITIAL_CARE_PLAN_REVIEWS: AgencyCarePlanReview[] = [
     dueDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 7).toISOString(),
     triggerReason: "periodic_60",
     status: "approaching",
+    mdCoSignStatus: "Signed",
+    mdName: "Dr. Sarah Jenkins, MD",
+    mdSignedAt: "Jul 14, 2026",
   },
   {
     id: "cp-4",
@@ -682,6 +792,8 @@ export const INITIAL_CARE_PLAN_REVIEWS: AgencyCarePlanReview[] = [
     dueDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 2).toISOString(),
     triggerReason: "condition_change",
     status: "approaching",
+    mdCoSignStatus: "Pending",
+    mdName: "Dr. Elena Morales, MD",
   },
 ];
 
@@ -816,6 +928,30 @@ export const INITIAL_AUDIT_LOGS: AgencyAuditLogEntry[] = [
 
 export const INITIAL_PRIVATE_PAY_INVOICES: AgencyPrivatePayInvoice[] = [
   {
+    id: "INV-2026-1022",
+    clientId: "cl-robert",
+    clientName: "Robert Alvarez",
+    visitIds: ["visit-100-hist"],
+    visitCount: 3,
+    totalHours: 12,
+    amount: 120.0,
+    status: "Sent",
+    scheduledDateLabel: "Due Jul 28, 2026",
+    createdAtIso: "2026-11-28T10:00:00.000Z",
+  },
+  {
+    id: "INV-2026-1015",
+    clientId: "cl-robert",
+    clientName: "Robert Alvarez",
+    visitIds: ["visit-100-hist"],
+    visitCount: 4,
+    totalHours: 16,
+    amount: 240.0,
+    status: "Paid",
+    scheduledDateLabel: "Paid Jul 12, 2026",
+    createdAtIso: "2026-11-12T10:00:00.000Z",
+  },
+  {
     id: "INV-2026-1021",
     clientId: "cl-eleanor",
     clientName: "Eleanor Ruth Whitfield",
@@ -842,6 +978,77 @@ export const INITIAL_PRIVATE_PAY_INVOICES: AgencyPrivatePayInvoice[] = [
 ];
 
 export const INITIAL_CONVERSATIONS: AgencyConversation[] = [
+  {
+    id: "conv-robert-care",
+    categoryId: "Clients",
+    title: "Maria Santos, CNA (Primary Caregiver)",
+    participantRole: "Primary Caregiver • Robert Alvarez",
+    participantStatus: "online",
+    phoneMasked: "(•••) •••-0142",
+    preferredLanguage: "English",
+    linkedRecord: {
+      id: "cl-robert",
+      type: "Client",
+      label: "Client Chart • cl-robert",
+      route: "/portal/visits",
+    },
+    unreadCount: 1,
+    isUrgent: false,
+    messages: [
+      {
+        id: "msg-rob-101",
+        conversationId: "conv-robert-care",
+        senderName: "Maria Santos, CNA",
+        senderRole: "CAREGIVER",
+        content: "Good morning Robert! I'm scheduled for your 1:30 PM visit today. Let me know if you need me to pick up anything on the way.",
+        timestampLabel: "09:45 AM",
+        channelMode: "in-app",
+        isInternalNote: false,
+        deliveryStatus: "read",
+      },
+      {
+        id: "msg-rob-internal-1",
+        conversationId: "conv-robert-care",
+        senderName: "Rachel Miller, RN",
+        senderRole: "CLINICAL_SUPERVISOR_RN",
+        content: "INTERNAL CLINICAL NOTE: Monitor mild left ankle edema during PT exercise prompt; do not display to portal.",
+        timestampLabel: "09:50 AM",
+        channelMode: "in-app",
+        isInternalNote: true,
+        deliveryStatus: "read",
+      },
+    ],
+  },
+  {
+    id: "conv-robert-rn",
+    categoryId: "Care Team Channels",
+    title: "Rachel Miller, RN (Care Coordinator)",
+    participantRole: "Clinical Supervisor RN • Care Plan",
+    participantStatus: "online",
+    phoneMasked: "(•••) •••-0142",
+    preferredLanguage: "English",
+    linkedRecord: {
+      id: "cl-robert",
+      type: "Care Plan",
+      label: "Care Plan v2.4 • cl-robert",
+      route: "/portal/care-plan",
+    },
+    unreadCount: 1,
+    isUrgent: false,
+    messages: [
+      {
+        id: "msg-rob-201",
+        conversationId: "conv-robert-rn",
+        senderName: "Rachel Miller, RN",
+        senderRole: "CLINICAL_SUPERVISOR_RN",
+        content: "Hi Robert, I updated your Care Plan v2.4 to add afternoon blood pressure checks and fall-safe pathway reminders.",
+        timestampLabel: "Yesterday",
+        channelMode: "in-app",
+        isInternalNote: false,
+        deliveryStatus: "read",
+      },
+    ],
+  },
   {
     id: "conv-eleanor-care",
     categoryId: "Care Team Channels",
@@ -967,6 +1174,407 @@ export const INITIAL_CONVERSATIONS: AgencyConversation[] = [
   },
 ];
 
+export const INITIAL_PORTAL_DOCUMENTS: PortalDocumentItem[] = [
+  {
+    id: "doc-1",
+    clientId: "cl-robert",
+    name: "Care Plan Summary v2.4",
+    date: "Jul 20, 2026",
+    type: "PDF",
+    category: "Care Plan Summary",
+    needsSignature: false,
+    fileSizeLabel: "420 KB",
+    summaryText: "Active nursing & personal care plan: fall prevention, blood pressure checks, and daily medication reminders.",
+  },
+  {
+    id: "doc-2",
+    clientId: "cl-robert",
+    name: "Service Agreement & HIPAA Consent v2",
+    date: "Jul 20, 2026",
+    type: "PDF",
+    category: "Signed Agreements",
+    needsSignature: true,
+    fileSizeLabel: "615 KB",
+    summaryText: "Updated HomePulse Service Agreement, EVV Consent, and HIPAA Notice of Privacy Practices acknowledgement.",
+  },
+  {
+    id: "doc-3",
+    clientId: "cl-robert",
+    name: "July Billing Statement (#INV-2026-1022)",
+    date: "Jul 15, 2026",
+    type: "PDF",
+    category: "Invoices & Receipts",
+    needsSignature: false,
+    fileSizeLabel: "184 KB",
+    summaryText: "Itemized private-pay copay statement covering 3 completed visits (12 total hours).",
+  },
+  {
+    id: "doc-4",
+    clientId: "cl-robert",
+    name: "Medicare Part A/B Card (Masked)",
+    date: "Jan 10, 2026",
+    type: "IMG",
+    category: "Insurance Information",
+    needsSignature: false,
+    fileSizeLabel: "310 KB",
+    summaryText: "Verified Medicare primary coverage card on file with masked beneficiary ID •••••3920.",
+  },
+  {
+    id: "doc-5",
+    clientId: "cl-eleanor",
+    name: "Eleanor Care Plan Summary v2.1",
+    date: "Jul 18, 2026",
+    type: "PDF",
+    category: "Care Plan Summary",
+    needsSignature: false,
+    fileSizeLabel: "390 KB",
+    summaryText: "Dementia-safe personal care and mobility support plan signed by Rachel Miller, RN.",
+  },
+];
+
+export const INITIAL_PORTAL_FEEDBACK: PortalFeedbackEntry[] = [
+  {
+    id: "fb-1",
+    clientId: "cl-robert",
+    date: "Jul 10, 2026",
+    rating: 5,
+    category: "Care Quality",
+    type: "feedback",
+    status: "Resolved",
+    description: "Maria is very attentive and helps me feel steady during my afternoon walks.",
+  },
+  {
+    id: "fb-2",
+    clientId: "cl-robert",
+    date: "Jul 18, 2026",
+    rating: 3,
+    category: "Scheduling",
+    type: "complaint",
+    status: "Being Reviewed",
+    description: "Last weekend visit started 25 minutes late without an advance SMS alert.",
+    requestCallback: true,
+  },
+];
+
+export const INITIAL_PORTAL_PAYMENT_METHODS: PortalPaymentMethod[] = [
+  {
+    id: "pm-1",
+    brand: "Visa",
+    last4: "4242",
+    expiry: "12/28",
+    cardholderName: "Robert Alvarez",
+    isDefault: true,
+  },
+];
+
+export const INITIAL_PORTAL_TODOS: PortalTodoItem[] = [
+  {
+    id: "todo-1",
+    clientId: "cl-robert",
+    text: "Refill Lisinopril 10 mg prescription at Springfield Pharmacy",
+    dueDate: "Jul 28, 2026",
+    completed: false,
+    category: "medication",
+  },
+  {
+    id: "todo-2",
+    clientId: "cl-robert",
+    text: "Review & sign updated Service Agreement & HIPAA Consent v2",
+    dueDate: "Jul 30, 2026",
+    completed: false,
+    category: "document",
+  },
+  {
+    id: "todo-3",
+    clientId: "cl-robert",
+    text: "Join 60-day Telehealth Care Plan Review with Rachel Miller, RN",
+    dueDate: "Aug 05, 2026 • 10:00 AM",
+    completed: false,
+    category: "appointment",
+  },
+  {
+    id: "todo-4",
+    clientId: "cl-robert",
+    text: "Keep hallway path to bathroom clear prior to afternoon visit",
+    dueDate: "Daily",
+    completed: true,
+    category: "safety",
+  },
+];
+
+export const INITIAL_PORTAL_FAMILY_MEMBERS: PortalFamilyMemberAccess[] = [
+  {
+    id: "fam-1",
+    clientId: "cl-robert",
+    name: "Linda Alvarez",
+    relationship: "Daughter",
+    accessLevel: "Full Access",
+    email: "linda.a@example.com",
+    lastActive: "Today",
+  },
+  {
+    id: "fam-2",
+    clientId: "cl-robert",
+    name: "Michael Alvarez",
+    relationship: "Son",
+    accessLevel: "Read Only",
+    email: "mike.alvarez@example.com",
+    lastActive: "2 days ago",
+  },
+  {
+    id: "fam-3",
+    clientId: "cl-robert",
+    name: "Susan Smith",
+    relationship: "Niece",
+    accessLevel: "Billing Only",
+    email: "susan.s@example.com",
+    lastActive: "1 week ago",
+  },
+];
+
+export const INITIAL_PORTAL_SCHEDULE_REQUESTS: PortalScheduleRequest[] = [];
+
+export const INITIAL_PORTAL_PREFERENCES: PortalUserPreferences = {
+  language: "English (US)",
+  fontSize: "Medium (Standard)",
+  highContrast: false,
+  timezone: "Central Time (CT)",
+  autopayEnabled: false,
+  preferredCaregiverName: "Maria Santos, CNA",
+  smsShiftAlerts: true,
+  smsEmergency: true,
+  pushVisitReminders: true,
+  pushCarePlan: true,
+  pushSupervisorNotes: true,
+  emailStatements: true,
+  emailCareSummary: true,
+};
+
+export const INITIAL_CAREGIVER_AVAILABILITY: Record<string, boolean> = {
+  "Mon-morning": true,
+  "Mon-afternoon": true,
+  "Tue-morning": true,
+  "Tue-afternoon": true,
+  "Wed-morning": true,
+  "Wed-afternoon": true,
+  "Thu-morning": true,
+  "Thu-afternoon": true,
+  "Fri-morning": true,
+  "Fri-afternoon": false,
+  "Sat-morning": true,
+  "Sat-afternoon": false,
+  "Sun-morning": false,
+  "Sun-afternoon": false,
+};
+
+export const INITIAL_CAREGIVER_TIME_OFF: CaregiverTimeOffEntry[] = [
+  {
+    id: "to-1",
+    caregiverId: "cg-101",
+    startDate: "2026-08-10",
+    endDate: "2026-08-14",
+    reason: "Personal Vacation / Family Time",
+    status: "Approved",
+    submittedAt: "2026-07-02",
+    reviewerNote: "Approved by Marcus Thompson (HR)",
+  },
+  {
+    id: "to-2",
+    caregiverId: "cg-101",
+    startDate: "2026-07-28",
+    endDate: "2026-07-28",
+    reason: "Medical Appointment",
+    status: "Pending",
+    submittedAt: "2026-07-18",
+  },
+];
+
+export const INITIAL_CAREGIVER_PREFERENCES: CaregiverPreferences = {
+  email: "maria.santos@homepulse.com",
+  phone: "(217) 555-0136",
+  address: "412 Oakwood Ave, Apt 3B, Springfield, IL 62704",
+  emergencyContact: "Carlos Santos (Husband) - (217) 555-0188",
+  maxTravelRadius: "20",
+  gpsAccuracy: "high",
+  geofenceRadius: 100,
+  autoOfflineSync: true,
+  quickPin: "4891",
+  pushUrgent: true,
+  pushNotes: true,
+  smsShiftReminders: true,
+  smsOpenShifts: true,
+  emailPaystubs: true,
+  emailLmsExpiry: true,
+  twoFactorEnabled: true,
+  language: "English",
+  fontSize: "Medium (Standard)",
+  highContrast: false,
+  tbClearanceUploaded: false,
+};
+
+export const INITIAL_CAREGIVER_PAYSTUBS: CaregiverPayStubEntry[] = [
+  {
+    id: "stub-01",
+    caregiverId: "cg-101",
+    payPeriod: "Jul 1, 2026 - Jul 15, 2026",
+    payDate: "Jul 20, 2026",
+    regularHours: 76.0,
+    otHours: 4.0,
+    grossPay: 1968.0,
+    netPay: 1574.4,
+    mileageAmount: 68.4,
+    status: "Paid",
+  },
+  {
+    id: "stub-02",
+    caregiverId: "cg-101",
+    payPeriod: "Jun 16, 2026 - Jun 30, 2026",
+    payDate: "Jul 5, 2026",
+    regularHours: 80.0,
+    otHours: 2.0,
+    grossPay: 1992.0,
+    netPay: 1593.6,
+    mileageAmount: 61.2,
+    status: "Paid",
+  },
+];
+
+export const INITIAL_CLINICAL_SETTINGS: ClinicalSettingsConfig = {
+  defaultAssessmentFreq: "60 Days",
+  requireCarePlanSig: true,
+  autoSaveNotes: true,
+  incidentRouting: "qa_director",
+  requireSupervisorSignoff: true,
+  auditFrequency: "Quarterly",
+  enableCriticalAlerts: true,
+  bpHighSystolic: "160",
+  bpLowSystolic: "90",
+  allowMedAdmin: false,
+  allowAssessmentEdit: false,
+  emailNewIncidents: true,
+  emailMissedVisits: true,
+  emailCriticalVitals: true,
+};
+
+export const INITIAL_SCHEDULER_SETTINGS: SchedulerSettingsConfig = {
+  maxTravelRadius: "10",
+  skillWeight: "Strict",
+  rankingWeight: "Proximity",
+  overtimeWarning: "38",
+  callOffSms: true,
+  callOffSound: true,
+  unfilledUrgencyHours: "4",
+  availabilityReminders: true,
+  primaryRegion: "All Regions",
+  crossTerritoryApproval: "Auto-Approve",
+  name: "Alex Rivera",
+  title: "Lead Scheduler / Dispatcher",
+  email: "alex.rivera@homepulse.com",
+  phone: "(555) 492-1088",
+};
+
+export const INITIAL_INTAKE_SETTINGS: IntakeSettingsConfig = {
+  autoTriage: "Enabled",
+  defaultAssignee: "Round Robin",
+  pipelineUrgency: "24",
+  newReferralSms: true,
+  missingDocAlert: true,
+  assessmentReminderHours: "24",
+  defaultAssessmentDuration: "60",
+  autoAssignRN: "Yes",
+  name: "James Wilson",
+  title: "Lead Intake Coordinator",
+  email: "jwilson@homepulse.com",
+  phone: "(555) 321-9876",
+};
+
+export const INITIAL_HR_SETTINGS: HrSettingsConfig = {
+  name: "Sarah Jenkins",
+  title: "HR Recruiter",
+  phone: "(555) 923-4122",
+  email: "sarah.jenkins@homepulse.com",
+  department: "Human Resources",
+  officeLocation: "Headquarters - Chicago, IL",
+  emailApplicants: true,
+  emailPayroll: true,
+  pushUrgent: true,
+  pushMessages: true,
+  language: "English",
+  timeZone: "Central Time (US & Canada)",
+  theme: "System Default",
+};
+
+export const INITIAL_BILLING_SETTINGS: BillingSettingsConfig = {
+  agencyName: "HomePulse Regional Care",
+  contactName: "Marcus Billington",
+  phone: "(555) 123-4567",
+  email: "billing@homepulse.com",
+  address: "123 Care Lane, Springfield, IL 62701",
+  invoiceTerm: "Net 30",
+  autoGenerate: true,
+  lateFee: "1.5",
+  invoicePrefix: "INV-",
+  gateway: "stripe",
+  autoCharge: false,
+  acceptCreditCards: true,
+  acceptACH: true,
+  taxId: "XX-XXXX123",
+  npiNumber: "1234567890",
+  taxonomyCode: "251E00000X",
+  emailNewInvoices: true,
+  emailOverdue: true,
+  emailPaymentReceived: true,
+  emailDenials: true,
+};
+
+export const INITIAL_BILLING_BATCHES: Billing837BatchEntry[] = [
+  {
+    id: "BATCH-8842",
+    type: "X12 837P Professional",
+    count: 2,
+    amount: 408,
+    status: "Transmitted",
+    date: "Today, 09:15 AM",
+    provider: "Waystar EDI",
+  },
+];
+
+export const INITIAL_BILLING_ERAS: Billing835EraEntry[] = [
+  {
+    id: "ERA-835-412",
+    amount: 272,
+    paidCount: 1,
+    deniedCount: 0,
+    date: "Yesterday, 04:40 PM",
+  },
+];
+
+export const INITIAL_FIELD_SUPERVISOR_SETTINGS: FieldSupervisorSettingsConfig = {
+  name: "Elena Rodriguez",
+  title: "Field Operations Supervisor",
+  email: "elena.rodriguez@homepulse.com",
+  phone: "(555) 741-9032",
+  territoryName: "North & Central Springfield Corridor",
+  unannouncedTargetPct: "85",
+  supervisoryCadenceDays: "60",
+  evvExceptionAlertMinutes: "15",
+  autoEscalateUrgentFindings: true,
+  emailEvvExceptions: true,
+  smsUrgentIncidents: true,
+  pushCarePlanAlerts: true,
+};
+
+export const INITIAL_FIELD_COACHING_NOTES: FieldCoachingNoteEntry[] = [
+  {
+    id: "fcn-101",
+    caregiverId: "cg-101",
+    caregiverName: "Maria Santos, CNA",
+    note: "Verified gait belt usage and bathroom grab-bar safety check during supervisory visit.",
+    author: "Elena Rodriguez",
+    createdAtLabel: "Yesterday, 2:15 PM",
+  },
+];
+
 export function buildInitialAgencyStoreState(): AgencyStoreState {
   return {
     caregivers: INITIAL_AGENCY_CAREGIVERS,
@@ -992,6 +1600,38 @@ export function buildInitialAgencyStoreState(): AgencyStoreState {
     conversations: INITIAL_CONVERSATIONS,
     partnerOrg: mockOrganization,
     partnerTeamMembers: mockTeamMembers,
+    portalDocuments: INITIAL_PORTAL_DOCUMENTS,
+    portalFeedback: INITIAL_PORTAL_FEEDBACK,
+    portalVisitFeedback: {
+      "visit-100-hist": {
+        visitId: "visit-100-hist",
+        rating: 5,
+        note: "Maria was very patient and helpful with my afternoon medication.",
+        submittedAt: "Yesterday, 1:15 PM",
+      },
+    },
+    portalPaymentMethods: INITIAL_PORTAL_PAYMENT_METHODS,
+    portalTodos: INITIAL_PORTAL_TODOS,
+    portalFamilyMembers: INITIAL_PORTAL_FAMILY_MEMBERS,
+    portalScheduleRequests: INITIAL_PORTAL_SCHEDULE_REQUESTS,
+    portalPreferences: INITIAL_PORTAL_PREFERENCES,
+    caregiverAvailability: INITIAL_CAREGIVER_AVAILABILITY,
+    caregiverTimeOff: INITIAL_CAREGIVER_TIME_OFF,
+    caregiverPreferences: INITIAL_CAREGIVER_PREFERENCES,
+    caregiverPayStubs: INITIAL_CAREGIVER_PAYSTUBS,
+    clinicalSettings: INITIAL_CLINICAL_SETTINGS,
+    qaAudits: mockAudits,
+    qaFindings: mockFindings,
+    schedulerSettings: INITIAL_SCHEDULER_SETTINGS,
+    pausedRecurringClientIds: [],
+    intakeSettings: INITIAL_INTAKE_SETTINGS,
+    hrSettings: INITIAL_HR_SETTINGS,
+    hrSeparations: initialRetentionData.recentSeparations,
+    billingSettings: INITIAL_BILLING_SETTINGS,
+    billingBatches: INITIAL_BILLING_BATCHES,
+    billingEras: INITIAL_BILLING_ERAS,
+    fieldSupervisorSettings: INITIAL_FIELD_SUPERVISOR_SETTINGS,
+    fieldCoachingNotes: INITIAL_FIELD_COACHING_NOTES,
     lastUpdatedAt: new Date().toISOString(),
   };
 }

@@ -1,38 +1,66 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import Link from "next/link";
-import { ShieldCheck, Search, Bell, Send, Paperclip, MessageSquare } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Bell, MessageSquare, Paperclip, Search, Send, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
 import { CaregiverLayout } from "@/components/caregiver/CaregiverLayout";
 import { Avatar } from "@/components/ui/Avatar";
+import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
-import { toast } from "sonner";
+import {
+  getCaregiverAssignedClients,
+  resolveActiveCaregiver,
+} from "@/lib/caregiver/caregiverScope";
 
 export default function CaregiverMessagesPage() {
-  const {
-    state,
-    sendConversationMessage,
-    markConversationRead,
-  } = useAgencyStore();
+  const { currentUser } = useAuth();
+  const { state, sendConversationMessage, markConversationRead } = useAgencyStore();
+  const attachmentRef = useRef<HTMLInputElement>(null);
 
-  const conversations = useMemo(
-    () =>
-      state.conversations.filter(
-        (c) =>
-          !c.isArchived &&
-          (c.categoryId === "Staff & Caregivers" ||
-            c.categoryId === "Care Team Channels" ||
-            c.categoryId === "Clients" ||
-            c.categoryId === "Announcements")
-      ),
-    [state.conversations]
+  const activeCaregiver = useMemo(
+    () => resolveActiveCaregiver(currentUser, state.caregivers),
+    [currentUser, state.caregivers]
   );
+
+  const assignedClients = useMemo(
+    () => getCaregiverAssignedClients(state.visits, state.clients, activeCaregiver?.id),
+    [state.visits, state.clients, activeCaregiver?.id]
+  );
+
+  const conversations = useMemo(() => {
+    const assignedClientIds = new Set(assignedClients.map((c) => c.id));
+    return state.conversations.filter((c) => {
+      if (c.isArchived) return false;
+      if (c.categoryId === "Staff & Caregivers" || c.categoryId === "Announcements") return true;
+      if (c.categoryId === "Care Team Channels" || c.categoryId === "Clients") {
+        return !c.linkedRecord?.id || assignedClientIds.has(c.linkedRecord.id);
+      }
+      return false;
+    });
+  }, [state.conversations, assignedClients]);
 
   const [selectedId, setSelectedId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [messageInput, setMessageInput] = useState("");
-  const [pushPermission, setPushPermission] = useState<"default" | "granted" | "denied">("default");
+  const [pushPermission, setPushPermission] = useState<"default" | "granted" | "denied">(
+    "default"
+  );
   const [showPermissionBanner, setShowPermissionBanner] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active || typeof window === "undefined") return;
+      const threadParam = new URLSearchParams(window.location.search).get("thread");
+      if (threadParam && conversations.some((c) => c.id === threadParam)) {
+        setSelectedId(threadParam);
+        markConversationRead(threadParam);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [conversations, markConversationRead]);
 
   const filteredConversations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -44,14 +72,14 @@ export default function CaregiverMessagesPage() {
     );
   }, [conversations, searchQuery]);
 
-  const activeThread = useMemo(() => {
-    return (
+  const activeThread = useMemo(
+    () =>
       filteredConversations.find((c) => c.id === selectedId) ||
       conversations.find((c) => c.id === selectedId) ||
       filteredConversations[0] ||
-      conversations[0]
-    );
-  }, [filteredConversations, conversations, selectedId]);
+      conversations[0],
+    [filteredConversations, conversations, selectedId]
+  );
 
   const handleSelectThread = (id: string) => {
     setSelectedId(id);
@@ -88,28 +116,27 @@ export default function CaregiverMessagesPage() {
 
   return (
     <CaregiverLayout>
-      <div className="max-w-7xl mx-auto space-y-4 h-[calc(100vh-110px)] flex flex-col">
-        {/* Push Notification Banner */}
+      <div className="max-w-7xl mx-auto space-y-4 h-[calc(100vh-140px)] flex flex-col">
         {showPermissionBanner && pushPermission !== "granted" && (
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-3.5 rounded-2xl shadow-sm flex items-center justify-between text-xs shrink-0">
+          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-3.5 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
             <div className="flex items-center gap-2.5">
               <Bell className="w-4 h-4 text-blue-200 shrink-0" />
               <span>
-                <strong>Enable Browser Push Notifications</strong> to receive instant alerts from Supervisors for urgent shift changes or care plan updates.
+                <strong>Enable Push Notifications</strong> for instant shift changes and RN clinical alerts.
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleRequestPushPermission}
-                className="px-3 py-1.5 bg-white text-blue-900 font-bold rounded-xl shadow-xs hover:bg-blue-50 transition-colors"
+                className="min-h-[36px] px-3 py-1.5 bg-white text-blue-900 font-bold rounded-xl hover:bg-blue-50 cursor-pointer"
               >
                 Enable Notifications
               </button>
               <button
                 type="button"
                 onClick={() => setShowPermissionBanner(false)}
-                className="px-2 py-1 text-blue-200 hover:text-white"
+                className="px-2 py-1 text-blue-200 hover:text-white cursor-pointer"
               >
                 Dismiss
               </button>
@@ -117,10 +144,8 @@ export default function CaregiverMessagesPage() {
           </div>
         )}
 
-        {/* Two-Pane HIPAA Unified Messaging */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex-1 overflow-hidden flex">
-          {/* LEFT PANE */}
-          <div className="w-full md:w-80 lg:w-96 border-r border-gray-100 flex flex-col bg-gray-50/50">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.03)] flex-1 overflow-hidden flex flex-col md:flex-row min-h-0">
+          <div className="w-full md:w-80 lg:w-96 border-b md:border-b-0 md:border-r border-gray-100 flex flex-col bg-gray-50/50 max-h-56 md:max-h-none">
             <div className="p-4 border-b border-gray-100 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-base font-bold text-gray-900">Caregiver Messaging</h2>
@@ -135,7 +160,7 @@ export default function CaregiverMessagesPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search care team threads..."
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-teal"
                 />
               </div>
             </div>
@@ -145,11 +170,14 @@ export default function CaregiverMessagesPage() {
                 const isActive = t.id === activeThread?.id;
                 const lastMsg = t.messages[t.messages.length - 1];
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={t.id}
                     onClick={() => handleSelectThread(t.id)}
-                    className={`p-4 flex items-start gap-3 cursor-pointer transition-all ${
-                      isActive ? "bg-white border-l-4 border-l-brand-teal shadow-2xs" : "hover:bg-white/80"
+                    className={`w-full text-left p-4 flex items-start gap-3 cursor-pointer transition-all ${
+                      isActive
+                        ? "bg-white border-l-4 border-l-brand-teal"
+                        : "hover:bg-white/80"
                     }`}
                   >
                     <div className="relative shrink-0">
@@ -160,11 +188,10 @@ export default function CaregiverMessagesPage() {
                         </span>
                       )}
                     </div>
-
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <h4 className="text-xs font-bold text-gray-900 truncate">{t.title}</h4>
-                        <span className="text-[10px] text-gray-400 font-medium shrink-0">
+                        <span className="text-[10px] text-gray-400 shrink-0">
                           {lastMsg?.timestampLabel ?? "Active"}
                         </span>
                       </div>
@@ -172,15 +199,14 @@ export default function CaregiverMessagesPage() {
                         {t.participantRole} • {lastMsg?.content ?? t.categoryId}
                       </p>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          {/* RIGHT PANE */}
           {activeThread ? (
-            <div className="flex-1 flex flex-col bg-white">
+            <div className="flex-1 flex flex-col bg-white min-w-0 min-h-0">
               <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-white">
                 <div className="flex items-center gap-3">
                   <Avatar name={activeThread.title} size="md" />
@@ -191,19 +217,8 @@ export default function CaregiverMessagesPage() {
                     </p>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2">
-                  {activeThread.linkedRecord && (
-                    <Link
-                      href={activeThread.linkedRecord.route}
-                      className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-200 hover:bg-indigo-100"
-                    >
-                      {activeThread.linkedRecord.label}
-                    </Link>
-                  )}
-                  <div className="flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 font-semibold">
-                    <ShieldCheck className="w-3.5 h-3.5 text-brand-teal" /> Encrypted Chat
-                  </div>
+                <div className="flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 text-brand-teal" /> Encrypted Chat
                 </div>
               </div>
 
@@ -217,11 +232,10 @@ export default function CaregiverMessagesPage() {
                       <span className="text-[11px] font-bold text-gray-700">
                         {m.senderName} ({m.senderRole})
                       </span>
-                      <span className="text-[10px] text-gray-400 font-medium">{m.timestampLabel}</span>
+                      <span className="text-[10px] text-gray-400">{m.timestampLabel}</span>
                     </div>
-
                     <div
-                      className={`max-w-md p-3.5 rounded-2xl text-xs leading-relaxed shadow-2xs ${
+                      className={`max-w-md p-3.5 rounded-2xl text-xs leading-relaxed ${
                         m.isCurrentUser
                           ? "bg-brand-teal text-white rounded-tr-none"
                           : "bg-white text-gray-900 border border-slate-200 rounded-tl-none"
@@ -233,26 +247,41 @@ export default function CaregiverMessagesPage() {
                 ))}
               </div>
 
-              <form onSubmit={handleSendMessage} className="p-4 border-t border-gray-100 bg-white flex items-center gap-3">
+              <form
+                onSubmit={handleSendMessage}
+                className="p-4 border-t border-gray-100 bg-white flex items-center gap-2"
+              >
+                <input
+                  ref={attachmentRef}
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setMessageInput((prev) => `${prev} [Encrypted Attachment: ${file.name}]`.trim());
+                      toast.info(`Encrypted attachment "${file.name}" queued.`);
+                    }
+                  }}
+                />
                 <button
                   type="button"
-                  onClick={() => toast.info("Attachment encryption enabled for clinical team photos.")}
-                  className="p-2 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-100 transition-colors"
+                  onClick={() => attachmentRef.current?.click()}
+                  aria-label="Attach encrypted file"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-500 hover:text-gray-700 rounded-xl hover:bg-gray-100 cursor-pointer"
                 >
                   <Paperclip className="w-5 h-5" />
                 </button>
-
                 <input
                   type="text"
                   value={messageInput}
                   onChange={(e) => setMessageInput(e.target.value)}
                   placeholder="Type a HIPAA-compliant secure message..."
-                  className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                  className="flex-1 min-h-[44px] px-4 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-teal"
                 />
-
                 <button
                   type="submit"
-                  className="px-4 py-2.5 bg-brand-teal hover:bg-brand-teal/90 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5"
+                  className="min-h-[44px] px-4 py-2 bg-brand-teal hover:bg-teal-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Send</span>
                   <Send className="w-3.5 h-3.5" />
@@ -260,7 +289,7 @@ export default function CaregiverMessagesPage() {
               </form>
             </div>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-gray-400 gap-2">
+            <div className="flex-1 flex flex-col items-center justify-center text-gray-400 gap-2 p-8">
               <MessageSquare className="w-8 h-8 opacity-40" />
               <p className="text-xs">Select a conversation thread to begin.</p>
             </div>

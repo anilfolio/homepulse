@@ -1,31 +1,45 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import {
-  MapPin,
+  AlertTriangle,
   CheckCircle,
   Circle,
-  Play,
-  Square,
+  Clock,
+  Eye,
+  EyeOff,
   FileSignature,
+  HeartPulse,
+  MapPin,
   Mic,
-  AlertTriangle,
-  WifiOff,
+  Navigation,
+  Play,
   RefreshCw,
   ShieldCheck,
-  Clock,
-  HeartPulse,
-  ArrowUpRight,
+  Square,
+  WifiOff,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { CaregiverLayout } from "@/components/caregiver/CaregiverLayout";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import {
+  EndVisitCompletionPayload,
+  EndVisitModal,
+} from "@/components/caregiver/EndVisitModal";
+import { Visit } from "@/lib/caregiver/caregiverPortalData";
+import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import {
+  filterCaregiverAssignedVisits,
+  maskCaregiverPhone,
+  resolveActiveCaregiver,
+} from "@/lib/caregiver/caregiverScope";
 
 export default function ActiveVisitPage() {
+  const { currentUser } = useAuth();
   const {
     state,
     getClientById,
@@ -35,31 +49,39 @@ export default function ActiveVisitPage() {
     clockOutVisit,
     queueOfflineEvvClock,
     syncOfflineEvvQueue,
+    logAuditEvent,
   } = useAgencyStore();
+
+  const activeCaregiver = useMemo(
+    () => resolveActiveCaregiver(currentUser, state.caregivers),
+    [currentUser, state.caregivers]
+  );
 
   const [simulateOutOfRadius, setSimulateOutOfRadius] = useState(false);
   const [offlineMode, setOfflineMode] = useState(false);
   const [selectedVisitId, setSelectedVisitId] = useState<string>("");
+  const [showEndModal, setShowEndModal] = useState(false);
+  const [showBriefModal, setShowBriefModal] = useState(false);
+  const [showPhone, setShowPhone] = useState(false);
 
   const candidateVisits = useMemo(
     () =>
-      state.visits.filter(
+      filterCaregiverAssignedVisits(state.visits, activeCaregiver?.id).filter(
         (v) => v.status === "In Progress" || v.status === "Scheduled" || v.status === "Completed"
       ),
-    [state.visits]
+    [state.visits, activeCaregiver?.id]
   );
 
   const activeVisit = useMemo(() => {
     if (selectedVisitId) {
-      return state.visits.find((v) => v.id === selectedVisitId) ?? candidateVisits[0] ?? state.visits[0];
+      return candidateVisits.find((v) => v.id === selectedVisitId) ?? candidateVisits[0];
     }
     return (
-      state.visits.find((v) => v.visitDateLabel === "Today" && v.status === "In Progress") ||
-      state.visits.find((v) => v.visitDateLabel === "Today" && v.status === "Scheduled") ||
-      candidateVisits[0] ||
-      state.visits[0]
+      candidateVisits.find((v) => v.visitDateLabel === "Today" && v.status === "In Progress") ||
+      candidateVisits.find((v) => v.visitDateLabel === "Today" && v.status === "Scheduled") ||
+      candidateVisits[0]
     );
-  }, [state.visits, candidateVisits, selectedVisitId]);
+  }, [candidateVisits, selectedVisitId]);
 
   const client = activeVisit ? getClientById(activeVisit.clientId) : undefined;
   const pendingOfflineRecords = state.offlineEvvQueue.filter((r) => !r.synced);
@@ -75,6 +97,32 @@ export default function ActiveVisitPage() {
     activeVisit?.status === "Completed" ||
     hasQueuedClockIn;
   const hasClockedOut = activeVisit?.status === "Completed" || hasQueuedClockOut;
+
+  const modalVisitModel: Visit | null = activeVisit
+    ? {
+        id: activeVisit.id,
+        clientId: activeVisit.clientId,
+        clientName: client?.name ?? "Assigned Client",
+        clientPhoto: "",
+        address: client?.address ?? "Service Residence",
+        cityStateZip: client?.cityStateZip ?? "Springfield, IL",
+        phone: client?.phone ?? "(217) 555-0100",
+        scheduledStartTime: activeVisit.scheduledStart,
+        scheduledEndTime: activeVisit.scheduledEnd,
+        status:
+          activeVisit.status === "In Progress"
+            ? "In Progress"
+            : activeVisit.status === "Completed"
+              ? "Completed"
+              : "Scheduled",
+        clientCoords: client?.coords ?? { lat: 39.7817, lng: -89.6501 },
+        distanceFromClientMiles: Number((activeVisit.gpsDistanceMeters / 1609.34).toFixed(2)),
+        travelDistanceMiles: 3.4,
+        tasks: activeVisit.tasks,
+        medications: activeVisit.medications,
+        visitNotes: activeVisit.visitNotes,
+      }
+    : null;
 
   const handleClockIn = async () => {
     if (!activeVisit) return;
@@ -103,10 +151,10 @@ export default function ActiveVisitPage() {
     }
   };
 
-  const handleClockOut = async () => {
+  const handleTriggerClockOut = async () => {
     if (!activeVisit) return;
-    if (activeVisit.tasks.some((t) => !t.completed)) {
-      toast.error("Please complete all tasks before clocking out (or use AI Voice Fill).");
+    if (activeVisit.tasks.some((t) => !t.completed && !t.skipped)) {
+      toast.error("Complete or mark skipped reason for all tasks before clocking out.");
       return;
     }
 
@@ -121,19 +169,28 @@ export default function ActiveVisitPage() {
         mileage: 3.4,
       });
       if (rec) {
-        toast.info(
-          `Offline Clock-Out signed (${rec.hmacSignature.slice(0, 18)}...). Ready to sync.`
-        );
+        toast.info(`Offline Clock-Out signed (${rec.hmacSignature.slice(0, 18)}...). Ready to sync.`);
       }
       return;
     }
 
+    setShowEndModal(true);
+  };
+
+  const handleCompleteVisit = (data: EndVisitCompletionPayload) => {
+    if (!activeVisit) return;
+    setShowEndModal(false);
+    const hasSensitive = data.photos.some((p) => p.isSensitive);
     clockOutVisit(activeVisit.id, {
-      notes: activeVisit.visitNotes || "Completed scheduled care tasks safely.",
-      signatureCaptured: true,
-      mileage: 3.4,
+      notes: data.notes,
+      signatureCaptured: Boolean(data.signatureUrl),
+      unableToSignReason: data.unableToSignReason,
+      mileage: data.mileage,
+      vitals: data.vitals,
+      photoCount: data.photos.length,
+      hasSensitivePhotos: hasSensitive,
     });
-    toast.success("Clocked out! EVV, Billing Scrub & Payroll updated automatically.");
+    toast.success("Clocked out! EVV, Billing Scrub & Patient Portal updated.");
   };
 
   const handleSyncOffline = () => {
@@ -155,7 +212,7 @@ export default function ActiveVisitPage() {
     >
       {!activeVisit ? (
         <div className="max-w-3xl mx-auto p-8 text-center text-sm text-slate-500">
-          No active visits available.
+          No assigned visits available. Claim an open shift in Schedule.
         </div>
       ) : (
         <div className="max-w-7xl mx-auto space-y-5 animate-in fade-in duration-500">
@@ -192,26 +249,23 @@ export default function ActiveVisitPage() {
               },
             ]}
             actions={
-              <div className="flex items-center gap-2">
-                <select
-                  value={activeVisit.id}
-                  onChange={(e) => setSelectedVisitId(e.target.value)}
-                  className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#57EAB6]/50"
-                >
-                  {candidateVisits.slice(0, 6).map((v) => (
-                    <option key={v.id} value={v.id} className="text-slate-900">
-                      {getClientById(v.clientId)?.name ?? v.clientId} ({v.scheduledStart})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <select
+                value={activeVisit.id}
+                onChange={(e) => setSelectedVisitId(e.target.value)}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white"
+              >
+                {candidateVisits.map((v) => (
+                  <option key={v.id} value={v.id} className="text-slate-900">
+                    {getClientById(v.clientId)?.name ?? v.clientId} ({v.visitDateLabel} •{" "}
+                    {v.scheduledStart})
+                  </option>
+                ))}
+              </select>
             }
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Left Primary Command Deck (70%) */}
             <div className="lg:col-span-8 space-y-5">
-              {/* EVV Clock Control Deck */}
               <Card className="p-5 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -220,7 +274,7 @@ export default function ActiveVisitPage() {
                       EVV Clock Telemetry &amp; Mode Controls
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Toggle offline cryptographic signing or test 100m geofence exception alerting.
+                      Toggle offline HMAC-SHA256 signing or simulate 100m geofence exception alerting.
                     </p>
                   </div>
                   <Badge variant={activeVisit.evvCompliance === "Exception" ? "warning" : "success"}>
@@ -233,7 +287,7 @@ export default function ActiveVisitPage() {
                     <button
                       type="button"
                       onClick={() => setSimulateOutOfRadius((prev) => !prev)}
-                      className={`px-3.5 py-3 rounded-xl font-semibold cursor-pointer border text-left flex items-center justify-between transition-all ${
+                      className={`min-h-[44px] px-3.5 py-3 rounded-xl font-semibold cursor-pointer border text-left flex items-center justify-between ${
                         simulateOutOfRadius
                           ? "bg-amber-50 text-amber-800 border-amber-300"
                           : "bg-emerald-50 text-emerald-800 border-emerald-300"
@@ -249,14 +303,18 @@ export default function ActiveVisitPage() {
                     <button
                       type="button"
                       onClick={() => setOfflineMode((prev) => !prev)}
-                      className={`px-3.5 py-3 rounded-xl font-semibold cursor-pointer border text-left flex items-center justify-between transition-all ${
+                      className={`min-h-[44px] px-3.5 py-3 rounded-xl font-semibold cursor-pointer border text-left flex items-center justify-between ${
                         offlineMode
                           ? "bg-[#141D3C] text-[#57EAB6] border-[#2A3B75]"
                           : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                       }`}
                     >
                       <span className="flex items-center gap-2">
-                        {offlineMode ? <WifiOff className="w-4 h-4 shrink-0" /> : <ShieldCheck className="w-4 h-4 text-[#6C88FF] shrink-0" />}
+                        {offlineMode ? (
+                          <WifiOff className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <ShieldCheck className="w-4 h-4 text-[#6C88FF] shrink-0" />
+                        )}
                         {offlineMode ? "Offline HMAC Queue ON" : "Online Real-Time EVV"}
                       </span>
                       <span className="text-[10px] font-bold uppercase opacity-80">Switch</span>
@@ -268,7 +326,7 @@ export default function ActiveVisitPage() {
                   <button
                     type="button"
                     onClick={handleClockIn}
-                    className="w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl font-bold text-base sm:text-lg hover:from-emerald-600 hover:to-emerald-700 transition-all flex justify-center items-center gap-2.5 shadow-[0_10px_30px_rgba(16,185,129,0.28)] cursor-pointer"
+                    className="w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl font-bold text-base hover:from-emerald-600 hover:to-emerald-700 flex justify-center items-center gap-2.5 shadow-lg cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-current" />
                     {offlineMode ? "Offline HMAC Clock In" : "Verify GPS & Clock In"}
@@ -282,7 +340,9 @@ export default function ActiveVisitPage() {
                           : "text-emerald-700 bg-emerald-50 border-emerald-200"
                       }`}
                     >
-                      {activeVisit.evvCompliance === "Exception" && <AlertTriangle className="w-4 h-4 shrink-0" />}
+                      {activeVisit.evvCompliance === "Exception" && (
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                      )}
                       <span>
                         {hasQueuedClockIn
                           ? "Clocked in Offline (HMAC-SHA256 Signed — awaiting sync)"
@@ -291,8 +351,8 @@ export default function ActiveVisitPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={handleClockOut}
-                      className="w-full py-4 bg-gradient-to-r from-rose-500 to-red-600 text-white rounded-2xl font-bold text-base sm:text-lg hover:from-rose-600 hover:to-red-700 transition-all flex justify-center items-center gap-2.5 shadow-[0_10px_30px_rgba(239,68,68,0.28)] cursor-pointer"
+                      onClick={handleTriggerClockOut}
+                      className="w-full py-4 bg-gradient-to-r from-rose-500 to-red-600 text-white rounded-2xl font-bold text-base hover:from-rose-600 hover:to-red-700 flex justify-center items-center gap-2.5 shadow-lg cursor-pointer"
                     >
                       <Square className="w-5 h-5 fill-current" />
                       {offlineMode ? "Offline HMAC Clock Out" : "Complete Visit & Clock Out"}
@@ -304,14 +364,13 @@ export default function ActiveVisitPage() {
                       ? "Visit Clock-Out Signed Offline (Pending Sync)"
                       : `Visit Completed & Reconciled (${activeVisit.evvCompliance})`}
                     <div className="text-xs font-medium text-emerald-700 mt-1">
-                      {activeVisit.clockInTime ?? "Offline"} – {activeVisit.clockOutTime ?? "Pending Sync"} • Billing:{" "}
-                      {activeVisit.billingStatus}
+                      {activeVisit.clockInTime ?? "Offline"} –{" "}
+                      {activeVisit.clockOutTime ?? "Pending Sync"} • Billing: {activeVisit.billingStatus}
                     </div>
                   </div>
                 )}
               </Card>
 
-              {/* Interactive Care Plan Task Checklist */}
               <Card
                 className={`p-5 sm:p-6 ${
                   !hasClockedIn || hasClockedOut ? "opacity-60 pointer-events-none" : ""
@@ -323,7 +382,7 @@ export default function ActiveVisitPage() {
                       Care Plan ADL &amp; Safety Checklist ({tasksDone}/{tasksTotal})
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Synchronized directly with RN Care Plan version {client?.carePlanVersion ?? "1.0"}.
+                      Synchronized with RN Care Plan version {client?.carePlanVersion ?? "2.1"}.
                     </p>
                   </div>
                   <button
@@ -332,7 +391,7 @@ export default function ActiveVisitPage() {
                       applyVoiceNoteToVisit(activeVisit.id, "routine_stable");
                       toast.success("AI Voice-to-Care-Note completed matching tasks & vitals.");
                     }}
-                    className="hp-primary-btn text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] hp-primary-btn text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Mic className="w-3.5 h-3.5" /> AI Voice Auto-Fill
                   </button>
@@ -340,13 +399,14 @@ export default function ActiveVisitPage() {
 
                 <div className="space-y-2.5">
                   {activeVisit.tasks.map((task) => (
-                    <div
+                    <button
+                      type="button"
                       key={task.id}
                       onClick={() => toggleVisitTask(activeVisit.id, task.id)}
-                      className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                      className={`w-full min-h-[44px] text-left flex items-center justify-between gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
                         task.completed
                           ? "bg-emerald-50/80 border-emerald-200"
-                          : "bg-slate-50/80 border-slate-200/80 hover:bg-white hover:border-[#6C88FF]/40"
+                          : "bg-slate-50/80 border-slate-200/80 hover:bg-white"
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -364,13 +424,13 @@ export default function ActiveVisitPage() {
                         </span>
                       </div>
                       <Badge variant={task.completed ? "success" : "neutral"}>{task.category}</Badge>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </Card>
 
               {activeVisit.visitNotes && (
-                <Card className="p-5 text-xs text-slate-700 space-y-2 bg-gradient-to-br from-white to-slate-50">
+                <Card className="p-5 text-xs text-slate-700 space-y-2">
                   <div className="font-bold text-slate-900 text-sm flex items-center gap-2">
                     <FileSignature className="w-4 h-4 text-[#6C88FF]" /> Visit Documentation &amp; Vitals
                   </div>
@@ -386,9 +446,7 @@ export default function ActiveVisitPage() {
               )}
             </div>
 
-            {/* Right Context Rail (30%) */}
             <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
-              {/* Cryptographic Offline Queue Vault */}
               <div className="hp-navy-command text-white rounded-2xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#57EAB6] flex items-center gap-1.5">
@@ -399,32 +457,41 @@ export default function ActiveVisitPage() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Offline clock punches are locally signed with WebCrypto HMAC-SHA256 to prevent timestamp tampering when cellular service drops.
+                  Offline clock punches are locally signed with WebCrypto HMAC-SHA256 when cellular service drops.
                 </p>
                 {pendingOfflineRecords.length > 0 && (
                   <button
                     type="button"
                     onClick={handleSyncOffline}
-                    className="w-full py-2.5 rounded-xl bg-[#57EAB6] text-[#141D3C] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-95"
+                    className="w-full min-h-[44px] py-2.5 rounded-xl bg-[#57EAB6] text-[#141D3C] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" /> Sync Signed Records Now
                   </button>
                 )}
               </div>
 
-              {/* Client Clinical Brief */}
+              {/* Scoped Client Safety Brief (replaces /patients/[id] leak) */}
               <Card className="p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                    <HeartPulse className="w-4 h-4 text-rose-500" /> Client Safety &amp; Plan
+                    <HeartPulse className="w-4 h-4 text-rose-500" /> Client Safety Brief
                   </h3>
                   {client && (
-                    <Link
-                      href={`/patients/${client.id}`}
-                      className="text-xs font-semibold text-[#3F5BD9] hover:underline flex items-center gap-0.5"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowBriefModal(true);
+                        logAuditEvent({
+                          action: "VIEW_PHI",
+                          resourceType: "Client",
+                          resourceId: client.id,
+                          summary: `Caregiver opened scoped safety brief for ${client.id}.`,
+                        });
+                      }}
+                      className="text-xs font-semibold text-[#3F5BD9] hover:underline cursor-pointer"
                     >
-                      360 Chart <ArrowUpRight className="w-3.5 h-3.5" />
-                    </Link>
+                      Care Goals &amp; Brief
+                    </button>
                   )}
                 </div>
 
@@ -436,8 +503,8 @@ export default function ActiveVisitPage() {
                     </Badge>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Payer / Service</span>
-                    <span className="font-semibold text-slate-800">{client?.payer ?? "Medicaid"}</span>
+                    <span className="text-slate-500">Service</span>
+                    <span className="font-semibold text-slate-800">{client?.serviceName ?? "Personal Care"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">EVV Window</span>
@@ -452,7 +519,10 @@ export default function ActiveVisitPage() {
                     Medication Reminders ({activeVisit.medications.length})
                   </div>
                   {activeVisit.medications.map((med) => (
-                    <div key={med.id} className="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100 text-xs">
+                    <div
+                      key={med.id}
+                      className="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100 text-xs"
+                    >
                       <div className="font-semibold text-slate-900">
                         {med.medicationName} ({med.dosage})
                       </div>
@@ -461,6 +531,89 @@ export default function ActiveVisitPage() {
                   ))}
                 </div>
               </Card>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modalVisitModel && (
+        <EndVisitModal
+          isOpen={showEndModal}
+          visit={modalVisitModel}
+          onClose={() => setShowEndModal(false)}
+          onComplete={handleCompleteVisit}
+        />
+      )}
+
+      {/* Scoped Client Safety Brief Modal */}
+      {showBriefModal && client && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowBriefModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white rounded-2xl p-6 border border-slate-200 shadow-2xl space-y-4 text-xs"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">{client.name}</h3>
+                <p className="text-slate-500">
+                  {client.mrn} • {client.serviceName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBriefModal(false)}
+                aria-label="Close safety brief"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Phone:</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-slate-900">
+                    {showPhone ? client.phone : maskCaregiverPhone(client.phone)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPhone((p) => !p)}
+                    className="text-brand-teal font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {showPhone ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                    {showPhone ? "Hide" : "Reveal"}
+                  </button>
+                </div>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Address:</span>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    `${client.address}, ${client.cityStateZip}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-brand-teal hover:underline inline-flex items-center gap-1"
+                >
+                  <Navigation className="w-3 h-3" /> {client.address}
+                </a>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="font-bold text-slate-700 uppercase">Active Care Plan Goals</div>
+              <ul className="space-y-1 text-slate-700">
+                {(client.carePlanGoals ?? [
+                  "Safe ambulation & fall-free home environment",
+                  "Medication reminders & daily hydration",
+                ]).map((g, idx) => (
+                  <li key={idx}>• {g}</li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>

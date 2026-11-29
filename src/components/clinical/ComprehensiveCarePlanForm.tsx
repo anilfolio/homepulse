@@ -15,6 +15,7 @@ import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 type ConfidenceLevel = "high" | "review" | "missing";
 
 interface ComprehensiveCarePlanFormProps {
+  patientId?: string;
   isHybridMode?: boolean;
   hoveredFieldId?: string | null;
   showDictationMics?: boolean;
@@ -31,6 +32,7 @@ type FormSectionId =
   | "monitoring" | "preferences" | "summary";
 
 export function ComprehensiveCarePlanForm({
+  patientId,
   isHybridMode = false,
   hoveredFieldId = null,
   showDictationMics = false,
@@ -49,20 +51,56 @@ export function ComprehensiveCarePlanForm({
   const [nutritionAreas, setNutritionAreas] = useState(['Diet / Meal Pattern', 'Appetite', 'Weight / Weight Change', 'Hydration / Fluid Intake', 'Swallowing / Aspiration Concerns', 'Feeding Assistance', 'Dietary Restrictions / Preferences', 'Bowel Function', 'Bladder / Continence']);
   const [safetyRisks, setSafetyRisks] = useState(['Falls', 'Skin Integrity', 'Medication Safety', 'Infection', 'Wandering / Elopement', 'Home Safety', 'Nutrition / Dehydration', 'Other']);
   const [needsList, setNeedsList] = useState([1, 2, 3, 4, 5]);
-  const [goalsList, setGoalsList] = useState(['Eleanor ambulates safely with walker and one-person assist within 4 weeks', 'Zero fall incidents during care hours (Ongoing)', 'Medication adherence 100% via caregiver reminder system']);
+  const [selectedPatient, setSelectedPatient] = useState<string>(() => patientId || state.clients[0]?.id || "cl-eleanor");
+
+  const resolvedPatientId = selectedPatient || patientId || state.clients[0]?.id || "";
+  const selectedClient = state.clients.find((c) => c.id === resolvedPatientId) ?? state.clients[0];
+  const clientVisits = state.visits.filter((v) => v.clientId === selectedClient?.id);
+  const clientMeds = Array.from(
+    new Set(
+      clientVisits.flatMap((v) =>
+        v.medications.map((m) => `${m.medicationName} ${m.dosage} (${m.scheduleTime})`)
+      )
+    )
+  );
+
+  const [goalsByClient, setGoalsByClient] = useState<Record<string, string[]>>({});
+  const [instructionsByClient, setInstructionsByClient] = useState<Record<string, string[]>>({});
+
+  const defaultGoals = selectedClient?.carePlanGoals?.length
+    ? selectedClient.carePlanGoals
+    : [
+        `${selectedClient?.name ?? "Client"} ambulates safely with assistive device (${selectedClient?.fallRiskLevel ?? "Medium"} fall risk protocol)`,
+        "Zero preventable fall incidents during care hours (Ongoing)",
+        "100% medication adherence via caregiver reminder verification",
+      ];
+  const goalsList = (selectedClient && goalsByClient[selectedClient.id]) || defaultGoals;
+  const setGoalsList = (next: string[]) => {
+    if (!selectedClient) return;
+    setGoalsByClient((prev) => ({ ...prev, [selectedClient.id]: next }));
+  };
+
+  const defaultInstructions = [
+    `Safety & Transfer Protocol: Follow ${selectedClient?.fallRiskLevel ?? "Standard"} fall risk precautions during ambulation and transfers.`,
+    `Service Focus (${selectedClient?.serviceName ?? "Personal Care"}): Verify ADL completion and hydration intake before shift end.`,
+    "Medication Support: Provide scheduled medication reminders and document response in EVV MAR.",
+  ];
+  const caregiverInstructions =
+    (selectedClient && instructionsByClient[selectedClient.id]) || defaultInstructions;
+  const setCaregiverInstructions = (next: string[]) => {
+    if (!selectedClient) return;
+    setInstructionsByClient((prev) => ({ ...prev, [selectedClient.id]: next }));
+  };
+
   const [interventionsList, setInterventionsList] = useState(['Personal Care', 'Mobility', 'Nutrition', 'Medication', 'Safety']);
-  const [caregiverInstructions, setCaregiverInstructions] = useState(['Morning Routine: Assist with transfer from bed. Do NOT allow ambulation without walker + caregiver at arm\'s length.', 'Assist with bathing (shower chair in place by day 3).', 'Medication Support: Administer medication reminder only — caregiver does not administer Eliquis.']);
   const [teamRoles, setTeamRoles] = useState(['Primary Care Provider', 'Specialist', 'Nurse / Clinician', 'Care Coordinator', 'Caregiver', 'Therapist', 'Family / Representative', 'Other']);
   const [scheduleTimes, setScheduleTimes] = useState(['Morning', 'Midday', 'Afternoon', 'Evening', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Weekend', 'As Needed']);
   const [outcomeAreas, setOutcomeAreas] = useState(['Functional Status', 'Health / Symptoms', 'Safety', 'Goal Achievement', 'Caregiver Capacity']);
   const [preferencesList, setPreferencesList] = useState(['Daily Routine', 'Care Preferences', 'Food / Dietary Preferences', 'Communication Preferences', 'Personal / Cultural Preferences', 'Activities / Interests', 'Family Involvement', 'Privacy / Dignity', 'Other']);
   const [approvalsList, setApprovalsList] = useState(['Patient / Representative', 'Caregiver', 'Care Coordinator', 'Nurse / Clinician', 'Other']);
-  const [selectedPatient, setSelectedPatient] = useState(state.clients[0]?.id ?? "cl-eleanor");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-
-  const selectedClient = state.clients.find((c) => c.id === selectedPatient) ?? state.clients[0];
 
   const sections = [
     { id: "id", label: "Patient Identification", icon: User },
@@ -98,7 +136,8 @@ export function ComprehensiveCarePlanForm({
             ...adlsList.slice(0, 3).map((a) => `Care Plan ADL: ${a}`),
             ...caregiverInstructions.slice(0, 2),
           ],
-          medicationReminders: ["Eliquis 5mg BID (Verify Compliance)", "Lisinopril 10mg Daily"],
+          medicationReminders:
+            clientMeds.length > 0 ? clientMeds : ["Scheduled Maintenance Medication Verify"],
         });
         toast.success(
           `Care Plan synced to ${selectedClient?.name ?? "client"} (${syncedCount} active/upcoming visit(s) updated).`

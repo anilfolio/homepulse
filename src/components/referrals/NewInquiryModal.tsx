@@ -2,11 +2,12 @@ import React, { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { UploadCloud, Upload, Mic, MapPin, CheckCircle2, AlertTriangle } from "lucide-react";
 import { cn } from "@/components/ui/Card";
+import type { Referral } from "./types";
 
 interface NewInquiryModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit?: (referral: any) => void;
+  onSubmit?: (referral: Referral) => void;
 }
 
 const SectionBadge = ({ number, title, optional = false }: { number: number; title: string; optional?: boolean }) => (
@@ -101,7 +102,7 @@ export function NewInquiryModal({ isOpen, onClose, onSubmit }: NewInquiryModalPr
     const clientName = formData.get('clientName') as string || 'Unknown Patient';
     const clientInitials = clientName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
 
-    const newReferral: any = {
+    const newReferral: Referral = {
       id: 'ref-' + Math.random().toString(36).substring(2, 9),
       workflowType: 'Inquiry',
       clientName,

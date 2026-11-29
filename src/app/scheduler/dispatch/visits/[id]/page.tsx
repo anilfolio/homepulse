@@ -173,9 +173,9 @@ export default function VisitDetailsPage() {
                 </div>
                 {client && (
                   <Link
-                    href={`/patients/${client.id}`}
+                    href="/scheduler/patients/list"
                     className="p-2 text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-full transition-colors"
-                    title="Open 360 Patient Hub"
+                    title="Open Scheduler Patient Census"
                   >
                     <User className="w-5 h-5" />
                   </Link>
@@ -252,7 +252,7 @@ export default function VisitDetailsPage() {
           <Card className="p-4 bg-white/80 backdrop-blur-xl border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl">
             <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2 mb-3">
               <FileText className="w-4 h-4 text-amber-500" />
-              Service Notes & Required Skills
+              Dispatch Logistics &amp; Required Skills
             </h2>
             <div className="flex flex-wrap gap-1.5 mb-3">
               <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
@@ -265,7 +265,7 @@ export default function VisitDetailsPage() {
               ))}
             </div>
             <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl text-sm text-slate-700 leading-relaxed min-h-[90px]">
-              {visit.visitNotes || "Follow standard agency ADL/IADL care plan tasks and verify EVV geofence upon arrival."}
+              {visit.dispatchInstructions || visit.exceptionDetail || "Standard dispatch logistics — verify arrival and geofence within approved window."}
             </div>
           </Card>
         </div>

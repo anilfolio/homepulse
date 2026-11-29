@@ -1,29 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { FileUp, FileDown, CheckCircle, Play, Sparkles, Download } from "lucide-react";
 import { clsx } from "clsx";
 import { toast } from "sonner";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
-
-interface BatchEntry {
-  id: string;
-  type: string;
-  count: number;
-  amount: number;
-  status: string;
-  date: string;
-  provider: string;
-}
-
-interface EraEntry {
-  id: string;
-  amount: number;
-  paidCount: number;
-  deniedCount: number;
-  date: string;
-}
 
 export function ClaimBatchManager() {
   const {
@@ -33,8 +15,8 @@ export function ClaimBatchManager() {
     reconcileEra835Batch,
   } = useAgencyStore();
 
-  const [batches, setBatches] = useState<BatchEntry[]>([]);
-  const [eras, setEras] = useState<EraEntry[]>([]);
+  const batches = state.billingBatches;
+  const eras = state.billingEras;
 
   const readyDraftClaims = state.claims.filter(
     (c) => c.status === "Draft" && c.scrubStatus === "Passed"
@@ -62,18 +44,6 @@ export function ClaimBatchManager() {
       return;
     }
 
-    setBatches((prev) => [
-      {
-        id: res.batchId,
-        type: "X12 837P Professional",
-        count: res.count,
-        amount: res.totalAmount,
-        status: "Transmitted",
-        date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        provider: "Waystar EDI",
-      },
-      ...prev,
-    ]);
     toast.success(`Transmitted ${res.batchId}`, {
       description: `${res.count} claim(s) · $${res.totalAmount.toLocaleString()} sent to clearinghouse.`,
     });
@@ -85,16 +55,6 @@ export function ClaimBatchManager() {
       toast.info("No Submitted or Pending claims awaiting 835 ERA posting.");
       return;
     }
-    setEras((prev) => [
-      {
-        id: `ERA-835-${Math.floor(100 + Math.random() * 899)}`,
-        amount: res.totalPaid,
-        paidCount: res.paidCount,
-        deniedCount: res.deniedCount,
-        date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      },
-      ...prev,
-    ]);
     toast.success("835 ERA Auto-Posting Complete", {
       description: `${res.paidCount} Paid ($${res.totalPaid.toLocaleString()}) · ${res.deniedCount} routed to Denial Queue.`,
     });

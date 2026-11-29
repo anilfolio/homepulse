@@ -24,14 +24,21 @@ interface ClaimDetailPanelProps {
 }
 
 export function ClaimDetailPanel({ claim, onClose }: ClaimDetailPanelProps) {
-  const { state, generateAiAppealDraft, moveClaimStatus, updateClaim, deleteClaim } =
-    useAgencyStore();
+  const {
+    state,
+    generateAiAppealDraft,
+    moveClaimStatus,
+    updateClaim,
+    deleteClaim,
+    postPatientResponsibilityInvoice,
+  } = useAgencyStore();
   const liveClaim = state.claims.find((c) => c.id === claim.id) ?? claim;
   const [appealText, setAppealText] = useState(liveClaim.appealDraft ?? "");
   const [isEditing, setIsEditing] = useState(false);
   const [editAmount, setEditAmount] = useState(String(liveClaim.amount));
   const [editServiceCode, setEditServiceCode] = useState(liveClaim.serviceCode);
   const [editAuthNumber, setEditAuthNumber] = useState(liveClaim.authNumber);
+  const [copayAmount, setCopayAmount] = useState("35");
 
   const patientName = liveClaim.patientName;
   const initials = patientName
@@ -275,6 +282,49 @@ export function ClaimDetailPanel({ claim, onClose }: ClaimDetailPanelProps) {
                 <div className="text-[11px] text-slate-500">Auto-attached from EVV Store</div>
               </div>
               <Paperclip className="w-4 h-4 text-slate-400 shrink-0" />
+            </div>
+
+            {/* Patient Copay / Responsibility -> Private-Pay & Client Portal Sync */}
+            <div className="p-3 rounded-xl border border-indigo-200 bg-indigo-50/60 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800">
+                  Patient Responsibility / Copay Statement
+                </span>
+                <span className="text-[10px] font-semibold text-indigo-700 bg-white px-2 py-0.5 rounded-full border border-indigo-200">
+                  Syncs to Portal
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  value={copayAmount}
+                  onChange={(e) => setCopayAmount(e.target.value)}
+                  className="w-24 px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const parsed = Number.parseFloat(copayAmount);
+                    if (!Number.isFinite(parsed) || parsed <= 0) {
+                      toast.error("Enter a valid dollar amount.");
+                      return;
+                    }
+                    const inv = postPatientResponsibilityInvoice({
+                      claimId: liveClaim.id,
+                      amount: parsed,
+                    });
+                    if (inv) {
+                      toast.success(
+                        `Issued ${inv.id} ($${inv.amount.toFixed(2)}) to Private Pay & Client Portal.`
+                      );
+                    }
+                  }}
+                  className="flex-1 py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                >
+                  Bill Patient Responsibility
+                </button>
+              </div>
             </div>
           </div>
 

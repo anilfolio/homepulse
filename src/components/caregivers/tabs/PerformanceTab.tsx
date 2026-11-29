@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useSyncExternalStore } from "react";
 import { Caregiver } from "@/lib/caregivers/mockData";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { Star, TrendingUp, MessageCircle, ShieldAlert } from "lucide-react";
+import { Star, TrendingUp, ShieldAlert } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
 const performanceData = [
@@ -21,11 +21,11 @@ interface PerformanceTabProps {
 }
 
 export function PerformanceTab({ caregiver, onViewFeedback }: PerformanceTabProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   return (
     <div className="space-y-4">
@@ -139,7 +139,7 @@ export function PerformanceTab({ caregiver, onViewFeedback }: PerformanceTabProp
                 </div>
                 <span className="text-xs text-slate-500">2 days ago</span>
               </div>
-              <p className="text-xs text-slate-700 italic">"Elena is wonderful with my husband. She is patient and always on time. We couldn't ask for better care."</p>
+              <p className="text-xs text-slate-700 italic">&ldquo;Elena is wonderful with my husband. She is patient and always on time. We couldn&apos;t ask for better care.&rdquo;</p>
               <div className="mt-2 text-xs font-medium text-slate-500">- Family of Robert Hayes</div>
             </div>
 
@@ -154,7 +154,7 @@ export function PerformanceTab({ caregiver, onViewFeedback }: PerformanceTabProp
                 </div>
                 <span className="text-xs text-slate-500">Last week</span>
               </div>
-              <p className="text-xs text-slate-700 italic">"Very professional and knowledgeable. Helped with medication organization perfectly."</p>
+              <p className="text-xs text-slate-700 italic">&ldquo;Very professional and knowledgeable. Helped with medication organization perfectly.&rdquo;</p>
               <div className="mt-2 text-xs font-medium text-slate-500">- Mary Johnson</div>
             </div>
           </div>

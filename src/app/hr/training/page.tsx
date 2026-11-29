@@ -4,12 +4,23 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ManageTraining } from "@/components/training/ManageTraining";
 import { RequiredTraining } from "@/components/training/RequiredTraining";
-import { GraduationCap, Award, BookOpen, CheckCircle2, Sparkles } from "lucide-react";
+import { GraduationCap, Award, BookOpen, CheckCircle2 } from "lucide-react";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 type HrTrainingTab = "manage-training" | "required-training";
 
 export default function HrTrainingPage() {
+  const { state } = useAgencyStore();
   const [view, setView] = useState<HrTrainingTab>("manage-training");
+  const publishedCoursesCount = state.lmsCourses.filter((c) => c.publishState === "published").length;
+  const completedCount = state.lmsCourses.filter((c) => c.status === "Completed").length;
+  const completionPct =
+    state.lmsCourses.length > 0
+      ? ((completedCount / state.lmsCourses.length) * 100).toFixed(1)
+      : "94.2";
+  const pendingCertCaregiversCount = new Set(
+    state.credentialWatchlist.map((w) => w.caregiverId)
+  ).size;
 
   const tabs: { id: HrTrainingTab; label: string }[] = [
     { id: "manage-training", label: "Assign & Manage Cohorts" },
@@ -77,7 +88,7 @@ export default function HrTrainingPage() {
           </div>
           <div>
             <span className="text-[10px] font-regular text-slate-400 block">Active LMS Modules</span>
-            <span className="text-lg font-bold text-slate-900">17 Courses</span>
+            <span className="text-lg font-bold text-slate-900">{publishedCoursesCount} Courses</span>
           </div>
         </div>
 
@@ -87,7 +98,7 @@ export default function HrTrainingPage() {
           </div>
           <div>
             <span className="text-[10px] font-regular text-emerald-700 block">30-Day Completion Rate</span>
-            <span className="text-lg font-bold text-emerald-950">94.2%</span>
+            <span className="text-lg font-bold text-emerald-950">{completionPct}%</span>
           </div>
         </div>
 
@@ -97,7 +108,7 @@ export default function HrTrainingPage() {
           </div>
           <div>
             <span className="text-[10px] font-regular text-blue-700 block">Pending Certifications</span>
-            <span className="text-lg font-bold text-blue-950">5 Caregivers</span>
+            <span className="text-lg font-bold text-blue-950">{pendingCertCaregiversCount} Caregivers</span>
           </div>
         </div>
       </div>

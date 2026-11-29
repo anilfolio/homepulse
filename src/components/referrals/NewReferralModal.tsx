@@ -3,11 +3,12 @@ import { Modal } from "@/components/ui/Modal";
 import { UploadCloud, Upload, ShieldCheck, Mic, MapPin, CheckCircle2, AlertTriangle, Search } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/components/ui/Card";
+import type { Referral } from "./types";
 
 interface NewReferralModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit?: (referral: any) => void;
+  onSubmit?: (referral: Referral) => void;
 }
 
 const SectionBadge = ({ number, title, optional = false }: { number: number; title: string; optional?: boolean }) => (
@@ -135,7 +136,7 @@ export function NewReferralModal({ isOpen, onClose, onSubmit }: NewReferralModal
     const clientName = formData.get('clientName') as string || 'Unknown Patient';
     const clientInitials = clientName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
 
-    const newReferral: any = {
+    const newReferral: Referral = {
       id: 'ref-' + Math.random().toString(36).substring(2, 9),
       workflowType: 'Referral',
       clientName,

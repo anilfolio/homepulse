@@ -1,5 +1,6 @@
 import { AuditEvent, EVVComplianceStatus, EVVMethod, ExceptionCategory, VisitStatus } from "@/app/evv-monitoring/types";
 import { Referral } from "@/components/referrals/types";
+import type { Audit, Finding } from "@/components/quality/mockData";
 import {
   PartnerOrganization,
   PartnerTeamMember,
@@ -7,7 +8,7 @@ import {
 } from "@/lib/partner/types";
 import { StateDeadlineIncident } from "@/lib/mock-data/compliance-dashboard";
 import { VerificationQueueItem } from "@/types/compliance";
-import { ActionQueueItem, Candidate, CredentialWatchItem } from "@/types/hr";
+import { ActionQueueItem, Candidate, CredentialWatchItem, RetentionPulseData } from "@/types/hr";
 import { Incident } from "@/types/incidents";
 
 export interface GeoCoords {
@@ -30,6 +31,8 @@ export interface AgencyCaregiver {
   homeCoords: GeoCoords;
   complianceValid: boolean;
   certExpiresInDays: number;
+  hrStatus?: "Active" | "Onboarding" | "Leave of Absence" | "Terminated";
+  hrStatusReason?: string;
 }
 
 export interface AgencyClient {
@@ -231,14 +234,26 @@ export interface AgencyShiftVisit {
   tasks: AgencyVisitTask[];
   medications: AgencyMedicationItem[];
   visitNotes?: string;
+  dispatchInstructions?: string;
+  rnCoSignedBy?: string;
+  rnCoSignedAt?: string;
+  rnReviewNote?: string;
   vitals?: {
     bp?: string;
     hr?: string;
     temp?: string;
+    pain?: string;
   };
+  photoCount?: number;
+  hasSensitivePhotos?: boolean;
   signatureCaptured?: boolean;
   unableToSignReason?: string;
   mileageRecorded?: number;
+  // Patient Portal Visit Confirmation & EVV Sign-off
+  patientConfirmed?: boolean;
+  patientConfirmedAt?: string;
+  patientEvvSigned?: boolean;
+  patientEvvSignedAt?: string;
   // Billing Link
   billingStatus: "Hold" | "Pending Review" | "Cleared" | "Billed";
   billingHoldReason?: string;
@@ -304,6 +319,11 @@ export interface AgencyClinicalEscalation {
   timeReported: string;
   type: "condition_change" | "reassessment_request" | "urgent_question";
   linkedIncidentId?: string;
+  status?: "open" | "triaging" | "md_notified" | "resolved";
+  sbarNote?: string;
+  actionTaken?: string;
+  triagedBy?: string;
+  triagedAt?: string;
 }
 
 export interface AgencyCarePlanReview {
@@ -321,6 +341,11 @@ export interface AgencyCarePlanReview {
   status: "approaching" | "overdue" | "completed";
   signedBy?: string;
   signedAt?: string;
+  poaSignedBy?: string;
+  poaSignedAt?: string;
+  mdCoSignStatus?: "Pending" | "Signed";
+  mdName?: string;
+  mdSignedAt?: string;
   linkedReferralId?: string;
 }
 
@@ -333,6 +358,9 @@ export interface AgencySupervisoryVisit {
   visitType: "initial_30" | "periodic_60" | "annual_unannounced" | "post_incident";
   status: "scheduled" | "overdue" | "pending_scheduling" | "completed";
   location: string;
+  fieldNotes?: string;
+  competencyScore?: number;
+  completedAt?: string;
 }
 
 export interface AgencyLmsCourse {
@@ -391,6 +419,289 @@ export interface BriefingActionItem {
   route: string;
 }
 
+export interface PortalDocumentItem {
+  id: string;
+  clientId: string;
+  name: string;
+  date: string;
+  type: "PDF" | "IMG" | "DOCX";
+  category:
+    | "Care Plan Summary"
+    | "Signed Agreements"
+    | "Invoices & Receipts"
+    | "Insurance Information"
+    | "Other Documents";
+  needsSignature: boolean;
+  signedAt?: string;
+  signedBy?: string;
+  fileSizeLabel?: string;
+  summaryText?: string;
+}
+
+export interface PortalFeedbackEntry {
+  id: string;
+  clientId: string;
+  date: string;
+  rating: number;
+  category: string;
+  type: "feedback" | "complaint";
+  status: "Submitted" | "Being Reviewed" | "Resolved";
+  description: string;
+  requestCallback?: boolean;
+  attachmentName?: string;
+}
+
+export interface PortalVisitFeedback {
+  visitId: string;
+  rating: number;
+  note: string;
+  submittedAt: string;
+}
+
+export interface PortalPaymentMethod {
+  id: string;
+  brand: "Visa" | "Mastercard" | "Amex" | "ACH";
+  last4: string;
+  expiry: string;
+  cardholderName: string;
+  isDefault: boolean;
+}
+
+export interface PortalTodoItem {
+  id: string;
+  clientId: string;
+  text: string;
+  dueDate: string;
+  completed: boolean;
+  category: "medication" | "document" | "appointment" | "safety";
+}
+
+export interface PortalFamilyMemberAccess {
+  id: string;
+  clientId: string;
+  name: string;
+  relationship: string;
+  accessLevel: "Full Access" | "Read Only" | "Billing Only";
+  email: string;
+  lastActive: string;
+}
+
+export interface PortalScheduleRequest {
+  id: string;
+  clientId: string;
+  visitId?: string;
+  requestType: "reschedule" | "cancel" | "preferred_caregiver" | "general";
+  preferredDate?: string;
+  preferredTimeWindow?: string;
+  reason: string;
+  status: "Pending Dispatch" | "Reviewed" | "Approved" | "Declined";
+  createdAtLabel: string;
+  reviewerNote?: string;
+  reviewedAtLabel?: string;
+}
+
+export interface SchedulerSettingsConfig {
+  maxTravelRadius: string;
+  skillWeight: "Strict" | "Flexible";
+  rankingWeight: "Proximity" | "OvertimeAvoidance" | "Rating" | "Balanced";
+  overtimeWarning: string;
+  callOffSms: boolean;
+  callOffSound: boolean;
+  unfilledUrgencyHours: string;
+  availabilityReminders: boolean;
+  primaryRegion: string;
+  crossTerritoryApproval: "Auto-Approve" | "Manager Approval" | "Require Sign-off";
+  name: string;
+  title: string;
+  email: string;
+  phone: string;
+}
+
+export interface IntakeSettingsConfig {
+  autoTriage: "Enabled" | "Disabled";
+  defaultAssignee: "Round Robin" | "Assign to Me" | "Unassigned";
+  pipelineUrgency: string;
+  newReferralSms: boolean;
+  missingDocAlert: boolean;
+  assessmentReminderHours: string;
+  defaultAssessmentDuration: string;
+  autoAssignRN: "Yes" | "No";
+  name: string;
+  title: string;
+  email: string;
+  phone: string;
+}
+
+export interface HrSettingsConfig {
+  name: string;
+  title: string;
+  phone: string;
+  email: string;
+  department: string;
+  officeLocation: string;
+  emailApplicants: boolean;
+  emailPayroll: boolean;
+  pushUrgent: boolean;
+  pushMessages: boolean;
+  language: string;
+  timeZone: string;
+  theme: string;
+}
+
+export type HrSeparationEntry = RetentionPulseData["recentSeparations"][number];
+
+export interface BillingSettingsConfig {
+  agencyName: string;
+  contactName: string;
+  phone: string;
+  email: string;
+  address: string;
+  invoiceTerm: string;
+  autoGenerate: boolean;
+  lateFee: string;
+  invoicePrefix: string;
+  gateway: string;
+  autoCharge: boolean;
+  acceptCreditCards: boolean;
+  acceptACH: boolean;
+  taxId: string;
+  npiNumber: string;
+  taxonomyCode: string;
+  emailNewInvoices: boolean;
+  emailOverdue: boolean;
+  emailPaymentReceived: boolean;
+  emailDenials: boolean;
+}
+
+export interface Billing837BatchEntry {
+  id: string;
+  type: string;
+  count: number;
+  amount: number;
+  status: string;
+  date: string;
+  provider: string;
+}
+
+export interface Billing835EraEntry {
+  id: string;
+  amount: number;
+  paidCount: number;
+  deniedCount: number;
+  date: string;
+}
+
+export interface FieldSupervisorSettingsConfig {
+  name: string;
+  title: string;
+  email: string;
+  phone: string;
+  territoryName: string;
+  unannouncedTargetPct: string;
+  supervisoryCadenceDays: string;
+  evvExceptionAlertMinutes: string;
+  autoEscalateUrgentFindings: boolean;
+  emailEvvExceptions: boolean;
+  smsUrgentIncidents: boolean;
+  pushCarePlanAlerts: boolean;
+}
+
+export interface FieldCoachingNoteEntry {
+  id: string;
+  caregiverId: string;
+  caregiverName: string;
+  note: string;
+  author: string;
+  createdAtLabel: string;
+}
+
+export interface PortalUserPreferences {
+  language: string;
+  fontSize: "Medium (Standard)" | "Large (High Readability)" | "Extra Large";
+  highContrast: boolean;
+  timezone: string;
+  autopayEnabled: boolean;
+  preferredCaregiverName?: string;
+  smsShiftAlerts: boolean;
+  smsEmergency: boolean;
+  pushVisitReminders: boolean;
+  pushCarePlan: boolean;
+  pushSupervisorNotes: boolean;
+  emailStatements: boolean;
+  emailCareSummary: boolean;
+}
+
+export interface CaregiverTimeOffEntry {
+  id: string;
+  caregiverId: string;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  status: "Pending" | "Approved" | "Denied";
+  submittedAt: string;
+  reviewerNote?: string;
+}
+
+export interface CaregiverPreferences {
+  email: string;
+  phone: string;
+  address: string;
+  emergencyContact: string;
+  maxTravelRadius: string;
+  gpsAccuracy: "high" | "standard";
+  geofenceRadius: number;
+  autoOfflineSync: boolean;
+  quickPin: string;
+  pushUrgent: boolean;
+  pushNotes: boolean;
+  smsShiftReminders: boolean;
+  smsOpenShifts: boolean;
+  emailPaystubs: boolean;
+  emailLmsExpiry: boolean;
+  twoFactorEnabled: boolean;
+  language: string;
+  fontSize: "Medium (Standard)" | "Large (High Readability)" | "Extra Large";
+  highContrast: boolean;
+  tbClearanceUploaded: boolean;
+  tbClearanceUploadedAt?: string;
+}
+
+export interface CaregiverPayStubEntry {
+  id: string;
+  caregiverId: string;
+  payPeriod: string;
+  payDate: string;
+  regularHours: number;
+  otHours: number;
+  grossPay: number;
+  netPay: number;
+  mileageAmount: number;
+  status: "Paid" | "Processing";
+}
+
+export interface ClinicalSettingsConfig {
+  defaultAssessmentFreq: string;
+  requireCarePlanSig: boolean;
+  autoSaveNotes: boolean;
+  incidentRouting: string;
+  requireSupervisorSignoff: boolean;
+  auditFrequency: string;
+  enableCriticalAlerts: boolean;
+  bpHighSystolic: string;
+  bpLowSystolic: string;
+  allowMedAdmin: boolean;
+  allowAssessmentEdit: boolean;
+  emailNewIncidents: boolean;
+  emailMissedVisits: boolean;
+  emailCriticalVitals: boolean;
+}
+
+export interface AgencyQaFinding extends Finding {
+  correctiveNote?: string;
+}
+
+export type AgencyQaAudit = Audit;
+
 export interface AgencyStoreState {
   caregivers: AgencyCaregiver[];
   clients: AgencyClient[];
@@ -419,6 +730,39 @@ export interface AgencyStoreState {
   // Role 1: Partner Organization & Team
   partnerOrg: PartnerOrganization;
   partnerTeamMembers: PartnerTeamMember[];
+  // Patient & Family Portal Live State
+  portalDocuments: PortalDocumentItem[];
+  portalFeedback: PortalFeedbackEntry[];
+  portalVisitFeedback: Record<string, PortalVisitFeedback>;
+  portalPaymentMethods: PortalPaymentMethod[];
+  portalTodos: PortalTodoItem[];
+  portalFamilyMembers: PortalFamilyMemberAccess[];
+  portalScheduleRequests: PortalScheduleRequest[];
+  portalPreferences: PortalUserPreferences;
+  // Caregiver Portal Live State
+  caregiverAvailability: Record<string, boolean>;
+  caregiverTimeOff: CaregiverTimeOffEntry[];
+  caregiverPreferences: CaregiverPreferences;
+  caregiverPayStubs: CaregiverPayStubEntry[];
+  // Clinical Supervisor / RN & QA Live State
+  clinicalSettings: ClinicalSettingsConfig;
+  qaAudits: AgencyQaAudit[];
+  qaFindings: AgencyQaFinding[];
+  // Scheduler & Cross-Role Dispatch State
+  schedulerSettings: SchedulerSettingsConfig;
+  pausedRecurringClientIds: string[];
+  // Intake Coordinator Live State
+  intakeSettings: IntakeSettingsConfig;
+  // HR Operations & Retention Live State
+  hrSettings: HrSettingsConfig;
+  hrSeparations: HrSeparationEntry[];
+  // Billing & Revenue Cycle Live State
+  billingSettings: BillingSettingsConfig;
+  billingBatches: Billing837BatchEntry[];
+  billingEras: Billing835EraEntry[];
+  // Field Supervisor Live State
+  fieldSupervisorSettings: FieldSupervisorSettingsConfig;
+  fieldCoachingNotes: FieldCoachingNoteEntry[];
   lastUpdatedAt: string;
 }
 

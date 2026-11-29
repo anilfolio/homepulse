@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ClipboardList,
@@ -17,15 +17,37 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { useAuth } from "@/hooks/useAuth";
+import { getCaregiverAssignedClients, resolveActiveCaregiver } from "@/lib/caregiver/caregiverScope";
 import { toast } from "sonner";
 
 type FormSection = "physical" | "environment" | "social" | "careplan" | "signoff";
 
 export function AssessmentForm() {
   const { state, syncCarePlanToClientVisits, logAuditEvent } = useAgencyStore();
+  const { currentUser } = useAuth();
+  const isCaregiver = currentUser?.role === "CAREGIVER";
+
+  const activeCaregiver = useMemo(
+    () => resolveActiveCaregiver(currentUser, state.caregivers),
+    [currentUser, state.caregivers]
+  );
+
+  const availableClients = useMemo(
+    () =>
+      isCaregiver
+        ? getCaregiverAssignedClients(state.visits, state.clients, activeCaregiver?.id)
+        : state.clients,
+    [isCaregiver, state.visits, state.clients, activeCaregiver?.id]
+  );
+
   const [activeSection, setActiveSection] = useState<FormSection>("physical");
   const [stateConfig, setStateConfig] = useState("generic"); // e.g., "generic", "NY", "CA"
-  const [selectedPatient, setSelectedPatient] = useState(() => state.clients[0]?.id ?? "");
+  const [selectedPatient, setSelectedPatient] = useState(() => availableClients[0]?.id ?? "");
+
+  const effectiveSelectedPatient = availableClients.some((c) => c.id === selectedPatient)
+    ? selectedPatient
+    : (availableClients[0]?.id ?? "");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -41,27 +63,36 @@ export function AssessmentForm() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    const client = state.clients.find((c) => c.id === selectedPatient) ?? state.clients[0];
+    const client =
+      availableClients.find((c) => c.id === effectiveSelectedPatient) ?? availableClients[0];
     if (client) {
       syncCarePlanToClientVisits({
         clientId: client.id,
         goals: client.carePlanGoals ?? ["Fall prevention & safe ambulation", "Medication adherence"],
         taskTitles: ["Morning ADL Support", "Mobility Check & Vitals"],
         medicationReminders: ["Morning Maintenance Dose"],
-        signedBy: `Assessment (${stateConfig.toUpperCase()})`,
+        signedBy: isCaregiver
+          ? `${activeCaregiver?.name ?? "Caregiver"} (Daily Observation)`
+          : `Assessment (${stateConfig.toUpperCase()})`,
       });
       logAuditEvent({
         action: "CARE_PLAN_SYNC",
         resourceType: "CarePlan",
         resourceId: client.id,
-        summary: `Completed ${stateConfig.toUpperCase()} initial assessment & synced client care plan.`,
+        summary: isCaregiver
+          ? `Caregiver recorded daily observation & ADL update for assigned client.`
+          : `Completed ${stateConfig.toUpperCase()} initial assessment & synced client care plan.`,
         status: "Success",
       });
     }
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSuccess(true);
-      toast.success("Assessment signed and synchronized with Client Care Plan");
+      toast.success(
+        isCaregiver
+          ? "Daily observation saved and synced for care team review"
+          : "Assessment signed and synchronized with Client Care Plan"
+      );
       setTimeout(() => setIsSuccess(false), 3000);
     }, 500);
   };
@@ -74,8 +105,16 @@ export function AssessmentForm() {
             <ClipboardList className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-base font-medium text-text-primary">Initial Non-Medical Assessment & Care Plan</h2>
-            <p className="text-xs font-medium text-text-secondary mt-0.5">Comprehensive client evaluation and care instructions</p>
+            <h2 className="text-base font-medium text-text-primary">
+              {isCaregiver
+                ? "Field Caregiver Daily Observation & ADL Log"
+                : "Initial Non-Medical Assessment & Care Plan"}
+            </h2>
+            <p className="text-xs font-medium text-text-secondary mt-0.5">
+              {isCaregiver
+                ? "Scoped daily observation and ADL updates for your assigned clients"
+                : "Comprehensive client evaluation and care instructions"}
+            </p>
           </div>
         </div>
 
@@ -83,12 +122,12 @@ export function AssessmentForm() {
           <div className="flex items-center gap-2">
             <User className="w-4 h-4 text-slate-400" />
             <select
-              value={selectedPatient}
+              value={effectiveSelectedPatient}
               onChange={(e) => setSelectedPatient(e.target.value)}
               className="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-brand-teal font-medium text-slate-700"
             >
               <option value="">Select Client...</option>
-              {state.clients.map((client) => (
+              {availableClients.map((client) => (
                 <option key={client.id} value={client.id}>
                   {client.name} ({client.mrn})
                 </option>

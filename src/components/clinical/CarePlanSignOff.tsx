@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { CheckCircle2, AlertTriangle, ShieldCheck, ArrowLeft } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 interface CarePlanSignOffProps {
@@ -31,12 +32,20 @@ const SECTIONS = [
 ];
 
 export function CarePlanSignOff({ patientId, patientName, onComplete, onBack }: CarePlanSignOffProps) {
+  const { currentUser } = useAuth();
   const { state, completeCarePlanReview, syncCarePlanToClientVisits } = useAgencyStore();
   const [attested, setAttested] = useState(false);
+  const [poaSigned, setPoaSigned] = useState(false);
+  const [signedTimestamp, setSignedTimestamp] = useState<string>("");
   const [isSuccess, setIsSuccess] = useState(false);
+  const rnSignerName = currentUser?.name || "Rachel Miller, RN";
   const targetClient =
     (patientId ? state.clients.find((c) => c.id === patientId) : undefined) ?? state.clients[0];
   const displayName = patientName || targetClient?.name || "Assigned Client";
+  const matchingReview =
+    state.carePlanReviews.find(
+      (c) => c.status !== "completed" && (!patientId || c.clientId === patientId)
+    ) ?? state.carePlanReviews.find((c) => c.clientId === targetClient?.id);
 
   if (isSuccess) {
     return (
@@ -50,7 +59,7 @@ export function CarePlanSignOff({ patientId, patientName, onComplete, onBack }: 
             Care plan synced to {displayName}&apos;s chart and active caregiver visit checklists.
           </p>
           <p className="text-xs text-slate-400 mb-4">
-            Signed by Rachel Miller, RN • 8/11/2026, 12:14:32 PM
+            Signed by {rnSignerName} • {signedTimestamp || "Just now"}
           </p>
           <button
             onClick={onComplete}
@@ -129,7 +138,7 @@ export function CarePlanSignOff({ patientId, patientName, onComplete, onBack }: 
                 />
               </div>
               <span className="text-xs text-slate-700 leading-relaxed group-hover:text-slate-900 transition-colors">
-                I, Rachel Miller RN, confirm this care plan accurately reflects my clinical assessment of {displayName} and is ready to be filed.
+                I, {rnSignerName}, confirm this care plan accurately reflects my clinical assessment of {displayName} and is ready to be filed.
               </span>
             </label>
 
@@ -137,7 +146,7 @@ export function CarePlanSignOff({ patientId, patientName, onComplete, onBack }: 
               {attested ? (
                 <div className="flex flex-col items-center">
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Signature</span>
-                  <span className="font-[cursive] text-3xl text-slate-800 -rotate-2">Rachel Miller, RN</span>
+                  <span className="font-[cursive] text-3xl text-slate-800 -rotate-2">{rnSignerName}</span>
                 </div>
               ) : (
                 <span className="text-xs font-medium text-slate-400">Attest above to sign</span>
@@ -151,25 +160,40 @@ export function CarePlanSignOff({ patientId, patientName, onComplete, onBack }: 
                     state.carePlanReviews.find(
                       (c) => c.status !== "completed" && (!patientId || c.clientId === patientId)
                     ) ?? state.carePlanReviews.find((c) => c.status !== "completed");
+                  const poaLabel = poaSigned ? `${displayName} — Authorized POA` : undefined;
                   if (matchingPending) {
-                    completeCarePlanReview(matchingPending.id, "Rachel Miller, RN");
+                    completeCarePlanReview(matchingPending.id, rnSignerName, poaLabel);
                   }
                   const syncClientId = patientId || matchingPending?.clientId || targetClient?.id;
+                  const clientVisits = state.visits.filter((v) => v.clientId === syncClientId);
+                  const visitMedReminders = Array.from(
+                    new Set(
+                      clientVisits.flatMap((v) =>
+                        v.medications.map((m) => `${m.medicationName} ${m.dosage} (${m.scheduleTime})`)
+                      )
+                    )
+                  );
                   if (syncClientId) {
                     syncCarePlanToClientVisits({
                       clientId: syncClientId,
-                      goals: [
-                        "Zero fall incidents during care hours",
-                        "100% medication reminder adherence",
-                      ],
+                      goals: targetClient?.carePlanGoals?.length
+                        ? targetClient.carePlanGoals
+                        : [
+                            `Zero fall incidents during care hours (${targetClient?.fallRiskLevel ?? "Medium"} fall risk protocol)`,
+                            "100% medication reminder adherence",
+                          ],
                       taskTitles: [
-                        "RN Care Plan: Fall Prevention Ambulation Check",
-                        "RN Care Plan: Hydration & Nutrition Log",
+                        `RN Care Plan: ${targetClient?.serviceName ?? "Personal Care"} ADL Verification`,
+                        "RN Care Plan: Fall Safety & Hydration Check",
                       ],
-                      medicationReminders: ["Daily Medication Adherence Verify"],
-                      signedBy: "Rachel Miller, RN",
+                      medicationReminders:
+                        visitMedReminders.length > 0
+                          ? visitMedReminders
+                          : ["Daily Medication Adherence Verify"],
+                      signedBy: rnSignerName,
                     });
                   }
+                  setSignedTimestamp(new Date().toLocaleString());
                   toast.success(`Care plan finalized & synced to ${displayName}'s active caregiver visits.`);
                   setIsSuccess(true);
                 }
@@ -189,18 +213,35 @@ export function CarePlanSignOff({ patientId, patientName, onComplete, onBack }: 
 
           <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] flex flex-col p-6">
             <h3 className="text-lg font-semibold text-slate-900 mb-2">POA / Client Sign-Off</h3>
-            <p className="text-xs text-slate-500 mb-6">Electronic signature capture for Legal POA.</p>
+            <p className="text-xs text-slate-500 mb-6">Electronic signature capture for {displayName} or Legal POA.</p>
             <div className="border border-slate-200 rounded-lg p-3 bg-slate-50 mb-4">
-              <p className="text-sm font-medium text-slate-700">Signed by: Margaret &quot;Meg&quot; Whitfield-Cho (POA)</p>
-              <p className="text-xs text-slate-500">Date: Pending</p>
+              <p className="text-sm font-medium text-slate-700">
+                Representative: {displayName} POA ({targetClient?.phone ?? "On File"})
+              </p>
+              <p className="text-xs text-slate-500">
+                Status: {poaSigned ? "Electronic Signature Captured Today" : "Pending"}
+              </p>
             </div>
-            <button className="w-full py-2 bg-slate-800 text-white text-sm font-semibold rounded-lg hover:bg-slate-700 transition-colors">Capture POA Signature</button>
+            <button
+              type="button"
+              onClick={() => {
+                setPoaSigned(true);
+                toast.success(`POA e-signature captured for ${displayName}`);
+              }}
+              className="w-full py-2 bg-slate-800 text-white text-sm font-semibold rounded-lg hover:bg-slate-700 transition-colors cursor-pointer"
+            >
+              {poaSigned ? "POA Signature Captured ✓" : "Capture POA Signature"}
+            </button>
           </div>
 
           <div className="bg-amber-50 rounded-2xl border border-amber-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] flex flex-col p-6">
             <h3 className="text-lg font-semibold text-amber-900 mb-2 flex items-center gap-2"><AlertTriangle className="w-5 h-5" /> Physician Co-Sign</h3>
-            <p className="text-xs text-amber-700 mb-3 leading-relaxed">Care started — physician co-sign outstanding. Required within 14 days per PA regulation.</p>
-            <span className="inline-block px-3 py-1 bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-full w-fit">Status: Pending</span>
+            <p className="text-xs text-amber-700 mb-3 leading-relaxed">
+              {matchingReview?.mdName ?? "Attending PCP"} co-sign required within 14 days of care plan certification.
+            </p>
+            <span className="inline-block px-3 py-1 bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-full w-fit">
+              Status: {matchingReview?.mdCoSignStatus ?? "Pending"}
+            </span>
           </div>
         </div>
 

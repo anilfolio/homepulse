@@ -16,11 +16,49 @@ function buildPatientFromAgencyClient(
   const clientVisits = visits.filter((v) => v.clientId === client.id);
   const caregiverMap = new Map(caregivers.map((cg) => [cg.id, cg]));
 
+  const clientProfileMeta: Record<string, { dob: string; age: number; gender: string; pcp: string }> = {
+    "cl-eleanor": { dob: "1945-04-12", age: 81, gender: "Female", pcp: "Dr. Sarah Jenkins, MD" },
+    "cl-robert": { dob: "1948-09-19", age: 78, gender: "Male", pcp: "Dr. Michael Patel, MD" },
+    "cl-mabel": { dob: "1943-11-04", age: 82, gender: "Female", pcp: "Dr. Elena Morales, MD" },
+    "cl-dorothy": { dob: "1951-02-28", age: 75, gender: "Female", pcp: "Dr. Sarah Jenkins, MD" },
+  };
+  const profileMeta = clientProfileMeta[client.id] ?? {
+    dob: "1950-06-15",
+    age: 76,
+    gender: "Not Specified",
+    pcp: "Dr. Sarah Jenkins, MD",
+  };
+
+  const uniqueMedMap = new Map<string, typeof clientVisits[number]["medications"][number]>();
+  for (const v of clientVisits) {
+    for (const m of v.medications) {
+      if (!uniqueMedMap.has(m.medicationName)) {
+        uniqueMedMap.set(m.medicationName, m);
+      }
+    }
+  }
+  const scheduledMeds = Array.from(uniqueMedMap.values()).map((m, idx) => ({
+    id: m.id || `med-${client.id}-${idx}`,
+    name: m.medicationName,
+    prescriber: profileMeta.pcp,
+    dosage: m.dosage,
+    frequency: m.scheduleTime,
+    started: m.loggedAt || "Active Care Plan",
+  }));
+
+  const marStatuses = clientVisits.flatMap((v) => v.medications.map((m) => m.status));
+  const mapMarStatus = (s?: "pending" | "reminded" | "took" | "declined"): "taken" | "missed" | "pending" | "na" => {
+    if (s === "took" || s === "reminded") return "taken";
+    if (s === "declined") return "missed";
+    if (s === "pending") return "pending";
+    return "na";
+  };
+
   return {
     id: client.id,
     name: client.name,
     status: "Active",
-    age: 74,
+    age: profileMeta.age,
     address: `${client.address}, ${client.cityStateZip}`,
     primaryDiagnosis: `${client.serviceName} (${client.serviceCode})`,
     riskLevel: client.fallRiskLevel,
@@ -30,13 +68,13 @@ function buildPatientFromAgencyClient(
       isolationProtocols: [],
     },
     demographics: {
-      dob: "1952-04-12",
-      gender: "Female",
+      dob: profileMeta.dob,
+      gender: profileMeta.gender,
       phone: client.phone,
       email: "portal-verified@homepulse.com",
       preferredLanguage: "English",
       emergencyContacts: [
-        { name: "Authorized Guardian", relation: "Family POA", phone: client.phone },
+        { name: `${client.name.split(" ")[0]} Authorized POA`, relation: "Family POA", phone: client.phone },
       ],
     },
     insurance: {
@@ -46,7 +84,7 @@ function buildPatientFromAgencyClient(
       authorizationStatus: `${client.authorizedUnitsRemaining}/${client.authorizedUnitsTotal} units (${client.authExpiresInDays}d left)`,
     },
     careTeam: {
-      pcp: "Dr. Sarah Jenkins, MD",
+      pcp: profileMeta.pcp,
       specialists: ["Home Health RN Supervisor"],
       caseManager: { name: "Rachel Miller, RN" },
       primaryCaregivers: Array.from(
@@ -118,6 +156,45 @@ function buildPatientFromAgencyClient(
           status: v.evvCompliance === "Exception" ? ("flagged" as const) : ("verified" as const),
           type: "Completed" as const,
         })),
+    },
+    medications: {
+      scheduled:
+        scheduledMeds.length > 0
+          ? scheduledMeds
+          : [
+              {
+                id: `med-${client.id}-default`,
+                name: "Daily Maintenance Regimen (See Care Plan)",
+                prescriber: profileMeta.pcp,
+                dosage: "As Prescribed",
+                frequency: "Daily",
+                started: "Active Care Plan",
+              },
+            ],
+      prn: [],
+      mar: {
+        dates: ["D-6", "D-5", "D-4", "D-3", "D-2", "Yest", "Today"],
+        am: [
+          "taken",
+          "taken",
+          "taken",
+          marStatuses[0] ? mapMarStatus(marStatuses[0]) : "taken",
+          "taken",
+          "taken",
+          marStatuses[1] ? mapMarStatus(marStatuses[1]) : "pending",
+        ],
+        noon: ["na", "taken", "taken", "na", "taken", "taken", "na"],
+        pm: [
+          "taken",
+          "taken",
+          marStatuses[2] ? mapMarStatus(marStatuses[2]) : "taken",
+          "taken",
+          "taken",
+          "taken",
+          "pending",
+        ],
+        night: ["na", "na", "na", "na", "na", "na", "na"],
+      },
     },
   };
 }

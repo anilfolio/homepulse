@@ -70,7 +70,7 @@ export function PreBillingScrubQueue() {
             const firstIssue = claim.scrubIssues[0] ?? "EVV or authorization review needed";
             const fixRoute = firstIssue.toLowerCase().includes("auth")
               ? "/billing/authorizations"
-              : "/evv-monitoring";
+              : "/billing/qa-scrub";
 
             return (
               <motion.div

@@ -155,7 +155,7 @@ export function StatusChangeModal({
                     {caregiverName}
                   </div>
                   <div className="text-[11px] text-slate-500 font-medium">
-                    Caregiver Profile ID: #CG-{Math.floor(1000 + Math.random() * 9000)}
+                    Caregiver Profile ID: #CG-{1000 + (caregiverName.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 9000)}
                   </div>
                 </div>
               </div>

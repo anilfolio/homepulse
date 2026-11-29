@@ -1,14 +1,17 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { FileText, ShieldAlert, AlertTriangle, UserPlus, FileCheck, Pill } from "lucide-react";
 import { cn } from "@/components/ui/Card";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { filterClinicalSupervisorIncidents } from "@/lib/clinical/clinicalScope";
 
 interface KpiData {
   label: string;
   value: string;
   trend: string;
+  href: string;
   icon: React.ElementType;
   color: string;
   bg: string;
@@ -19,22 +22,33 @@ export function ClinicalKpiStrip() {
   const { state } = useAgencyStore();
 
   const plansDue = state.carePlanReviews.filter((c) => c.status !== "completed").length;
-  const openIncidents = state.incidents.filter((i) => i.status !== "Closed");
+  const openIncidents = filterClinicalSupervisorIncidents(state.incidents).filter(
+    (i) => i.status !== "Closed"
+  );
   const restrictedOpen = openIncidents.filter((i) => i.isRestricted).length;
   const supVisits = state.supervisoryVisits.filter((v) => v.status !== "completed");
   const overdueSup = supVisits.filter((v) => v.status === "overdue").length;
   const pendingAssessments = state.referrals.filter(
-    (r) => r.stage === "Initial Assessment Scheduled" || r.stage === "Clinical Review"
+    (r) =>
+      r.stage !== "Admitted" &&
+      r.stage !== "Converted" &&
+      r.partnerStatus !== "Not a Fit" &&
+      r.partnerStatus !== "Referred Elsewhere"
   ).length;
-  const medFlags = openIncidents.filter((i) => i.type === "Medication Error").length;
+  const marDeclinedCount = state.visits.reduce(
+    (acc, v) => acc + v.medications.filter((m) => m.status === "declined").length,
+    0
+  );
+  const medFlags =
+    openIncidents.filter((i) => i.type === "Medication Error").length + marDeclinedCount;
 
   const kpiData: KpiData[] = [
-    { label: "Plans Due For Review", value: String(plansDue), trend: "Next 14 days", icon: FileText, color: "text-amber-600", bg: "bg-amber-100", trendColor: "text-slate-500" },
-    { label: "Clinical Incidents", value: String(openIncidents.length), trend: "Awaiting Sign-off", icon: ShieldAlert, color: "text-blue-600", bg: "bg-blue-100", trendColor: "text-slate-500" },
-    { label: "Restricted Incidents", value: String(restrictedOpen), trend: "HIPAA / Abuse - URGENT", icon: AlertTriangle, color: "text-rose-600", bg: "bg-rose-100", trendColor: "text-rose-600" },
-    { label: "Supervisory Visits", value: String(supVisits.length), trend: `${overdueSup} Overdue`, icon: UserPlus, color: "text-amber-600", bg: "bg-amber-100", trendColor: "text-amber-600" },
-    { label: "Pending Assessments", value: String(pendingAssessments), trend: "From Intake Queue", icon: FileCheck, color: "text-brand-teal", bg: "bg-brand-teal/20", trendColor: "text-slate-500" },
-    { label: "Medication Flags", value: String(medFlags), trend: "From QA Audit", icon: Pill, color: "text-rose-600", bg: "bg-rose-100", trendColor: "text-rose-600" },
+    { label: "Plans Due For Review", value: String(plansDue), trend: "Care Plan Queue", href: "/clinical/assessments", icon: FileText, color: "text-amber-600", bg: "bg-amber-100", trendColor: "text-slate-500" },
+    { label: "Clinical Incidents", value: String(openIncidents.length), trend: "Awaiting Sign-off", href: "/clinical/incidents", icon: ShieldAlert, color: "text-blue-600", bg: "bg-blue-100", trendColor: "text-slate-500" },
+    { label: "Restricted Incidents", value: String(restrictedOpen), trend: "HIPAA / Abuse - URGENT", href: "/clinical/incidents", icon: AlertTriangle, color: "text-rose-600", bg: "bg-rose-100", trendColor: "text-rose-600" },
+    { label: "Supervisory Visits", value: String(supVisits.length), trend: `${overdueSup} Overdue`, href: "/clinical/supervisory-visits", icon: UserPlus, color: "text-amber-600", bg: "bg-amber-100", trendColor: "text-amber-600" },
+    { label: "Pending Assessments", value: String(pendingAssessments), trend: "From Intake Queue", href: "/clinical/pending-assessments", icon: FileCheck, color: "text-brand-teal", bg: "bg-brand-teal/20", trendColor: "text-slate-500" },
+    { label: "Medication Flags", value: String(medFlags), trend: "MAR & Med Errors", href: "/clinical/visit-notes", icon: Pill, color: "text-rose-600", bg: "bg-rose-100", trendColor: "text-rose-600" },
   ];
 
   return (
@@ -43,10 +57,14 @@ export function ClinicalKpiStrip() {
         const Icon = kpi.icon;
         const isRestricted = kpi.label === "Restricted Incidents";
         return (
-          <div key={idx} className={cn(
-            "bg-white backdrop-blur-xl rounded-2xl px-4 py-3 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 transition-all duration-300 relative overflow-hidden flex flex-col justify-between h-[110px]",
-            isRestricted ? "border-rose-300 bg-rose-50/50" : "border-slate-200"
-          )}>
+          <Link
+            key={idx}
+            href={kpi.href}
+            className={cn(
+              "group bg-white backdrop-blur-xl rounded-2xl px-4 py-3 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 transition-all duration-300 relative overflow-hidden flex flex-col justify-between h-[110px]",
+              isRestricted && restrictedOpen > 0 ? "border-rose-300 bg-rose-50/50" : "border-slate-200"
+            )}
+          >
             {isRestricted && restrictedOpen > 0 && (
               <div className="absolute top-0 right-0 p-1">
                 <span className="flex h-2 w-2 relative">
@@ -69,7 +87,7 @@ export function ClinicalKpiStrip() {
                 {kpi.trend}
               </div>
             </div>
-          </div>
+          </Link>
         );
       })}
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence, Variants } from "framer-motion";
 import { IncidentsHeader } from "./IncidentsHeader";
 import { IncidentsKpiStrip } from "./IncidentsKpiStrip";
@@ -12,6 +12,11 @@ import { ReportIncidentForm } from "./ReportIncidentForm";
 import { Incident } from "@/types/incidents";
 import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import {
+  filterCaregiverIncidents,
+  getCaregiverAssignedClients,
+  resolveActiveCaregiver,
+} from "@/lib/caregiver/caregiverScope";
 
 export function IncidentsPage() {
   const { state } = useAgencyStore();
@@ -20,19 +25,39 @@ export function IncidentsPage() {
   const [isReportFormOpen, setIsReportFormOpen] = useState(false);
   const { currentUser } = useAuth();
 
+  const activeCaregiver = useMemo(
+    () => resolveActiveCaregiver(currentUser, state.caregivers),
+    [currentUser, state.caregivers]
+  );
+
+  const caregiverAssignedClients = useMemo(
+    () => getCaregiverAssignedClients(state.visits, state.clients, activeCaregiver?.id),
+    [state.visits, state.clients, activeCaregiver?.id]
+  );
+
   // QA_COMPLIANCE_OFFICER & ADMIN see every incident (including Restricted) agency-wide, unscoped.
   // CLINICAL_SUPERVISOR_RN sees clinical incidents (Fall, Med Error, Emergency, Hospital Transfer).
-  const incidents =
-    currentUser?.role === "CLINICAL_SUPERVISOR_RN"
-      ? state.incidents.filter(
-          (inc) =>
-            inc.type === "Fall" ||
-            inc.type === "Medication Error" ||
-            inc.type === "Emergency" ||
-            inc.type === "Hospital Transfer" ||
-            inc.isRestricted
-        )
-      : state.incidents;
+  // CAREGIVER strictly sees non-restricted incidents for their assigned caseload or self-submitted reports.
+  const incidents = useMemo(() => {
+    if (currentUser?.role === "CAREGIVER") {
+      return filterCaregiverIncidents(
+        state.incidents,
+        caregiverAssignedClients,
+        activeCaregiver?.name
+      );
+    }
+    if (currentUser?.role === "CLINICAL_SUPERVISOR_RN") {
+      return state.incidents.filter(
+        (inc) =>
+          inc.type === "Fall" ||
+          inc.type === "Medication Error" ||
+          inc.type === "Emergency" ||
+          inc.type === "Hospital Transfer" ||
+          inc.isRestricted
+      );
+    }
+    return state.incidents;
+  }, [currentUser?.role, state.incidents, caregiverAssignedClients, activeCaregiver?.name]);
 
   const containerVariants: Variants = {
     hidden: { opacity: 0 },

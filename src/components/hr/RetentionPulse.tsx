@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { RetentionPulseData } from "@/types/hr";
 import {
@@ -28,12 +28,19 @@ import {
   ReferenceLine,
   Cell,
 } from "recharts";
+import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 interface RetentionPulseProps {
   data: RetentionPulseData;
 }
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+interface RetentionTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: { month: string; rate: number } }>;
+  label?: string;
+}
+
+const CustomTooltip = ({ active, payload, label }: RetentionTooltipProps) => {
   if (active && payload && payload.length) {
     const item = payload[0].payload;
     const isBelowTarget = item.rate < 15;
@@ -71,13 +78,33 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export function RetentionPulse({ data }: RetentionPulseProps) {
-  const [isMounted, setIsMounted] = useState(false);
+  const { state } = useAgencyStore();
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [chartType, setChartType] = useState<"area" | "bar">("area");
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const liveSeparations =
+    state.hrSeparations.length > 0 ? state.hrSeparations : data.recentSeparations;
+
+  const extraReasonsMap = new Map<string, number>();
+  liveSeparations.forEach((sep) => {
+    if (!data.recentSeparations.some((base) => base.id === sep.id)) {
+      extraReasonsMap.set(sep.reasonCode, (extraReasonsMap.get(sep.reasonCode) ?? 0) + 1);
+    }
+  });
+  const baseWithExtras = data.topReasons.map((r) => ({
+    ...r,
+    count: r.count + (extraReasonsMap.get(r.reason) ?? 0),
+  }));
+  const totalReasonCount = baseWithExtras.reduce((sum, r) => sum + r.count, 0) || 1;
+  const computedReasons = baseWithExtras.map((r) => ({
+    ...r,
+    percentage: Math.round((r.count / totalReasonCount) * 100),
+  }));
 
   const latestRate = data.turnoverTrend[data.turnoverTrend.length - 1]?.rate || 11.2;
   const firstRate = data.turnoverTrend[0]?.rate || 14.2;
@@ -293,7 +320,7 @@ export function RetentionPulse({ data }: RetentionPulseProps) {
             </div>
 
             <div className="space-y-3">
-              {data.topReasons.map((reason) => {
+              {computedReasons.map((reason) => {
                 const isSelected = selectedReason === reason.reason;
                 return (
                   <div
@@ -351,7 +378,7 @@ export function RetentionPulse({ data }: RetentionPulseProps) {
             </div>
 
             <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
-              {data.recentSeparations.map((sep) => (
+              {liveSeparations.map((sep) => (
                 <div
                   key={sep.id}
                   className="p-3 rounded-xl border border-slate-200 bg-white hover:border-brand-teal/40 hover:shadow-xs transition-all flex items-start justify-between gap-2 text-xs"

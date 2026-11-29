@@ -20,7 +20,6 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
 import { Card } from "@/components/ui/Card";
-import { NewPatientModal } from "@/components/patients/NewPatientModal";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 type FilterStatus = "ALL" | "Active" | "High Risk" | "Auth Watch" | "Medicare/Medicaid";
@@ -31,7 +30,6 @@ export default function ClinicalPatientsPage() {
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("ALL");
-  const [isNewPatientModalOpen, setIsNewPatientModalOpen] = useState(false);
 
   const filteredClients = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
@@ -117,14 +115,13 @@ export default function ClinicalPatientsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsNewPatientModalOpen(true)}
+        <Link
+          href="/clinical/pending-assessments"
           className="flex items-center justify-center gap-2 bg-brand-teal hover:bg-emerald-600 text-white text-sm font-semibold px-4 py-2 rounded-full shadow-[0_6px_20px_rgba(13,148,136,0.25)] transition-all active:scale-95 whitespace-nowrap self-start sm:self-auto"
         >
           <UserPlus className="w-4 h-4" />
-          <span>New Intake Patient</span>
-        </button>
+          <span>Pending RN Triage</span>
+        </Link>
       </div>
 
       {/* KPI Filter Strip */}
@@ -241,7 +238,7 @@ export default function ClinicalPatientsPage() {
                   <tr
                     key={client.id}
                     className="hover:bg-slate-50/80 transition-colors group cursor-pointer"
-                    onClick={() => router.push(`/patients/${client.id}`)}
+                    onClick={() => router.push(`/clinical/patients/${client.id}`)}
                   >
                     <td className="px-4 sm:px-6 py-3">
                       <div className="flex items-center gap-3">
@@ -290,7 +287,7 @@ export default function ClinicalPatientsPage() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          router.push(`/patients/${client.id}`);
+                          router.push(`/clinical/patients/${client.id}`);
                         }}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-brand-teal hover:text-emerald-700 bg-brand-teal/10 hover:bg-brand-teal/20 px-3 py-1.5 rounded-lg transition-colors"
                       >
@@ -307,7 +304,7 @@ export default function ClinicalPatientsPage() {
             {filteredClients.map((client) => (
               <div
                 key={client.id}
-                onClick={() => router.push(`/patients/${client.id}`)}
+                onClick={() => router.push(`/clinical/patients/${client.id}`)}
                 className="p-4 flex items-center justify-between gap-3 cursor-pointer"
               >
                 <div>
@@ -330,7 +327,7 @@ export default function ClinicalPatientsPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2, delay: idx * 0.03 }}
             >
-              <Link href={`/patients/${client.id}`} className="block h-full group">
+              <Link href={`/clinical/patients/${client.id}`} className="block h-full group">
                 <Card className="bg-white rounded-2xl p-4 border border-slate-200/90 hover:-translate-y-1 hover:border-brand-teal/50 transition-all h-full flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-3 mb-3">
@@ -373,11 +370,6 @@ export default function ClinicalPatientsPage() {
           ))}
         </div>
       )}
-
-      <NewPatientModal
-        isOpen={isNewPatientModalOpen}
-        onClose={() => setIsNewPatientModalOpen(false)}
-      />
     </div>
   );
 }
