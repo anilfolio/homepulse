@@ -575,7 +575,16 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         )}
       >
         {/* Header / Logo Area */}
-        <div className="flex items-center h-16 sm:h-20 border-b border-sidebar-active/40 relative px-5 shrink-0">
+        <div
+          className={clsx(
+            "flex items-center h-16 sm:h-20 border-b border-sidebar-active/40 relative shrink-0 transition-[padding] duration-300",
+            !hasMounted
+              ? "px-4 min-[1400px]:px-5"
+              : isCollapsed
+                ? "px-4"
+                : "px-4 sm:px-5"
+          )}
+        >
           <Link
             href={safeUser?.role === "CLIENT" || safeUser?.role === "FAMILY" ? "/portal" : safeUser?.role === "CAREGIVER" ? "/caregiver" : safeUser?.role === "HR" ? "/hr/dashboard" : safeUser?.role === "SCHEDULER" ? "/scheduler" : safeUser?.role === "QA_COMPLIANCE_OFFICER" ? "/compliance" : safeUser?.role === "INTAKE_COORDINATOR" ? "/intake/dashboard" : safeUser?.role === "BILLING_FINANCE_STAFF" ? "/billing" : safeUser?.role === "CLINICAL_SUPERVISOR_RN" ? "/clinical" : safeUser?.role === "FIELD_SUPERVISOR" ? "/field-supervisor" : safeUser?.role === "TRAINER" ? "/training-admin" : "/dashboard"}
             onClick={() => {
@@ -584,7 +593,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             className="flex items-center overflow-hidden group min-w-0"
           >
             <div className="shrink-0">
-              <HomePulseLogo variant="icon-only" size={36} animated />
+              <HomePulseLogo variant="icon-only" size={44} animated />
             </div>
             <div
               className={clsx(
@@ -592,42 +601,42 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                 collapsedWordmarkClass
               )}
             >
-              <div className="flex items-center tracking-tight text-base font-bold text-white leading-tight">
+              <div className="flex items-center tracking-tight text-[19px] font-bold text-white leading-tight">
                 <span>Home</span>
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#6C88FF] to-[#57EAB6]">Pulse</span>
               </div>
               {safeUser?.role === "CLIENT" && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
                   Patient Portal
                 </span>
               )}
               {safeUser?.role === "FAMILY" && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
                   Family Portal
                 </span>
               )}
               {safeUser?.role === "CAREGIVER" && (
-                <span className="text-[10px] font-medium uppercase tracking-wider text-brand-teal flex items-center gap-1 mt-0.5">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-brand-teal flex items-center gap-1 mt-0.5">
                   <HeartHandshake className="w-3 h-3 inline shrink-0" /> Caregiver Portal
                 </span>
               )}
               {safeUser?.role === "HR" && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
                   HR Portal
                 </span>
               )}
               {safeUser?.role === "SCHEDULER" && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
                   Dispatch Portal
                 </span>
               )}
               {safeUser?.role === "ADMIN" && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
                   Agency Admin
                 </span>
               )}
               {!safeUser?.role && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
                   Enterprise Platform
                 </span>
               )}

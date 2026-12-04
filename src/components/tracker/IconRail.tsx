@@ -52,7 +52,7 @@ export function IconRail() {
         className="mb-8 hover:brightness-110 transition-all shrink-0"
         title={isScheduler ? "HomePulse - Scheduler Portal" : "HomePulse"}
       >
-        <HomePulseLogo variant="icon-only" size={38} animated />
+        <HomePulseLogo variant="icon-only" size={42} animated />
       </Link>
 
       {/* Nav */}

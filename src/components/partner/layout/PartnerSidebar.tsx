@@ -177,10 +177,19 @@ export function PartnerSidebar({ isOpen = false, onClose }: PartnerSidebarProps)
         )}
       >
         {/* Header / Logo Area */}
-        <div className="flex items-center h-16 sm:h-20 border-b border-sidebar-active/40 relative px-5 shrink-0">
+        <div
+          className={clsx(
+            "flex items-center h-16 sm:h-20 border-b border-sidebar-active/40 relative shrink-0 transition-[padding] duration-300",
+            !hasMounted
+              ? "px-4 min-[1400px]:px-5"
+              : isCollapsed
+                ? "px-4"
+                : "px-4 sm:px-5"
+          )}
+        >
           <Link href="/partner" className="flex items-center overflow-hidden group min-w-0">
             <div className="shrink-0">
-              <HomePulseLogo variant="icon-only" size={36} animated />
+              <HomePulseLogo variant="icon-only" size={44} animated />
             </div>
             <div
               className={clsx(
@@ -188,11 +197,11 @@ export function PartnerSidebar({ isOpen = false, onClose }: PartnerSidebarProps)
                 collapsedFadeClass
               )}
             >
-              <div className="flex items-center tracking-tight text-base font-bold text-white leading-tight">
+              <div className="flex items-center tracking-tight text-[19px] font-bold text-white leading-tight">
                 <span>Home</span>
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#6C88FF] to-[#57EAB6]">Pulse</span>
               </div>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-teal mt-0.5">
                 Partner Portal
               </span>
             </div>
