@@ -63,13 +63,13 @@ function KpiCard({ title, value, suffix = "", decimals = 0, subtext, icon: Icon,
         }
       }}
       className={clsx(
-        "group bg-white/80 backdrop-blur-xl p-4 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-slate-200 hover:border-brand-teal hover:shadow-[0_8px_30px_rgba(14,163,131,0.12)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between select-none",
+        "group bg-white/90 backdrop-blur-xl p-4 rounded-2xl shadow-[0_4px_20px_rgba(20,29,60,0.04)] border border-slate-200 hover:border-[#6C88FF]/55 hover:shadow-[0_14px_34px_-6px_rgba(108,136,255,0.22)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between select-none",
         onClick && "cursor-pointer active:scale-[0.98]"
       )}
     >
       <div className="flex items-start justify-between gap-2 mb-3">
         <span className="text-[11px] font-bold text-slate-500 line-clamp-1">{title}</span>
-        <div className={clsx("p-2 rounded-xl border shrink-0 transition-all duration-300 group-hover:scale-110", colorStyles[colorTheme])}>
+        <div className={clsx("p-2 rounded-xl border shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:rotate-3", colorStyles[colorTheme])}>
           <Icon className="w-4 h-4" />
         </div>
       </div>

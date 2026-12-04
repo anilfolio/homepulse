@@ -42,10 +42,10 @@ export function RecentIncidents() {
             return (
               <div
                 key={inc.id}
-                className="flex gap-3 items-start p-3 rounded-xl border border-slate-200/80 bg-slate-50/70"
+                className="flex gap-3 items-start p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 transition-all duration-200 hover:bg-white hover:border-[#6C88FF]/40 hover:translate-x-1 hover:shadow-xs group"
               >
                 <div
-                  className={`p-2 rounded-lg shrink-0 ${
+                  className={`p-2 rounded-lg shrink-0 transition-transform duration-200 group-hover:scale-110 ${
                     variant === "error"
                       ? "bg-rose-100 text-rose-600"
                       : variant === "warning"
@@ -60,7 +60,7 @@ export function RecentIncidents() {
                     <div className="font-semibold text-slate-900 text-xs sm:text-sm truncate">
                       {inc.type}
                     </div>
-                    <Badge variant={variant} className="shrink-0">
+                    <Badge variant={variant} pulse={!isResolved && isCritical} className="shrink-0">
                       {inc.status}
                     </Badge>
                   </div>

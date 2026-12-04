@@ -39,18 +39,18 @@ export function CredentialTracker() {
           return (
             <div
               key={cg.id}
-              className="flex gap-3 items-center pb-3 border-b border-slate-100 last:border-0 last:pb-0"
+              className="flex gap-3 items-center pb-3 border-b border-slate-100 last:border-0 last:pb-0 transition-all duration-200 hover:translate-x-1 group"
             >
               <Avatar src={cg.avatarUrl || ""} fallback={cg.name.charAt(0)} size="md" />
               <div className="flex-1 min-w-0">
-                <div className="font-semibold text-slate-900 text-sm truncate">
+                <div className="font-semibold text-slate-900 group-hover:text-[#3F5BD9] transition-colors text-sm truncate">
                   {cg.name}
                 </div>
                 <div className="text-xs text-slate-500 truncate">
                   {cg.credentials.join(" · ") || cg.roleTitle}
                 </div>
               </div>
-              <Badge variant={variant} className="shrink-0 tabular-nums">
+              <Badge variant={variant} pulse={cg.certExpiresInDays <= 7} className="shrink-0 tabular-nums">
                 {cg.certExpiresInDays <= 0 ? "Expired" : `${cg.certExpiresInDays}d left`}
               </Badge>
             </div>

@@ -25,24 +25,64 @@ export function VisitsChart() {
   ];
 
   return (
-    <Card className="h-full flex flex-col bg-white backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 transition-all duration-300 relative overflow-hidden">
+    <Card className="h-full flex flex-col p-4">
       <CardHeader
         title="Visits & EVV Execution"
-        action={<Badge variant="success">{completionPct}% Active / Done</Badge>}
+        subtitle="7-day scheduled vs. completed trajectory"
+        action={
+          <Badge variant="success" pulse glow>
+            {completionPct}% Active / Done
+          </Badge>
+        }
       />
-      <div className="flex-1 min-h-[250px] w-full mt-4 -ml-4">
+      <div className="flex-1 min-h-[250px] w-full mt-2 -ml-4">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E9EC" />
-            <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#6B7684" }} dy={10} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#6B7684" }} />
+          <BarChart data={data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }} barGap={6}>
+            <defs>
+              <linearGradient id="hpVisitsCompletedGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#6C88FF" stopOpacity={1} />
+                <stop offset="100%" stopColor="#57EAB6" stopOpacity={0.85} />
+              </linearGradient>
+              <linearGradient id="hpVisitsScheduledGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#CBD5E1" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="#E2E6F3" stopOpacity={0.7} />
+              </linearGradient>
+              <filter id="hpVisitsBarGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#6C88FF" floodOpacity="0.28" />
+              </filter>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E9EC" strokeOpacity={0.75} />
+            <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#5E6D8A", fontWeight: 600 }} dy={10} />
+            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#5E6D8A" }} />
             <Tooltip
-              cursor={{ fill: "#F4F6F8" }}
-              contentStyle={{ borderRadius: "12px", border: "1px solid #E5E9EC", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}
+              cursor={{ fill: "rgba(108, 136, 255, 0.08)", radius: 8 }}
+              contentStyle={{
+                borderRadius: "14px",
+                border: "1px solid rgba(108, 136, 255, 0.25)",
+                backgroundColor: "rgba(20, 29, 60, 0.96)",
+                color: "#FFFFFF",
+                boxShadow: "0 12px 32px rgba(20, 29, 60, 0.28)",
+                padding: "10px 14px",
+              }}
+              labelStyle={{ color: "#57EAB6", fontWeight: 700, fontSize: "12px", marginBottom: "4px" }}
+              itemStyle={{ color: "#F8FAFC", fontSize: "12px", fontWeight: 600 }}
             />
-            <Legend iconType="circle" wrapperStyle={{ fontSize: "12px", color: "#6B7684", paddingTop: "20px" }} />
-            <Bar dataKey="Scheduled" fill="#E2E6F3" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="Completed" fill="#6C88FF" radius={[4, 4, 0, 0]} />
+            <Legend iconType="circle" wrapperStyle={{ fontSize: "12px", color: "#5E6D8A", paddingTop: "18px" }} />
+            <Bar
+              dataKey="Scheduled"
+              fill="url(#hpVisitsScheduledGrad)"
+              radius={[6, 6, 0, 0]}
+              animationDuration={850}
+              animationEasing="ease-out"
+            />
+            <Bar
+              dataKey="Completed"
+              fill="url(#hpVisitsCompletedGrad)"
+              radius={[6, 6, 0, 0]}
+              filter="url(#hpVisitsBarGlow)"
+              animationDuration={1000}
+              animationEasing="ease-out"
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>

@@ -18,7 +18,7 @@ export function SidebarToggleButton({
   const collapsed = hasMounted ? isCollapsed : false;
 
   const baseButtonClass = clsx(
-    "h-10 w-10 rounded-xl bg-white/90 hover:bg-white border border-border-subtle/80 text-slate-600 hover:text-brand-teal shadow-[0_2px_10px_rgba(20,29,60,0.04)] hover:shadow-[0_4px_14px_rgba(108,136,255,0.14)] active:scale-95 transition-all duration-200 items-center justify-center shrink-0 cursor-pointer",
+    "group h-10 w-10 rounded-xl bg-white/95 hover:bg-white border border-border-subtle/80 text-slate-600 hover:text-[#3F5BD9] hover:border-[#6C88FF]/50 shadow-[0_2px_10px_rgba(20,29,60,0.04)] hover:shadow-[0_6px_18px_rgba(108,136,255,0.22)] active:scale-95 transition-all duration-200 items-center justify-center shrink-0 cursor-pointer",
     className
   );
 

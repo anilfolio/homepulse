@@ -10,22 +10,8 @@ import {
   Timer,
   Users,
   MapPin,
-  Activity,
 } from "lucide-react";
 import clsx from "clsx";
-
-interface KpiMetric {
-  id: string;
-  label: string;
-  value: number;
-  suffix?: string;
-  isUrgent?: boolean;
-  colorClass: string;
-  bgLight: string;
-  borderColor: string;
-  icon: React.ElementType;
-  subtext: string;
-}
 
 interface SchedulerKpiStripProps {
   unfilledCount: number;
@@ -57,7 +43,7 @@ export function SchedulerKpiStrip({
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="col-span-2 sm:col-span-1 bg-gradient-to-br from-rose-50 to-white border-2 border-rose-400/80 rounded-2xl p-2 sm:px-4 sm:py-3 shadow-[0_8px_30px_rgb(0,0,0,0.04)] shadow-rose-500/10 relative overflow-hidden group hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] transition-all"
+        className="col-span-2 sm:col-span-1 bg-gradient-to-br from-rose-50 to-white border-2 border-rose-400/80 rounded-2xl p-2 sm:px-4 sm:py-3 shadow-[0_8px_30px_rgba(239,68,68,0.12)] relative overflow-hidden group hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(239,68,68,0.2)] transition-all duration-300"
       >
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-bold text-rose-700 uppercase tracking-wider flex items-center gap-1.5">

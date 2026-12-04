@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { cn } from "./Card";
+import { AnimatedMetricText } from "./AnimatedCounter";
 
 interface PageHeroHeaderProps {
   eyebrow?: string;
@@ -25,24 +27,34 @@ export function PageHeroHeader({
   const isNavy = variant === "navy";
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        "rounded-2xl p-5 sm:p-6 relative overflow-hidden transition-all",
+        "rounded-2xl p-5 sm:p-6 relative overflow-hidden transition-all duration-300",
         isNavy ? "hp-navy-command text-white" : "hp-glass-panel text-slate-900",
         className
       )}
     >
       {isNavy && (
         <>
-          <div className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full bg-[#6C88FF]/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 left-1/3 w-48 h-48 rounded-full bg-[#57EAB6]/15 blur-3xl" />
+          <div className="pointer-events-none absolute -top-16 -right-12 w-64 h-64 rounded-full bg-[#6C88FF]/25 blur-3xl hp-orb-float" />
+          <div className="pointer-events-none absolute -bottom-20 left-1/3 w-56 h-56 rounded-full bg-[#57EAB6]/18 blur-3xl hp-orb-float" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#57EAB6]/45 to-transparent"
+          />
         </>
       )}
 
       <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
           <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
-            <span className="w-2 h-2 rounded-full bg-[#57EAB6] animate-pulse shrink-0" />
+            <span className="relative flex h-2 w-2 shrink-0">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#57EAB6] opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#57EAB6] shadow-[0_0_10px_#57EAB6]" />
+            </span>
             <span className={isNavy ? "text-[#57EAB6]" : "text-[#3F5BD9]"}>{eyebrow}</span>
           </div>
           <h1
@@ -77,14 +89,18 @@ export function PageHeroHeader({
             isNavy ? "border-t border-white/10" : "border-t border-slate-200/80"
           )}
         >
-          {stats.map((s) => (
-            <div
+          {stats.map((s, idx) => (
+            <motion.div
               key={s.label}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.08 + idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
+              whileHover={{ y: -2 }}
               className={cn(
-                "rounded-xl px-3.5 py-2.5 backdrop-blur-md",
+                "rounded-xl px-3.5 py-2.5 backdrop-blur-md transition-all duration-200 group",
                 isNavy
-                  ? "bg-white/[0.06] border border-white/10"
-                  : "bg-slate-50/90 border border-slate-200/80"
+                  ? "bg-white/[0.06] border border-white/10 hover:bg-white/[0.11] hover:border-[#57EAB6]/40 hover:shadow-[0_0_20px_rgba(87,234,182,0.12)]"
+                  : "bg-slate-50/90 border border-slate-200/80 hover:bg-white hover:border-[#6C88FF]/40 hover:shadow-[0_8px_20px_rgba(108,136,255,0.1)]"
               )}
             >
               <div
@@ -115,12 +131,12 @@ export function PageHeroHeader({
                           : "text-slate-900"
                 )}
               >
-                {s.value}
+                <AnimatedMetricText value={s.value} />
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

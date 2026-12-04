@@ -33,6 +33,7 @@ import {
 } from "@/lib/engine/predictiveOpsEngine";
 import { loadAgencyMasterSettings } from "@/lib/settings/agencySettingsStore";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 
 interface EscalationItem {
   id: string;
@@ -397,7 +398,7 @@ export default function CommandCenterPage() {
             <button
               type="button"
               onClick={() => setIsSurgeModalOpen(true)}
-              className="px-4 py-2 bg-[#57EAB6] hover:bg-[#46D9A5] text-[#141D3C] rounded-full text-xs font-bold shadow-md active:scale-95 flex items-center gap-1.5 transition-all cursor-pointer"
+              className="px-4 py-2 bg-[#57EAB6] hover:bg-[#46D9A5] text-[#141D3C] rounded-full text-xs font-bold shadow-[0_0_20px_rgba(87,234,182,0.38)] hover:shadow-[0_0_28px_rgba(87,234,182,0.58)] active:scale-95 flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Zap className="w-3.5 h-3.5" />
               <span>Surge Action</span>
@@ -408,29 +409,44 @@ export default function CommandCenterPage() {
 
       {/* 2. STREAMLINED 4-KPI + P&L METRIC STRIP */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.04 }}
+          whileHover={{ y: -2 }}
+          className="group bg-white/95 backdrop-blur-xl rounded-2xl border border-slate-200/90 p-4 shadow-[0_6px_24px_rgba(20,29,60,0.04)] hover:border-[#6C88FF]/50 hover:shadow-[0_12px_30px_rgba(108,136,255,0.16)] transition-all duration-300"
+        >
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-1">
             <span>Visits In-Flight</span>
-            <Activity className="w-4 h-4 text-[#6C88FF]" />
+            <Activity className="w-4 h-4 text-[#6C88FF] transition-transform duration-200 group-hover:scale-110" />
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-slate-900 tracking-tight">{inProgressCount}</span>
+            <AnimatedCounter value={inProgressCount} className="text-2xl font-black text-slate-900 tracking-tight" />
             <span className="text-xs text-slate-400">/ {branchVisits.length} Branch Visits</span>
           </div>
           <span className="text-[11px] text-emerald-700 font-semibold block mt-1">
             {completedCount} completed · live sync
           </span>
-        </div>
+        </motion.div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.08 }}
+          whileHover={{ y: -2 }}
+          className="group bg-white/95 backdrop-blur-xl rounded-2xl border border-slate-200/90 p-4 shadow-[0_6px_24px_rgba(20,29,60,0.04)] hover:border-[#57EAB6]/60 hover:shadow-[0_12px_30px_rgba(87,234,182,0.16)] transition-all duration-300"
+        >
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-1">
             <span>EVV Compliance</span>
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
+            <ShieldCheck className="w-4 h-4 text-emerald-500 transition-transform duration-200 group-hover:scale-110" />
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-slate-900 tracking-tight">
-              {surveyReadiness.evvVerificationRate}%
-            </span>
+            <AnimatedCounter
+              value={Number(surveyReadiness.evvVerificationRate)}
+              decimals={String(surveyReadiness.evvVerificationRate).includes(".") ? 1 : 0}
+              suffix="%"
+              className="text-2xl font-black text-slate-900 tracking-tight"
+            />
             <span className="text-xs text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded">
               {evvExceptionCount === 0 ? "Optimal" : "Review"}
             </span>
@@ -439,35 +455,53 @@ export default function CommandCenterPage() {
             {evvExceptionCount} branch exception(s) ·{" "}
             {state.offlineEvvQueue.filter((q) => !q.synced).length} offline pending
           </span>
-        </div>
+        </motion.div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.12 }}
+          whileHover={{ y: -2 }}
+          className="group bg-white/95 backdrop-blur-xl rounded-2xl border border-slate-200/90 p-4 shadow-[0_6px_24px_rgba(20,29,60,0.04)] hover:border-[#57EAB6]/60 hover:shadow-[0_12px_30px_rgba(87,234,182,0.16)] transition-all duration-300"
+        >
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-1">
             <span>Projected Gross Margin</span>
-            <TrendingUp className="w-4 h-4 text-emerald-600" />
+            <TrendingUp className="w-4 h-4 text-emerald-600 transition-transform duration-200 group-hover:scale-110" />
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-slate-900 tracking-tight">
-              {marginMetrics.grossMarginPct}%
-            </span>
+            <AnimatedCounter
+              value={marginMetrics.grossMarginPct}
+              decimals={1}
+              suffix="%"
+              className="text-2xl font-black text-slate-900 tracking-tight"
+            />
             <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-              ${marginMetrics.grossProfit.toLocaleString()}
+              <AnimatedCounter value={marginMetrics.grossProfit} prefix="$" />
             </span>
           </div>
           <span className="text-[11px] text-slate-500 font-medium block mt-1">
             Bill ${marginMetrics.projectedBill.toLocaleString()} · Leakage ${marginMetrics.leakage.toLocaleString()}
           </span>
-        </div>
+        </motion.div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.16 }}
+          whileHover={{ y: -2 }}
+          className="group bg-white/95 backdrop-blur-xl rounded-2xl border border-slate-200/90 p-4 shadow-[0_6px_24px_rgba(20,29,60,0.04)] hover:border-[#6C88FF]/50 hover:shadow-[0_12px_30px_rgba(108,136,255,0.16)] transition-all duration-300"
+        >
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-1">
             <span>Pre-Bill Clean Rate</span>
-            <DollarSign className="w-4 h-4 text-[#3F5BD9]" />
+            <DollarSign className="w-4 h-4 text-[#3F5BD9] transition-transform duration-200 group-hover:scale-110" />
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-slate-900 tracking-tight">
-              {preBillCleanRate}%
-            </span>
+            <AnimatedCounter
+              value={Number(preBillCleanRate)}
+              decimals={1}
+              suffix="%"
+              className="text-2xl font-black text-slate-900 tracking-tight"
+            />
             <span className="text-xs text-slate-400">
               ${(totalClaimsAmount / 1000).toFixed(1)}k Queue
             </span>
@@ -475,7 +509,7 @@ export default function CommandCenterPage() {
           <span className="text-[11px] text-slate-500 font-medium block mt-1">
             {deniedCount} denial(s) · {authForecasts.filter((a) => a.urgency !== "Healthy").length} auth alert(s)
           </span>
-        </div>
+        </motion.div>
       </div>
 
       {/* 3. PRIORITIZED 70/30 COMMAND SPLIT */}
@@ -711,10 +745,14 @@ export default function CommandCenterPage() {
 
         {/* RIGHT 4 COLS */}
         <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
-          <div className="bg-[#141D3C] text-white rounded-2xl p-5 border border-[#2A3B75] shadow-sm relative overflow-hidden">
-            <div className="flex items-center justify-between mb-3">
+          <div className="bg-[#141D3C] text-white rounded-2xl p-5 border border-[#2A3B75] shadow-[0_14px_36px_rgba(20,29,60,0.3)] hover:shadow-[0_18px_44px_rgba(20,29,60,0.4),0_0_24px_rgba(87,234,182,0.16)] transition-all duration-300 relative overflow-hidden">
+            <div className="pointer-events-none absolute -top-12 -right-10 w-36 h-36 rounded-full bg-[#57EAB6]/15 blur-2xl hp-orb-float" />
+            <div className="flex items-center justify-between mb-3 relative z-10">
               <div className="flex items-center gap-2">
-                <Radio className="w-3.5 h-3.5 text-[#57EAB6] animate-pulse" />
+                <span className="relative flex h-3.5 w-3.5 items-center justify-center">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#57EAB6] opacity-50" />
+                  <Radio className="w-3.5 h-3.5 text-[#57EAB6] relative" />
+                </span>
                 <h3 className="text-xs font-bold tracking-tight text-white uppercase">Live EVV Radar</h3>
               </div>
               <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 rounded-full">
@@ -722,17 +760,17 @@ export default function CommandCenterPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 bg-[#0E152E] p-3 rounded-xl border border-[#2A3B75]/70 text-center mb-3 tabular-nums">
+            <div className="grid grid-cols-3 gap-2 bg-[#0E152E] p-3 rounded-xl border border-[#2A3B75]/70 text-center mb-3 tabular-nums relative z-10">
               <div>
-                <span className="text-xl font-black text-white">{inProgressCount}</span>
+                <AnimatedCounter value={inProgressCount} className="text-xl font-black text-white" />
                 <span className="block text-[10px] text-slate-400 uppercase">On-Site</span>
               </div>
               <div>
-                <span className="text-xl font-black text-[#57EAB6]">{scheduledCount}</span>
+                <AnimatedCounter value={scheduledCount} className="text-xl font-black text-[#57EAB6]" />
                 <span className="block text-[10px] text-slate-400 uppercase">Scheduled</span>
               </div>
               <div>
-                <span className="text-xl font-black text-amber-400">{openShiftsCount}</span>
+                <AnimatedCounter value={openShiftsCount} className="text-xl font-black text-amber-400" />
                 <span className="block text-[10px] text-slate-400 uppercase">Open / Risk</span>
               </div>
             </div>
@@ -740,10 +778,10 @@ export default function CommandCenterPage() {
             <button
               type="button"
               onClick={() => router.push("/evv-monitoring")}
-              className="w-full py-2.5 bg-gradient-to-r from-[#6C88FF] to-[#57EAB6] text-[#0E152E] font-bold text-xs rounded-xl hover:opacity-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              className="group relative z-10 w-full py-2.5 bg-gradient-to-r from-[#6C88FF] to-[#57EAB6] text-[#0E152E] font-bold text-xs rounded-xl shadow-[0_0_20px_rgba(87,234,182,0.3)] hover:shadow-[0_0_28px_rgba(87,234,182,0.5)] hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-1.5"
             >
               <span>View Live EVV Map</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
           </div>
 

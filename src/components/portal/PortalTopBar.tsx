@@ -18,7 +18,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useRBAC } from "@/lib/rbac/rbacStore";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { SidebarToggleButton } from "@/components/layout/SidebarToggleButton";
-import { DemoStudioMenu } from "@/components/layout/DemoStudioMenu";
 import {
   filterPortalNotifications,
   resolvePortalClient,
@@ -102,8 +101,6 @@ export function PortalTopBar({ onMenuClick }: { onMenuClick?: () => void }) {
             </div>
           )}
 
-          <DemoStudioMenu />
-
           {/* 24/7 On-Call Nurse / Emergency Quick Help */}
           <button
             type="button"
@@ -131,11 +128,14 @@ export function PortalTopBar({ onMenuClick }: { onMenuClick?: () => void }) {
               type="button"
               onClick={() => setNotifOpen((prev) => !prev)}
               aria-label="Open patient notifications"
-              className="relative min-w-[44px] min-h-[44px] p-2.5 rounded-full bg-white border border-border-subtle text-slate-600 hover:bg-slate-50 transition-colors shadow-[0_6px_32px_rgba(0,0,0,0.06)] flex items-center justify-center cursor-pointer"
+              className="group relative min-w-[44px] min-h-[44px] p-2.5 rounded-full bg-white border border-border-subtle text-slate-600 hover:text-[#3F5BD9] hover:border-[#6C88FF]/50 hover:shadow-[0_6px_20px_rgba(108,136,255,0.2)] active:scale-95 transition-all shadow-[0_6px_24px_rgba(20,29,60,0.06)] flex items-center justify-center cursor-pointer"
             >
-              <Bell className="w-5 h-5" />
+              <Bell className="w-5 h-5 transition-transform duration-200 group-hover:rotate-12" />
               {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white" />
+                <span className="absolute top-1.5 right-1.5 flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 border-2 border-white" />
+                </span>
               )}
             </button>
 

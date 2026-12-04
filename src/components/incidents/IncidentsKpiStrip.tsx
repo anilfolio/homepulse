@@ -3,6 +3,7 @@
 import React from "react";
 import { ShieldAlert, AlertTriangle, CheckCircle2, Clock, ShieldCheck, Activity } from "lucide-react";
 import { cn } from "@/components/ui/Card";
+import { AnimatedMetricText } from "@/components/ui/AnimatedCounter";
 
 import { motion, Variants } from "framer-motion";
 
@@ -44,7 +45,7 @@ export function IncidentsKpiStrip() {
             variants={itemVariants}
             whileHover={{ y: -4, scale: 1.02, transition: { type: "spring", stiffness: 400, damping: 20 } }}
             key={idx}
-            className="bg-white backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:shadow-[0_12px_48px_rgba(0,0,0,0.12)] hover:border-brand-teal/60 transition-colors duration-300 relative overflow-hidden flex flex-col h-full group"
+            className="bg-white/95 backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_28px_rgba(20,29,60,0.05)] hover:shadow-[0_14px_34px_-6px_rgba(108,136,255,0.22)] hover:border-[#6C88FF]/55 transition-colors duration-300 relative overflow-hidden flex flex-col h-full group"
           >
             <div className="flex justify-between items-center mb-3">
               <span className="text-[12px] font-medium text-text-secondary leading-tight pr-2">{kpi.label}</span>
@@ -53,8 +54,8 @@ export function IncidentsKpiStrip() {
               </div>
             </div>
             <div className="mt-auto">
-              <div className="text-xl font-semibold text-slate-800 tracking-tight mb-1">
-                {kpi.value}
+              <div className="text-xl font-semibold text-slate-800 tracking-tight mb-1 tabular-nums">
+                <AnimatedMetricText value={kpi.value} />
               </div>
               <div className={cn("text-[11px] font-medium", kpi.trendColor)}>
                 {kpi.trend}

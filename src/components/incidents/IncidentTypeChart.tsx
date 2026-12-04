@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Card, CardHeader } from "@/components/ui/Card";
+import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { motion } from "framer-motion";
 
 const data = [
@@ -23,11 +24,11 @@ export function IncidentTypeChart({ onSelectCategory }: IncidentTypeChartProps) 
 
   const total = useMemo(() => data.reduce((acc, curr) => acc + curr.value, 0), []);
 
-  const onPieEnter = (_: any, index: number) => setActiveIndex(index);
+  const onPieEnter = (_: unknown, index: number) => setActiveIndex(index);
   const onPieLeave = () => setActiveIndex(null);
 
-  const handleClick = (entry: any) => {
-    if (onSelectCategory) onSelectCategory(entry.name);
+  const handleClick = (entry: { name?: string }) => {
+    if (onSelectCategory && entry.name) onSelectCategory(entry.name);
   };
 
   return (
@@ -43,7 +44,9 @@ export function IncidentTypeChart({ onSelectCategory }: IncidentTypeChartProps) 
               transition={{ delay: 0.5, duration: 0.5 }}
               className="text-center"
             >
-              <span className="block text-3xl font-bold text-slate-800 leading-none">{total}</span>
+              <span className="block text-3xl font-bold text-slate-800 leading-none">
+                <AnimatedCounter value={total} />
+              </span>
               <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mt-1">Total</span>
             </motion.div>
           </div>
@@ -91,7 +94,7 @@ export function IncidentTypeChart({ onSelectCategory }: IncidentTypeChartProps) 
                     padding: '10px 14px',
                   }}
                   itemStyle={{ color: '#334155', fontWeight: 600, fontSize: '13px' }}
-                  formatter={(value: any) => [`${value} Incidents`, '']}
+                  formatter={(value) => [`${String(value ?? 0)} Incidents`, '']}
                 />
               </PieChart>
             </ResponsiveContainer>

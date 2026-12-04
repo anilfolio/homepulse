@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { Users, UserPlus, Star, ShieldCheck, CalendarX2 } from "lucide-react";
 import { cn } from "@/components/ui/Card";
+import { AnimatedMetricText } from "@/components/ui/AnimatedCounter";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export function CaregiverKpiStrip() {
@@ -77,9 +79,13 @@ export function CaregiverKpiStrip() {
       {kpiData.map((kpi, idx) => {
         const Icon = kpi.icon;
         return (
-          <div
-            key={idx}
-            className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs transition-all flex flex-col h-full group"
+          <motion.div
+            key={kpi.label}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={{ y: -3 }}
+            className="bg-white/95 backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_24px_rgba(20,29,60,0.04)] hover:border-[#6C88FF]/55 hover:shadow-[0_14px_34px_-6px_rgba(108,136,255,0.2)] transition-all duration-300 flex flex-col h-full group relative overflow-hidden"
           >
             <div className="flex justify-between items-start mb-3">
               <span className="text-[12px] font-medium text-text-secondary leading-tight pr-2">
@@ -87,7 +93,7 @@ export function CaregiverKpiStrip() {
               </span>
               <div
                 className={cn(
-                  "w-8 h-8 rounded-full flex items-center justify-center shrink-0",
+                  "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:rotate-6",
                   kpi.bg,
                   kpi.color
                 )}
@@ -97,13 +103,13 @@ export function CaregiverKpiStrip() {
             </div>
             <div className="mt-auto">
               <div className="text-xl font-bold text-slate-900 tracking-tight mb-0.5">
-                {kpi.value}
+                <AnimatedMetricText value={kpi.value} />
               </div>
               <div className={cn("text-[11px] font-medium", kpi.trendColor)}>
                 {kpi.trend}
               </div>
             </div>
-          </div>
+          </motion.div>
         );
       })}
     </div>

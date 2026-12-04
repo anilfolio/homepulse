@@ -132,17 +132,24 @@ export function MobileBottomNav() {
               href={item.href}
               className={clsx(
                 "relative flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all duration-200 min-h-[44px] min-w-[56px] text-center select-none active:scale-95",
-                active ? "text-brand-teal font-bold" : "text-slate-400 hover:text-slate-200"
+                active ? "text-[#57EAB6] font-bold" : "text-slate-400 hover:text-slate-200"
               )}
             >
               {active && (
                 <motion.div
                   layoutId="activeMobileNavTab"
-                  className="absolute inset-0 bg-brand-teal/15 rounded-xl border border-brand-teal/30"
+                  className="absolute inset-0 bg-gradient-to-b from-[#6C88FF]/25 to-[#57EAB6]/15 rounded-xl border border-[#6C88FF]/40 shadow-[0_0_16px_rgba(108,136,255,0.28)]"
                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                />
+                >
+                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-[#57EAB6] shadow-[0_0_8px_#57EAB6]" />
+                </motion.div>
               )}
-              <Icon className={clsx("w-5 h-5 relative z-10 transition-transform duration-200", active && "scale-110")} />
+              <Icon
+                className={clsx(
+                  "w-5 h-5 relative z-10 transition-transform duration-200",
+                  active && "scale-110 drop-shadow-[0_0_6px_rgba(87,234,182,0.55)]"
+                )}
+              />
               <span className="text-[10px] mt-1 relative z-10 leading-tight tracking-tight font-medium">
                 {item.name}
               </span>

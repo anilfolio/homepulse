@@ -223,10 +223,15 @@ export function PartnerSidebar({ isOpen = false, onClose }: PartnerSidebarProps)
                   {isActive && (
                     <motion.div
                       layoutId="active-nav-partner"
-                      className="absolute inset-0 bg-brand-teal rounded-xl shadow-md shadow-brand-teal/20"
+                      className="absolute inset-0 hp-nav-active-glow rounded-xl"
                       initial={false}
                       transition={{ type: "spring", bounce: 0.2, duration: 0.45 }}
-                    />
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-1 top-2 bottom-2 w-1 rounded-full bg-[#57EAB6] shadow-[0_0_10px_#57EAB6]"
+                      />
+                    </motion.div>
                   )}
 
                   <Link
@@ -240,11 +245,18 @@ export function PartnerSidebar({ isOpen = false, onClose }: PartnerSidebarProps)
                     onFocus={(e) => showMiniTooltip(e.currentTarget, item.name)}
                     onBlur={hideMiniTooltip}
                     className={clsx(
-                      "relative flex items-center rounded-xl text-sm font-medium transition-colors z-10 pl-[17px] pr-3 py-3 md:py-2.5",
-                      isActive ? "text-white font-semibold" : "text-slate-300 hover:text-white hover:bg-sidebar-active/60"
+                      "relative flex items-center rounded-xl text-sm font-medium transition-all duration-200 z-10 pl-[17px] pr-3 py-3 md:py-2.5",
+                      isActive
+                        ? "text-white font-semibold"
+                        : "text-slate-300 hover:text-white hover:bg-sidebar-active/75 hover:translate-x-0.5 hover:shadow-[inset_0_0_0_1px_rgba(108,136,255,0.22)]"
                     )}
                   >
-                    <Icon className="w-[18px] h-[18px] shrink-0" />
+                    <Icon
+                      className={clsx(
+                        "w-[18px] h-[18px] shrink-0 transition-transform duration-200 group-hover:scale-110",
+                        isActive ? "text-[#57EAB6] drop-shadow-[0_0_6px_rgba(87,234,182,0.65)]" : "group-hover:text-[#6C88FF]"
+                      )}
+                    />
                     <span
                       className={clsx(
                         "truncate whitespace-nowrap ml-2.5 transition-[opacity,max-width,margin] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",

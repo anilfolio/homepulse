@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export function WastedHours() {
@@ -50,33 +51,39 @@ export function WastedHours() {
       <div className="mb-5 tabular-nums">
         <div className="flex items-baseline gap-1.5 mb-1">
           <div className="text-3xl font-bold text-amber-600 tracking-tight">
-            {totalWastedHrs.toFixed(1)}
+            <AnimatedCounter value={totalWastedHrs} decimals={1} />
           </div>
           <div className="text-lg text-amber-600 font-semibold">hrs</div>
         </div>
         <div className="text-xs text-slate-500">
-          Est. payroll variance <span className="font-bold text-slate-900">${estCostImpact}</span>
+          Est. payroll variance <span className="font-bold text-slate-900"><AnimatedCounter value={estCostImpact} prefix="$" /></span>
         </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2.5 mb-5 tabular-nums">
-        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+        <div className="bg-slate-50/90 rounded-xl p-2.5 border border-slate-200/80 transition-all duration-200 hover:bg-white hover:border-[#6C88FF]/40 hover:-translate-y-0.5">
           <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
             Late Punches
           </div>
-          <div className="text-sm font-bold text-slate-900">{lateClockInsHrs.toFixed(1)} hrs</div>
+          <div className="text-sm font-bold text-slate-900">
+            <AnimatedCounter value={lateClockInsHrs} decimals={1} suffix=" hrs" />
+          </div>
         </div>
-        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+        <div className="bg-slate-50/90 rounded-xl p-2.5 border border-slate-200/80 transition-all duration-200 hover:bg-white hover:border-[#6C88FF]/40 hover:-translate-y-0.5">
           <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
             Early Outs
           </div>
-          <div className="text-sm font-bold text-slate-900">{earlyOutsHrs.toFixed(1)} hrs</div>
+          <div className="text-sm font-bold text-slate-900">
+            <AnimatedCounter value={earlyOutsHrs} decimals={1} suffix=" hrs" />
+          </div>
         </div>
-        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+        <div className="bg-slate-50/90 rounded-xl p-2.5 border border-slate-200/80 transition-all duration-200 hover:bg-white hover:border-rose-300 hover:-translate-y-0.5">
           <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
             Call-Offs
           </div>
-          <div className="text-sm font-bold text-rose-600">{callOffCount} shifts</div>
+          <div className="text-sm font-bold text-rose-600">
+            <AnimatedCounter value={callOffCount} suffix=" shifts" />
+          </div>
         </div>
       </div>
 
@@ -89,7 +96,7 @@ export function WastedHours() {
           return (
             <div
               key={v.id}
-              className="flex justify-between items-center bg-white border border-slate-200 rounded-xl p-2.5"
+              className="flex justify-between items-center bg-white border border-slate-200 rounded-xl p-2.5 transition-all duration-200 hover:border-[#6C88FF]/45 hover:translate-x-1 hover:shadow-xs"
             >
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-slate-800 truncate">

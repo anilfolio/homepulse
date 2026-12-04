@@ -204,9 +204,13 @@ export function RetentionPulse({ data }: RetentionPulseProps) {
                   <AreaChart data={data.turnoverTrend} margin={{ top: 12, right: 12, left: -24, bottom: 0 }}>
                     <defs>
                       <linearGradient id="turnoverTealGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#6C88FF" stopOpacity={0.45} />
+                        <stop offset="5%" stopColor="#6C88FF" stopOpacity={0.48} />
+                        <stop offset="55%" stopColor="#57EAB6" stopOpacity={0.18} />
                         <stop offset="95%" stopColor="#6C88FF" stopOpacity={0.0} />
                       </linearGradient>
+                      <filter id="hpTurnoverGlow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#6C88FF" floodOpacity="0.32" />
+                      </filter>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" strokeOpacity={0.7} />
                     <XAxis
@@ -244,8 +248,10 @@ export function RetentionPulse({ data }: RetentionPulseProps) {
                       strokeWidth={3}
                       fillOpacity={1}
                       fill="url(#turnoverTealGrad)"
+                      filter="url(#hpTurnoverGlow)"
                       dot={{ r: 4, fill: "#6C88FF", stroke: "#FFFFFF", strokeWidth: 2 }}
-                      activeDot={{ r: 7, fill: "#6C88FF", stroke: "#FFFFFF", strokeWidth: 3 }}
+                      activeDot={{ r: 7, fill: "#57EAB6", stroke: "#141D3C", strokeWidth: 3 }}
+                      animationDuration={950}
                     />
                   </AreaChart>
                 ) : (

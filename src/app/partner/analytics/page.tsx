@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { motion } from "framer-motion";
 import { BarChart3, TrendingUp, CheckCircle2, Clock, Send } from "lucide-react";
 import {
   BarChart,
@@ -11,6 +12,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 export default function AnalyticsPage() {
@@ -79,49 +81,79 @@ export default function AnalyticsPage() {
 
       {/* Live 4-KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white/85 backdrop-blur-xl rounded-2xl border border-slate-200 p-4 shadow-2xs">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.04 }}
+          whileHover={{ y: -3 }}
+          className="bg-white/90 backdrop-blur-xl rounded-2xl border border-slate-200 p-4 shadow-[0_6px_24px_rgba(20,29,60,0.04)] hover:border-[#6C88FF]/55 hover:shadow-[0_14px_30px_rgba(108,136,255,0.16)] transition-all duration-300"
+        >
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
             <span>Total Referrals</span>
             <Send className="w-4 h-4 text-[#6C88FF]" />
           </div>
-          <div className="text-2xl font-extrabold text-slate-900 mt-2">{metrics.total}</div>
+          <div className="text-2xl font-extrabold text-slate-900 mt-2">
+            <AnimatedCounter value={metrics.total} />
+          </div>
           <p className="text-[11px] text-slate-500 mt-1">Synced across partner &amp; intake</p>
-        </div>
+        </motion.div>
 
-        <div className="bg-white/85 backdrop-blur-xl rounded-2xl border border-slate-200 p-4 shadow-2xs">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.08 }}
+          whileHover={{ y: -3 }}
+          className="bg-white/90 backdrop-blur-xl rounded-2xl border border-slate-200 p-4 shadow-[0_6px_24px_rgba(20,29,60,0.04)] hover:border-[#57EAB6]/60 hover:shadow-[0_14px_30px_rgba(87,234,182,0.16)] transition-all duration-300"
+        >
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
             <span>Admitted Clients</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="text-2xl font-extrabold text-slate-900 mt-2">{metrics.admitted}</div>
+          <div className="text-2xl font-extrabold text-slate-900 mt-2">
+            <AnimatedCounter value={metrics.admitted} />
+          </div>
           <p className="text-[11px] text-emerald-600 font-semibold mt-1">
             Active care plans initiated
           </p>
-        </div>
+        </motion.div>
 
-        <div className="bg-white/85 backdrop-blur-xl rounded-2xl border border-slate-200 p-4 shadow-2xs">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.12 }}
+          whileHover={{ y: -3 }}
+          className="bg-white/90 backdrop-blur-xl rounded-2xl border border-slate-200 p-4 shadow-[0_6px_24px_rgba(20,29,60,0.04)] hover:border-[#6C88FF]/55 hover:shadow-[0_14px_30px_rgba(108,136,255,0.16)] transition-all duration-300"
+        >
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
             <span>Conversion Rate</span>
             <TrendingUp className="w-4 h-4 text-brand-teal" />
           </div>
           <div className="text-2xl font-extrabold text-slate-900 mt-2">
-            {metrics.conversionRate}%
+            <AnimatedCounter value={metrics.conversionRate} suffix="%" />
           </div>
           <p className="text-[11px] text-slate-500 mt-1">Live admission conversion</p>
-        </div>
+        </motion.div>
 
-        <div className="bg-white/85 backdrop-blur-xl rounded-2xl border border-slate-200 p-4 shadow-2xs">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.16 }}
+          whileHover={{ y: -3 }}
+          className="bg-white/90 backdrop-blur-xl rounded-2xl border border-slate-200 p-4 shadow-[0_6px_24px_rgba(20,29,60,0.04)] hover:border-rose-300 hover:shadow-[0_14px_30px_rgba(239,68,68,0.14)] transition-all duration-300"
+        >
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
             <span>Urgent 24–48h</span>
             <Clock className="w-4 h-4 text-rose-500" />
           </div>
-          <div className="text-2xl font-extrabold text-slate-900 mt-2">{metrics.urgent}</div>
+          <div className="text-2xl font-extrabold text-slate-900 mt-2">
+            <AnimatedCounter value={metrics.urgent} />
+          </div>
           <p className="text-[11px] text-rose-600 font-semibold mt-1">Priority hospital discharges</p>
-        </div>
+        </motion.div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white backdrop-blur-xl rounded-2xl px-4 py-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)]">
+        <div className="bg-white/95 backdrop-blur-xl rounded-2xl px-4 py-4 border border-slate-200 shadow-[0_6px_32px_rgba(20,29,60,0.06)] hover:-translate-y-0.5 hover:border-[#6C88FF]/45 hover:shadow-[0_14px_34px_-6px_rgba(108,136,255,0.16)] transition-all duration-300">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-semibold text-slate-800 text-base">
@@ -139,6 +171,12 @@ export default function AnalyticsPage() {
           <div className="h-[280px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={metrics.statusCounts} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="hpPartnerPipeGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#6C88FF" stopOpacity={1} />
+                    <stop offset="100%" stopColor="#5371F3" stopOpacity={0.8} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis
                   dataKey="stage"
@@ -154,19 +192,23 @@ export default function AnalyticsPage() {
                   tick={{ fontSize: 12, fill: "#64748b" }}
                 />
                 <Tooltip
-                  cursor={{ fill: "#f8fafc" }}
+                  cursor={{ fill: "rgba(108,136,255,0.08)", radius: 6 }}
                   contentStyle={{
                     borderRadius: "12px",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid rgba(108,136,255,0.25)",
+                    backgroundColor: "rgba(20, 29, 60, 0.96)",
+                    color: "#FFFFFF",
                   }}
+                  labelStyle={{ color: "#57EAB6", fontWeight: 700 }}
+                  itemStyle={{ color: "#FFFFFF" }}
                 />
-                <Bar dataKey="count" fill="#6C88FF" radius={[6, 6, 0, 0]} maxBarSize={42} />
+                <Bar dataKey="count" fill="url(#hpPartnerPipeGrad)" radius={[6, 6, 0, 0]} maxBarSize={42} animationDuration={850} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="bg-white backdrop-blur-xl rounded-2xl px-4 py-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)]">
+        <div className="bg-white/95 backdrop-blur-xl rounded-2xl px-4 py-4 border border-slate-200 shadow-[0_6px_32px_rgba(20,29,60,0.06)] hover:-translate-y-0.5 hover:border-[#57EAB6]/60 hover:shadow-[0_14px_34px_-6px_rgba(87,234,182,0.18)] transition-all duration-300">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-semibold text-slate-800 text-base">
@@ -184,6 +226,12 @@ export default function AnalyticsPage() {
           <div className="h-[280px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={metrics.monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="hpPartnerConvGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#57EAB6" stopOpacity={1} />
+                    <stop offset="100%" stopColor="#10B981" stopOpacity={0.85} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis
                   dataKey="month"
@@ -199,14 +247,18 @@ export default function AnalyticsPage() {
                   domain={[0, 100]}
                 />
                 <Tooltip
-                  cursor={{ fill: "#f8fafc" }}
+                  cursor={{ fill: "rgba(87,234,182,0.08)", radius: 6 }}
                   contentStyle={{
                     borderRadius: "12px",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid rgba(87,234,182,0.3)",
+                    backgroundColor: "rgba(20, 29, 60, 0.96)",
+                    color: "#FFFFFF",
                   }}
+                  labelStyle={{ color: "#57EAB6", fontWeight: 700 }}
+                  itemStyle={{ color: "#FFFFFF" }}
                   formatter={(value) => [`${String(value ?? 0)}%`, "Conversion Rate"]}
                 />
-                <Bar dataKey="conversion" fill="#57EAB6" radius={[6, 6, 0, 0]} maxBarSize={42} />
+                <Bar dataKey="conversion" fill="url(#hpPartnerConvGrad)" radius={[6, 6, 0, 0]} maxBarSize={42} animationDuration={950} />
               </BarChart>
             </ResponsiveContainer>
           </div>

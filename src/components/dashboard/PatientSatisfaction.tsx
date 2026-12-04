@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { Star } from "lucide-react";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
@@ -59,6 +60,15 @@ export function PatientSatisfaction() {
         <div className="absolute inset-0 top-2">
           <ResponsiveContainer width="100%" height="200%">
             <PieChart>
+              <defs>
+                <linearGradient id="hpSatisfactionGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#6C88FF" />
+                  <stop offset="100%" stopColor="#57EAB6" />
+                </linearGradient>
+                <filter id="hpSatisfactionGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="4" stdDeviation="5" floodColor="#6C88FF" floodOpacity="0.32" />
+                </filter>
+              </defs>
               <Pie
                 data={data}
                 cx="50%"
@@ -67,10 +77,13 @@ export function PatientSatisfaction() {
                 endAngle={0}
                 innerRadius={75}
                 outerRadius={95}
+                cornerRadius={8}
                 dataKey="value"
                 stroke="none"
+                animationBegin={50}
+                animationDuration={900}
               >
-                <Cell fill="#6C88FF" />
+                <Cell fill="url(#hpSatisfactionGrad)" filter="url(#hpSatisfactionGlow)" />
                 <Cell fill="#E2E6F3" />
               </Pie>
             </PieChart>
@@ -78,11 +91,14 @@ export function PatientSatisfaction() {
         </div>
         <div className="text-center z-10 flex flex-col items-center translate-y-2">
           <div className="text-3xl font-bold text-slate-900 tracking-tight tabular-nums">
-            {avgRating.toFixed(1)}
+            <AnimatedCounter value={avgRating} decimals={1} />
           </div>
           <div className="flex items-center gap-1 text-amber-400 mt-1">
             {[1, 2, 3, 4, 5].map((s) => (
-              <Star key={s} className="w-3.5 h-3.5 fill-current" />
+              <Star
+                key={s}
+                className="w-3.5 h-3.5 fill-current drop-shadow-[0_0_4px_rgba(251,191,36,0.45)] transition-transform duration-200 hover:scale-125"
+              />
             ))}
           </div>
           <div className="text-[11px] font-medium text-slate-500 mt-0.5">
@@ -95,23 +111,23 @@ export function PatientSatisfaction() {
         <div>
           <div className="flex justify-between text-xs mb-1">
             <span className="text-slate-600">On-Time Arrival</span>
-            <span className="font-bold text-slate-900 tabular-nums">{onTimePct}%</span>
+            <AnimatedCounter value={onTimePct} suffix="%" className="font-bold text-slate-900" />
           </div>
           <ProgressBar progress={onTimePct} />
         </div>
         <div>
           <div className="flex justify-between text-xs mb-1">
             <span className="text-slate-600">Care Plan Reviews</span>
-            <span className="font-bold text-slate-900 tabular-nums">{carePlanPct}%</span>
+            <AnimatedCounter value={carePlanPct} suffix="%" className="font-bold text-slate-900" />
           </div>
           <ProgressBar progress={carePlanPct} />
         </div>
         <div>
           <div className="flex justify-between text-xs mb-1">
             <span className="text-slate-600">Caregiver Communication</span>
-            <span className="font-bold text-slate-900 tabular-nums">{commScore.toFixed(1)}</span>
+            <AnimatedCounter value={commScore} decimals={1} className="font-bold text-slate-900" />
           </div>
-          <ProgressBar progress={Math.round((commScore / 5) * 100)} color="bg-amber-500" />
+          <ProgressBar progress={Math.round((commScore / 5) * 100)} color="bg-gradient-to-r from-amber-400 to-amber-500" />
         </div>
       </div>
     </Card>

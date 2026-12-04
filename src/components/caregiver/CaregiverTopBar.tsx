@@ -14,7 +14,6 @@ import {
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { SidebarToggleButton } from "@/components/layout/SidebarToggleButton";
-import { DemoStudioMenu } from "@/components/layout/DemoStudioMenu";
 import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import {
@@ -114,10 +113,10 @@ export function CaregiverTopBar({
         <SidebarToggleButton onMobileMenuClick={onMenuClick} />
 
         {isClockedIn ? (
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold shadow-xs truncate">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold shadow-[0_0_16px_rgba(87,234,182,0.28)] truncate">
             <span className="relative flex h-2.5 w-2.5 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-teal" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-teal shadow-[0_0_8px_#57EAB6]" />
             </span>
             <span className="truncate">
               Clocked In: <span className="font-bold">{activeClientName}</span>
@@ -138,8 +137,6 @@ export function CaregiverTopBar({
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        <DemoStudioMenu />
-
         <button
           type="button"
           onClick={onToggleOffline}

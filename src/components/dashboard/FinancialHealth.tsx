@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Card, CardHeader } from "@/components/ui/Card";
+import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 const PAYER_COLORS: Record<string, string> = {
@@ -15,6 +16,7 @@ const PAYER_COLORS: Record<string, string> = {
 
 export function FinancialHealth() {
   const { state } = useAgencyStore();
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const totalVolume = state.claims.reduce((s, c) => s + c.amount, 0);
   const draftAmount = state.claims
@@ -33,12 +35,12 @@ export function FinancialHealth() {
   });
 
   return (
-    <Card className="flex flex-col h-full bg-white backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(0,0,0,0.1)] hover:border-brand-teal/60 transition-all duration-300 relative overflow-hidden">
+    <Card className="flex flex-col h-full p-4">
       <CardHeader
         title="Financial Health"
         action={
           <Link href="/billing">
-            <span className="text-brand-teal text-sm font-medium hover:underline cursor-pointer">
+            <span className="text-[#3F5BD9] text-sm font-medium hover:underline cursor-pointer">
               Details →
             </span>
           </Link>
@@ -49,61 +51,105 @@ export function FinancialHealth() {
         <div className="relative w-[160px] h-[160px] shrink-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
+              <defs>
+                <filter id="hpFinGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#6C88FF" floodOpacity="0.22" />
+                </filter>
+              </defs>
               <Pie
                 data={byPayer}
                 cx="50%"
                 cy="50%"
-                innerRadius={60}
-                outerRadius={80}
-                paddingAngle={2}
+                innerRadius={58}
+                outerRadius={78}
+                paddingAngle={3}
+                cornerRadius={5}
                 dataKey="value"
                 stroke="none"
+                onMouseEnter={(_, idx) => setActiveIndex(idx)}
+                onMouseLeave={() => setActiveIndex(null)}
+                animationBegin={40}
+                animationDuration={850}
               >
                 {byPayer.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
+                  <Cell
+                    key={`cell-${index}`}
+                    fill={entry.color}
+                    opacity={activeIndex === null || activeIndex === index ? 1 : 0.4}
+                    filter={activeIndex === index ? "url(#hpFinGlow)" : undefined}
+                    className="transition-opacity duration-200 cursor-pointer outline-none"
+                  />
                 ))}
               </Pie>
+              <Tooltip
+                contentStyle={{
+                  borderRadius: "12px",
+                  border: "1px solid rgba(108,136,255,0.25)",
+                  backgroundColor: "rgba(20, 29, 60, 0.96)",
+                  color: "#FFFFFF",
+                  fontSize: "12px",
+                }}
+                itemStyle={{ color: "#FFFFFF", fontWeight: 700 }}
+                formatter={(value, name) => [`${String(value ?? 0)}%`, String(name ?? "")]}
+              />
             </PieChart>
           </ResponsiveContainer>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <span className="text-xs text-text-secondary">Claims Vol</span>
-            <span className="font-bold text-text-primary">${totalVolume.toLocaleString()}</span>
+            <AnimatedCounter value={totalVolume} prefix="$" className="font-bold text-text-primary" />
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col justify-center gap-2 text-xs">
-          {byPayer.map((item) => (
-            <div key={item.name} className="flex justify-between items-center">
+        <div className="flex-1 flex flex-col justify-center gap-1.5 text-xs">
+          {byPayer.map((item, idx) => (
+            <div
+              key={item.name}
+              onMouseEnter={() => setActiveIndex(idx)}
+              onMouseLeave={() => setActiveIndex(null)}
+              className="flex justify-between items-center px-2 py-1 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+            >
               <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: item.color }} />
-                <span className="text-text-secondary">{item.name}</span>
+                <div
+                  className="w-2.5 h-2.5 rounded-sm transition-transform duration-200"
+                  style={{
+                    backgroundColor: item.color,
+                    transform: activeIndex === idx ? "scale(1.25)" : "scale(1)",
+                  }}
+                />
+                <span className="text-text-secondary font-medium">{item.name}</span>
               </div>
-              <span className="font-medium">{item.value}%</span>
+              <AnimatedCounter value={item.value} suffix="%" className="font-semibold text-slate-800" />
             </div>
           ))}
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-6">
-        <div className="bg-slate-50 border border-border-subtle rounded-xl p-3">
+        <div className="bg-slate-50/90 border border-border-subtle rounded-xl p-3 transition-all duration-200 hover:bg-white hover:border-[#6C88FF]/40 hover:shadow-xs">
           <div className="text-xs text-text-secondary mb-1">Draft / Unbilled</div>
-          <div className="font-semibold text-lg">${draftAmount.toLocaleString()}</div>
+          <div className="font-semibold text-lg tabular-nums">
+            <AnimatedCounter value={draftAmount} prefix="$" />
+          </div>
         </div>
-        <div className="bg-slate-50 border border-border-subtle rounded-xl p-3">
+        <div className="bg-slate-50/90 border border-border-subtle rounded-xl p-3 transition-all duration-200 hover:bg-white hover:border-rose-300 hover:shadow-xs">
           <div className="text-xs text-text-secondary mb-1">Denied Claims</div>
-          <div className="font-semibold text-lg text-accent-red">${deniedAmount.toLocaleString()}</div>
+          <div className="font-semibold text-lg text-accent-red tabular-nums">
+            <AnimatedCounter value={deniedAmount} prefix="$" />
+          </div>
         </div>
       </div>
 
       <div className="mt-auto">
         <div className="flex justify-between text-xs mb-2">
-          <span className="text-text-secondary font-medium">Private Pay Invoices ({state.invoices.length})</span>
+          <span className="text-text-secondary font-medium">
+            Private Pay Invoices (<AnimatedCounter value={state.invoices.length} />)
+          </span>
         </div>
-        <div className="w-full h-3 flex rounded-full overflow-hidden">
-          <div className="bg-brand-teal w-[60%]" title="0-30 Days: 60%" />
-          <div className="bg-accent-amber w-[25%]" title="31-60 Days: 25%" />
-          <div className="bg-accent-orange w-[10%]" title="61-90 Days: 10%" />
-          <div className="bg-accent-red w-[5%]" title="90+ Days: 5%" />
+        <div className="w-full h-3 flex rounded-full overflow-hidden gap-0.5 bg-slate-100">
+          <div className="bg-[#6C88FF] w-[60%] hover:brightness-110 transition-all rounded-l-full" title="0-30 Days: 60%" />
+          <div className="bg-accent-amber w-[25%] hover:brightness-110 transition-all" title="31-60 Days: 25%" />
+          <div className="bg-accent-orange w-[10%] hover:brightness-110 transition-all" title="61-90 Days: 10%" />
+          <div className="bg-accent-red w-[5%] hover:brightness-110 transition-all rounded-r-full" title="90+ Days: 5%" />
         </div>
         <div className="flex justify-between text-[10px] text-text-secondary mt-1.5">
           <span>0-30 Days</span>

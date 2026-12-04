@@ -17,12 +17,12 @@ export function QualityTrends() {
     `${overdueSupCount} overdue RN supervisory visit(s) impacting survey readiness.`,
   ];
   return (
-    <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] h-auto lg:h-full flex flex-col">
+    <div className="bg-white/95 backdrop-blur-xl rounded-2xl p-4 border border-slate-200 shadow-[0_6px_32px_rgba(20,29,60,0.06)] hover:border-[#6C88FF]/45 hover:shadow-[0_14px_34px_-6px_rgba(108,136,255,0.16)] transition-all duration-300 h-auto lg:h-full flex flex-col">
       <div className="pb-3 border-b border-slate-100 flex items-center justify-between mb-3">
         <div>
           <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-brand-teal" />
-            Quality Trends & Patterns
+            Quality Trends &amp; Patterns
           </h3>
           <p className="text-xs text-slate-500 font-medium mt-0.5">Clinical outcome trends and detected risk patterns.</p>
         </div>
@@ -35,6 +35,11 @@ export function QualityTrends() {
               data={mockQualityTrends}
               margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
             >
+              <defs>
+                <filter id="hpQualityLineGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#6C88FF" floodOpacity="0.28" />
+                </filter>
+              </defs>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
               <XAxis
                 dataKey="month"
@@ -49,9 +54,9 @@ export function QualityTrends() {
                 tick={{ fontSize: 12, fill: '#64748B' }}
               />
               <Tooltip
-                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.08)' }}
-                itemStyle={{ fontSize: '13px', fontWeight: 500 }}
-                labelStyle={{ fontSize: '13px', color: '#64748B', marginBottom: '4px' }}
+                contentStyle={{ borderRadius: '12px', border: '1px solid rgba(108,136,255,0.25)', backgroundColor: 'rgba(20, 29, 60, 0.96)', color: '#fff', boxShadow: '0 10px 28px rgba(20,29,60,0.24)' }}
+                itemStyle={{ fontSize: '13px', fontWeight: 600 }}
+                labelStyle={{ fontSize: '12px', color: '#57EAB6', fontWeight: 700, marginBottom: '4px' }}
               />
               <Line
                 type="monotone"
@@ -61,7 +66,8 @@ export function QualityTrends() {
                 strokeWidth={3}
                 dot={{ r: 4, strokeWidth: 2, fill: '#fff' }}
                 activeDot={{ r: 6, stroke: '#FBBF24', strokeWidth: 2 }}
-                animationDuration={1500}
+                filter="url(#hpQualityLineGlow)"
+                animationDuration={1100}
               />
               <Line
                 type="monotone"
@@ -71,7 +77,8 @@ export function QualityTrends() {
                 strokeWidth={3}
                 dot={{ r: 4, strokeWidth: 2, fill: '#fff' }}
                 activeDot={{ r: 6, stroke: '#FB7185', strokeWidth: 2 }}
-                animationDuration={1500}
+                filter="url(#hpQualityLineGlow)"
+                animationDuration={1250}
               />
               <Line
                 type="monotone"
@@ -81,7 +88,8 @@ export function QualityTrends() {
                 strokeWidth={3}
                 dot={{ r: 4, strokeWidth: 2, fill: '#fff' }}
                 activeDot={{ r: 6, stroke: '#6C88FF', strokeWidth: 2 }}
-                animationDuration={1500}
+                filter="url(#hpQualityLineGlow)"
+                animationDuration={1400}
               />
             </LineChart>
           </ResponsiveContainer>

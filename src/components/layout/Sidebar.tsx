@@ -735,10 +735,15 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                       {isActive && (
                         <motion.div
                           layoutId="active-nav"
-                          className="absolute inset-0 bg-brand-teal rounded-xl shadow-md shadow-brand-teal/20"
+                          className="absolute inset-0 hp-nav-active-glow rounded-xl"
                           initial={false}
                           transition={{ type: "spring", bounce: 0.2, duration: 0.45 }}
-                        />
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-1 top-2 bottom-2 w-1 rounded-full bg-[#57EAB6] shadow-[0_0_10px_#57EAB6]"
+                          />
+                        </motion.div>
                       )}
 
                       <Link
@@ -760,11 +765,18 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                         }
                         onBlur={hideMiniTooltip}
                         className={clsx(
-                          "relative flex items-center rounded-xl text-sm font-medium transition-colors z-10 pl-[17px] pr-3 py-3 md:py-2.5",
-                          isActive ? "text-white font-semibold" : "text-slate-300 hover:text-white hover:bg-sidebar-active/60"
+                          "relative flex items-center rounded-xl text-sm font-medium transition-all duration-200 z-10 pl-[17px] pr-3 py-3 md:py-2.5",
+                          isActive
+                            ? "text-white font-semibold"
+                            : "text-slate-300 hover:text-white hover:bg-sidebar-active/75 hover:translate-x-0.5 hover:shadow-[inset_0_0_0_1px_rgba(108,136,255,0.22)]"
                         )}
                       >
-                        <Icon className="w-[18px] h-[18px] shrink-0" />
+                        <Icon
+                          className={clsx(
+                            "w-[18px] h-[18px] shrink-0 transition-transform duration-200 group-hover:scale-110",
+                            isActive ? "text-[#57EAB6] drop-shadow-[0_0_6px_rgba(87,234,182,0.65)]" : "group-hover:text-[#6C88FF]"
+                          )}
+                        />
                         <span
                           className={clsx(
                             "truncate whitespace-nowrap ml-2.5 transition-[opacity,max-width,margin] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
@@ -778,12 +790,12 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                           <>
                             <span
                               className={clsx(
-                                "ml-auto shrink-0 flex items-center justify-center font-bold rounded-full px-2 py-0.5 text-xs transition-opacity duration-200",
+                                "ml-auto shrink-0 flex items-center justify-center font-bold rounded-full px-2 py-0.5 text-xs transition-all duration-200",
                                 isDesktopMini && "md:hidden",
                                 !hasMounted && "md:hidden min-[1400px]:flex",
                                 isActive
-                                  ? "bg-white text-brand-teal"
-                                  : "bg-brand-teal/20 text-brand-teal border border-brand-teal/30"
+                                  ? "bg-white text-[#141D3C] shadow-xs"
+                                  : "bg-[#6C88FF]/20 text-[#57EAB6] border border-[#57EAB6]/35 shadow-[0_0_10px_rgba(87,234,182,0.2)]"
                               )}
                             >
                               {badgeCount}
@@ -823,7 +835,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               }
               onMouseLeave={hideMiniTooltip}
               className={clsx(
-                "bg-[#0e354a] rounded-xl border border-sidebar-active/70 flex items-start overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                "bg-gradient-to-br from-[#0E243B] to-[#0E152E] rounded-xl border border-[#57EAB6]/25 flex items-start overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#57EAB6]/50 hover:shadow-[0_0_20px_rgba(87,234,182,0.14)]",
                 !hasMounted
                   ? "p-3.5 md:p-3 md:justify-center min-[1400px]:p-3.5 min-[1400px]:justify-start"
                   : isCollapsed
@@ -832,7 +844,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               )}
             >
               <div className="relative shrink-0 mt-0.5">
-                <ShieldCheck className="w-5 h-5 text-brand-teal" />
+                <ShieldCheck className="w-5 h-5 text-[#57EAB6] drop-shadow-[0_0_8px_rgba(87,234,182,0.5)]" />
                 {(isDesktopMini || !hasMounted) && (
                   <span
                     className={clsx(

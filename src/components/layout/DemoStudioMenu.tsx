@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
   AlertTriangle,
@@ -148,17 +149,24 @@ export function DemoStudioMenu() {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#141D3C] text-white border border-[#2A3B75] hover:bg-[#1E2B58] transition-colors shadow-xs cursor-pointer"
+        className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#141D3C] text-white border border-[#2A3B75] hover:bg-[#1E2B58] hover:border-[#6C88FF]/70 hover:shadow-[0_0_20px_rgba(108,136,255,0.28)] active:scale-95 transition-all duration-200 shadow-xs cursor-pointer"
         title="HomePulse Demo Studio & Persona Switcher"
       >
-        <Sparkles className="w-3.5 h-3.5 text-[#57EAB6]" />
+        <Sparkles className="w-3.5 h-3.5 text-[#57EAB6] transition-transform duration-200 group-hover:rotate-12" />
         <span className="hidden sm:inline">Demo:</span>
         <span className="text-[#57EAB6]">{activeRoleLabel}</span>
-        <ChevronDown className="w-3.5 h-3.5 text-slate-300" />
+        <ChevronDown className={`w-3.5 h-3.5 text-slate-300 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
       </button>
 
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-84 bg-white rounded-2xl shadow-[0_12px_40px_rgba(20,29,60,0.18)] border border-slate-200 overflow-hidden z-50">
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute right-0 mt-2 w-84 bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_16px_48px_rgba(20,29,60,0.2)] border border-slate-200/90 overflow-hidden z-50 origin-top-right"
+          >
           <div className="px-4 py-3 bg-[#141D3C] text-white flex items-center justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[#57EAB6]">
@@ -348,8 +356,9 @@ export function DemoStudioMenu() {
               </div>
             </div>
           </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

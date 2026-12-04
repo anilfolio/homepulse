@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { motion } from "framer-motion";
 import { PieChart as PieChartIcon } from "lucide-react";
+import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 
 const COLORS: Record<string, string> = {
   "Location Mismatch": "#F59E0B",
@@ -63,7 +64,7 @@ export function ComplianceDonut({
         <div className="sm:col-span-6 relative w-full h-[185px] flex items-center justify-center">
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight tabular-nums">
-              {overallCompliance}%
+              <AnimatedCounter value={overallCompliance} suffix="%" />
             </span>
             <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">
               Compliant
@@ -72,6 +73,11 @@ export function ComplianceDonut({
 
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
+              <defs>
+                <filter id="hpDonutSliceGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#141D3C" floodOpacity="0.16" />
+                </filter>
+              </defs>
               <Pie
                 data={data}
                 cx="50%"
@@ -86,7 +92,7 @@ export function ComplianceDonut({
                 onClick={(entry) => onSegmentClick(String(entry.name))}
                 className="cursor-pointer focus:outline-none"
                 animationBegin={40}
-                animationDuration={500}
+                animationDuration={850}
               >
                 {data.map((entry, index) => (
                   <Cell
@@ -95,8 +101,9 @@ export function ComplianceDonut({
                     opacity={
                       activeIndex === undefined || activeIndex === index
                         ? 1
-                        : 0.45
+                        : 0.4
                     }
+                    filter={activeIndex === index ? "url(#hpDonutSliceGlow)" : undefined}
                     stroke="#FFFFFF"
                     strokeWidth={2}
                     className="transition-opacity duration-200 outline-none"

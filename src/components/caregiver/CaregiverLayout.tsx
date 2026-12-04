@@ -14,6 +14,7 @@ import {
 } from "@/lib/caregiver/caregiverScope";
 import { CaregiverTopBar } from "./CaregiverTopBar";
 import { OfflineSyncBanner } from "./OfflineSyncBanner";
+import { PageTransition } from "@/components/ui/PageTransition";
 
 interface CaregiverLayoutProps {
   children: React.ReactNode;
@@ -113,7 +114,7 @@ export function CaregiverLayout({
           onSyncCompleted={handleSyncCompleted}
         />
         <main className="flex-1 overflow-y-auto px-4 lg:px-6 py-5 pb-24 md:pb-10 custom-scrollbar transition-all duration-300 ease-in-out">
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
       <MobileBottomNav />

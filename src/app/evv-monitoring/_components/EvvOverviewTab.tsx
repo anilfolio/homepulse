@@ -31,6 +31,7 @@ import { mockTopOffenders, mockWeeklyComplianceTrend } from "../mockData";
 import { ComplianceDonut } from "./ComplianceDonut";
 import { OffenderRow } from "./OffenderRow";
 import { BillingRiskCard } from "./BillingRiskCard";
+import { AnimatedMetricText } from "@/components/ui/AnimatedCounter";
 
 interface EvvOverviewTabProps {
   visits: EVVVisit[];
@@ -211,7 +212,7 @@ export function EvvOverviewTab({
           </div>
           <div className="flex items-baseline justify-between gap-2 relative z-10">
             <span className="text-3xl font-black tracking-tight tabular-nums text-white">
-              {stats.compliantRate}%
+              <AnimatedMetricText value={`${stats.compliantRate}%`} />
             </span>
             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#57EAB6]/15 text-[#57EAB6] border border-[#57EAB6]/30 tabular-nums whitespace-nowrap">
               {stats.verified} Ver · {stats.resolved} Res
@@ -228,21 +229,21 @@ export function EvvOverviewTab({
           <div
             key={m.label}
             onClick={m.onClick}
-            className="h-full bg-white/90 backdrop-blur-xl rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-[0_6px_32px_rgba(20,29,60,0.04)] hover:shadow-[0_12px_36px_rgba(108,136,255,0.09)] hover:border-brand-primary/40 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between"
+            className="h-full bg-white/95 backdrop-blur-xl rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-[0_6px_32px_rgba(20,29,60,0.04)] hover:shadow-[0_14px_36px_rgba(108,136,255,0.16)] hover:border-[#6C88FF]/50 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
           >
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 {m.label}
               </span>
               <div
-                className={`w-8 h-8 rounded-xl border flex items-center justify-center group-hover:scale-105 transition-transform ${m.iconBg}`}
+                className={`w-8 h-8 rounded-xl border flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-transform ${m.iconBg}`}
               >
                 <m.icon className="w-4 h-4" />
               </div>
             </div>
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight tabular-nums">
-                {m.value}
+                <AnimatedMetricText value={m.value} />
               </span>
               <span
                 className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${m.badgeStyle}`}
@@ -286,6 +287,16 @@ export function EvvOverviewTab({
             <div className="flex-1 min-h-0 pt-3">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={mockWeeklyComplianceTrend} barSize={22}>
+                  <defs>
+                    <linearGradient id="hpEvvTrendMint" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#57EAB6" stopOpacity={1} />
+                      <stop offset="100%" stopColor="#10B981" stopOpacity={0.85} />
+                    </linearGradient>
+                    <linearGradient id="hpEvvTrendAmber" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FBBF24" stopOpacity={1} />
+                      <stop offset="100%" stopColor="#F59E0B" stopOpacity={0.9} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     stroke="#E2E6F3"
@@ -304,27 +315,33 @@ export function EvvOverviewTab({
                     width={30}
                   />
                   <Tooltip
-                    cursor={{ fill: "rgba(108, 136, 255, 0.06)" }}
+                    cursor={{ fill: "rgba(108, 136, 255, 0.08)", radius: 6 }}
                     contentStyle={{
                       borderRadius: "12px",
-                      border: "1px solid #E2E6F3",
-                      boxShadow: "0 10px 30px rgba(20,29,60,0.1)",
+                      border: "1px solid rgba(108, 136, 255, 0.25)",
+                      backgroundColor: "rgba(20, 29, 60, 0.96)",
+                      color: "#FFFFFF",
+                      boxShadow: "0 12px 30px rgba(20,29,60,0.25)",
                       fontSize: "12px",
                     }}
+                    labelStyle={{ color: "#57EAB6", fontWeight: 700 }}
+                    itemStyle={{ color: "#F8FAFC" }}
                   />
                   <Bar
                     dataKey="verified"
                     name="Compliant %"
                     stackId="a"
-                    fill="#57EAB6"
+                    fill="url(#hpEvvTrendMint)"
                     radius={[0, 0, 6, 6]}
+                    animationDuration={850}
                   />
                   <Bar
                     dataKey="exceptions"
                     name="Exceptions %"
                     stackId="a"
-                    fill="#F59E0B"
+                    fill="url(#hpEvvTrendAmber)"
                     radius={[6, 6, 0, 0]}
+                    animationDuration={950}
                   />
                 </BarChart>
               </ResponsiveContainer>

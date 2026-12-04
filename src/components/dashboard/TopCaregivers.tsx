@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Avatar } from "@/components/ui/Avatar";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { Star } from "lucide-react";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
@@ -28,12 +29,15 @@ export function TopCaregivers() {
         }
       />
 
-      <div className="flex-1 space-y-4">
+      <div className="flex-1 space-y-3.5">
         {ranked.map((cg, index) => {
           const scorePct = Math.min(100, Math.round(cg.rating * 20));
           return (
-            <div key={cg.id} className="flex gap-3 items-center">
-              <div className="text-xs font-bold text-slate-400 w-4 text-center tabular-nums">
+            <div
+              key={cg.id}
+              className="flex gap-3 items-center p-2 -mx-2 rounded-xl hover:bg-slate-50/90 transition-all duration-200 hover:translate-x-1 group"
+            >
+              <div className="text-xs font-bold text-slate-400 group-hover:text-[#3F5BD9] w-4 text-center tabular-nums transition-colors">
                 {index + 1}
               </div>
               <Avatar src={cg.avatarUrl || ""} fallback={cg.name.charAt(0)} size="md" />
@@ -45,7 +49,7 @@ export function TopCaregivers() {
                       {cg.credentials[0] ?? cg.roleTitle}
                     </span>
                   </div>
-                  <div className="text-xs font-bold text-slate-900 tabular-nums">{scorePct}</div>
+                  <AnimatedCounter value={scorePct} className="text-xs font-bold text-slate-900" />
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-0.5 text-amber-500 text-xs font-semibold w-10 tabular-nums">

@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Avatar } from "@/components/ui/Avatar";
+import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
@@ -82,15 +83,15 @@ export function CaregiverOvertime() {
       <div className="space-y-2 mt-5 pt-4 border-t border-slate-100 text-xs tabular-nums">
         <div className="flex justify-between">
           <span className="text-slate-500">Total OT Hours</span>
-          <span className="font-bold text-slate-900">{totalOtHours.toFixed(1)} hrs</span>
+          <AnimatedCounter value={totalOtHours} decimals={1} suffix=" hrs" className="font-bold text-slate-900" />
         </div>
         <div className="flex justify-between">
           <span className="text-slate-500">Est. OT Cost (1.5x)</span>
-          <span className="font-bold text-rose-600">${estOtCost.toFixed(2)}</span>
+          <AnimatedCounter value={estOtCost} decimals={2} prefix="$" className="font-bold text-rose-600" />
         </div>
         <div className="flex justify-between">
           <span className="text-slate-500">Approaching OT (90%+)</span>
-          <span className="font-bold text-amber-600">{approachingCount} staff</span>
+          <AnimatedCounter value={approachingCount} suffix=" staff" className="font-bold text-amber-600" />
         </div>
       </div>
     </Card>

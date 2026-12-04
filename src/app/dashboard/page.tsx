@@ -76,17 +76,17 @@ export default function DashboardPage() {
             <Link
               href="/caregivers-tracker"
               target="_blank"
-              className="inline-flex items-center gap-2 bg-white/10 border border-white/20 hover:bg-white/20 text-white px-4 py-2 rounded-full text-xs font-semibold transition-all"
+              className="group inline-flex items-center gap-2 bg-white/10 border border-white/20 hover:bg-white/20 hover:border-[#57EAB6]/50 hover:shadow-[0_0_18px_rgba(87,234,182,0.22)] active:scale-95 text-white px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200"
             >
-              <MapPin className="w-3.5 h-3.5 text-[#57EAB6]" />
+              <MapPin className="w-3.5 h-3.5 text-[#57EAB6] transition-transform duration-200 group-hover:scale-110" />
               Track Caregivers
             </Link>
             <button
               type="button"
               onClick={() => setShowBriefingModal(true)}
-              className="inline-flex items-center gap-2 bg-[#57EAB6] hover:bg-[#46D9A5] text-[#141D3C] text-xs font-bold px-4 py-2 rounded-full transition-colors shadow-md cursor-pointer"
+              className="group inline-flex items-center gap-2 bg-[#57EAB6] hover:bg-[#46D9A5] text-[#141D3C] text-xs font-bold px-4 py-2 rounded-full transition-all duration-200 shadow-[0_0_20px_rgba(87,234,182,0.4)] hover:shadow-[0_0_28px_rgba(87,234,182,0.6)] active:scale-95 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-12" />
               AI Briefing ({briefingItems.length})
             </button>
           </div>

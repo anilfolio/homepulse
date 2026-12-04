@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { Card } from "@/components/ui/Card";
+import { AnimatedMetricText } from "@/components/ui/AnimatedCounter";
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { clsx } from "clsx";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
@@ -85,12 +86,15 @@ export function FinancialSummaryStrip() {
     <div className="grid w-full sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 tabular-nums">
       {metrics.map((metric, i) => (
         <Card
-          key={i}
-          className="flex flex-col justify-between bg-white rounded-2xl p-4 border border-slate-200 shadow-xs"
+          key={metric.title}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: i * 0.04, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col justify-between p-4"
         >
           <div className="text-xs font-medium text-slate-500 mb-1.5">{metric.title}</div>
-          <div className="text-xl font-bold text-slate-900 mb-1 tracking-tight">
-            {metric.display}
+          <div className="text-xl font-bold text-slate-900 mb-1 tracking-tight tabular-nums">
+            <AnimatedMetricText value={metric.display} />
           </div>
           <div className="flex items-center gap-1 text-[11px] mt-auto">
             <span className={clsx("flex items-center font-semibold", metric.color)}>
