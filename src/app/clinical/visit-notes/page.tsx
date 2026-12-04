@@ -76,7 +76,7 @@ export default function ClinicalVisitNotesPage() {
           { label: "Co-Signed Total", value: signedCount, accent: "mint" },
         ]}
         actions={
-          <div className="flex flex-wrap items-center gap-1.5 bg-white/10 p-1 rounded-xl border border-white/15">
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
             {(
               [
                 { id: "all", label: "All Notes" },
@@ -91,8 +91,8 @@ export default function ClinicalVisitNotesPage() {
                 onClick={() => setTab(t.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   tab === t.id
-                    ? "bg-white text-[#141D3C] shadow-xs"
-                    : "text-slate-200 hover:text-white hover:bg-white/10"
+                    ? "bg-white text-[#141D3C] shadow-xs border border-slate-200/80"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
                 }`}
               >
                 {t.label}

@@ -186,12 +186,12 @@ export default function PortalCarePlanPage() {
             <button
               type="button"
               onClick={handleReadAloud}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-[#6C88FF]/45 shadow-2xs text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all"
             >
-              <Volume2 className="w-4 h-4 text-[#57EAB6]" />
+              <Volume2 className="w-4 h-4 text-[#3F5BD9]" />
               Read Aloud
             </button>
-            <div className="w-11 h-11 bg-[#57EAB6]/20 border border-[#57EAB6]/40 rounded-2xl flex items-center justify-center text-[#57EAB6] shrink-0">
+            <div className="w-11 h-11 bg-[#EEF2FF] border border-[#C7D2FE] rounded-2xl flex items-center justify-center text-[#3F5BD9] shrink-0">
               <Heart className="w-5 h-5" />
             </div>
           </div>

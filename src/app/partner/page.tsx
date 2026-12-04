@@ -93,16 +93,16 @@ export default function PartnerDashboard() {
 
             <motion.div
               variants={itemVariants}
-              className="bg-gradient-to-br from-[#141D3C] to-[#0E152E] rounded-2xl p-4 text-white shadow-[0_6px_32px_rgba(0,0,0,0.06)] border border-[#2A3B75] relative overflow-hidden flex-1"
+              className="hp-light-hero rounded-2xl p-4 text-slate-900 relative overflow-hidden flex-1"
             >
               <div className="relative z-10 flex items-center gap-2 mb-3">
-                <Bell className="w-5 h-5 text-[#57EAB6]" />
-                <h3 className="font-semibold text-base">Live Agency Intake Sync</h3>
+                <Bell className="w-5 h-5 text-[#3F5BD9]" />
+                <h3 className="font-semibold text-base text-[#141D3C]">Live Agency Intake Sync</h3>
               </div>
-              <p className="text-xs text-slate-300 mb-3 leading-relaxed">
+              <p className="text-xs text-slate-600 mb-3 leading-relaxed">
                 {state.clients.length} active client(s) admitted across service zones. Urgent 24–48h hospital discharges are auto-triaged to Clinical RN review within 15 minutes.
               </p>
-              <div className="text-xs font-semibold text-[#57EAB6]">
+              <div className="text-xs font-semibold text-emerald-700">
                 Primary Contact: {state.partnerOrg.primaryContact}
               </div>
             </motion.div>

@@ -356,27 +356,31 @@ export default function PortalOverviewPage() {
       {activePortalVisit ? (
         <motion.div
           variants={fadeUpVariant}
-          className="relative overflow-hidden hp-navy-command rounded-2xl p-5 sm:p-6 text-white"
+          className="relative overflow-hidden hp-light-hero rounded-2xl p-5 sm:p-6 text-slate-900"
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#6C88FF] via-[#57EAB6] to-[#6C88FF]"
+          />
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2.5 mb-4">
-                <div className="bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 text-white text-xs font-medium flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#57EAB6]" />
+                <div className="bg-[#EEF2FF] px-3 py-1.5 rounded-full border border-[#C7D2FE] text-[#3F5BD9] text-xs font-semibold flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#3F5BD9]" />
                   <span>Today&apos;s Visit • {activePortalVisit.timeWindow}</span>
                 </div>
                 <div
                   className={clsx(
-                    "px-3 py-1.5 rounded-full text-xs font-semibold border backdrop-blur-md flex items-center gap-2",
+                    "px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-2",
                     activePortalVisit.status === "In progress"
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : activePortalVisit.status === "Completed"
-                        ? "bg-teal-500/20 text-[#57EAB6] border-teal-400/30"
-                        : "bg-white/10 text-white border-white/15"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-white text-slate-700 border-slate-200"
                   )}
                 >
                   {activePortalVisit.status === "In progress" && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   )}
                   {activePortalVisit.status}
                   {activePortalVisit.eta && <span className="opacity-90">• {activePortalVisit.eta}</span>}
@@ -384,18 +388,18 @@ export default function PortalOverviewPage() {
               </div>
 
               <div className="mb-5">
-                <div className="flex justify-between text-xs font-medium text-slate-300 mb-2 px-1">
+                <div className="flex justify-between text-xs font-medium text-slate-500 mb-2 px-1">
                   <span>Scheduled</span>
                   <span>Confirmed</span>
                   <span>In Progress</span>
                   <span>Completed</span>
                 </div>
-                <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden border border-white/10">
+                <div className="h-2.5 w-full bg-slate-200/80 rounded-full overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${getStatusProgress(activePortalVisit.status)}%` }}
                     transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                    className="h-full bg-gradient-to-r from-[#6C88FF] to-[#57EAB6] rounded-full"
+                    className="h-full bg-gradient-to-r from-[#6C88FF] to-[#57EAB6] rounded-full hp-shimmer-sweep"
                   />
                 </div>
               </div>
@@ -403,22 +407,22 @@ export default function PortalOverviewPage() {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <Link
                   href="/portal/visits"
-                  className="flex items-center gap-3.5 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/15 hover:bg-white/15 transition-colors"
+                  className="flex items-center gap-3.5 bg-white/95 px-4 py-2.5 rounded-xl border border-slate-200/90 hover:border-[#6C88FF]/45 hover:shadow-xs transition-all"
                 >
                   <div className="relative">
-                    <div className="w-11 h-11 rounded-full bg-white/20 text-white flex items-center justify-center font-semibold border border-white/25">
+                    <div className="w-11 h-11 rounded-full bg-[#EEF2FF] text-[#3F5BD9] flex items-center justify-center font-semibold border border-[#C7D2FE]">
                       {activePortalVisit.caregiverName.charAt(0)}
                     </div>
-                    <div className="absolute -bottom-1 -right-1 bg-[#57EAB6] text-[#141D3C] w-4 h-4 rounded-full flex items-center justify-center">
+                    <div className="absolute -bottom-1 -right-1 bg-emerald-500 text-white w-4 h-4 rounded-full flex items-center justify-center">
                       <Star className="w-2.5 h-2.5 fill-current" />
                     </div>
                   </div>
                   <div>
-                    <div className="font-semibold text-sm text-white">
+                    <div className="font-semibold text-sm text-slate-900">
                       {activePortalVisit.caregiverName}
                     </div>
-                    <div className="text-xs text-slate-300 flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#57EAB6]" />
+                    <div className="text-xs text-slate-500 flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                       {activePortalVisit.caregiverCredentials}
                     </div>
                   </div>
@@ -433,15 +437,15 @@ export default function PortalOverviewPage() {
                           confirmPortalVisit(activePortalVisit.id);
                           toast.success("Today's visit confirmed with Care Team!");
                         }}
-                        className="min-h-[44px] px-4 py-2 rounded-xl bg-[#57EAB6] text-[#141D3C] hover:bg-[#7EF1C8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="min-h-[44px] px-4 py-2 rounded-xl hp-primary-btn text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                       >
-                        <CheckCircle2 className="w-4 h-4" />
+                        <CheckCircle2 className="w-4 h-4 text-[#57EAB6]" />
                         Confirm Today&apos;s Visit
                       </button>
                     )}
                   <Link
                     href="/portal/visits"
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
                   >
                     Visit Details <ChevronRight className="w-4 h-4" />
                   </Link>

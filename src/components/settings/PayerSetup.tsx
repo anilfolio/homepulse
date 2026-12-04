@@ -172,29 +172,29 @@ export function PayerSetup() {
         </div>
 
         <div className="space-y-4">
-          <div className="hp-navy-command p-5 rounded-2xl text-white space-y-4">
+          <div className="hp-light-hero p-5 rounded-2xl text-slate-900 space-y-4">
             <div>
-              <h4 className="font-bold text-sm">Clearinghouse Telemetry</h4>
-              <p className="text-xs text-slate-300 mt-0.5 tabular-nums">
+              <h4 className="font-bold text-sm text-[#141D3C]">Clearinghouse Telemetry</h4>
+              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                 {payers.filter((p) => p.status === "Active").length} active EDI payer routes connected.
               </p>
             </div>
             <div className="space-y-2.5 text-xs">
-              <div className="bg-white/10 p-3 rounded-xl border border-white/10 flex justify-between items-center">
-                <span className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#57EAB6]" /> Waystar 837P/835
+              <div className="bg-white/95 p-3 rounded-xl border border-slate-200/80 shadow-2xs flex justify-between items-center">
+                <span className="flex items-center gap-2 font-semibold text-slate-800">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Waystar 837P/835
                 </span>
-                <span className="text-[#57EAB6] font-semibold">Live</span>
+                <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full text-[11px] font-semibold">Live</span>
               </div>
-              <div className="bg-white/10 p-3 rounded-xl border border-white/10 flex justify-between items-center">
-                <span className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#57EAB6]" /> Stripe Private Pay
+              <div className="bg-white/95 p-3 rounded-xl border border-slate-200/80 shadow-2xs flex justify-between items-center">
+                <span className="flex items-center gap-2 font-semibold text-slate-800">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Stripe Private Pay
                 </span>
-                <span className="text-[#57EAB6] font-semibold">Live</span>
+                <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full text-[11px] font-semibold">Live</span>
               </div>
             </div>
-            <div className="pt-1 flex items-center gap-2 text-[11px] text-slate-300">
-              <FileText className="w-3.5 h-3.5 text-[#6C88FF]" />
+            <div className="pt-1 flex items-center gap-2 text-[11px] text-slate-500">
+              <FileText className="w-3.5 h-3.5 text-[#3F5BD9]" />
               Pre-Billing Scrub Gate enforced on all MCO claims
             </div>
           </div>

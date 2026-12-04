@@ -78,9 +78,9 @@ export function ReportsHeader({
       ]}
       actions={
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-3.5 py-2 text-white">
-            <Calendar className="w-3.5 h-3.5 text-[#57EAB6]" />
-            <select className="bg-transparent border-none text-white text-xs focus:ring-0 cursor-pointer outline-none font-semibold">
+          <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-full px-3.5 py-2 text-slate-700 shadow-2xs">
+            <Calendar className="w-3.5 h-3.5 text-[#3F5BD9]" />
+            <select className="bg-transparent border-none text-slate-800 text-xs focus:ring-0 cursor-pointer outline-none font-semibold">
               <option value="last30" className="text-slate-900">
                 Last 30 Days
               </option>
@@ -99,9 +99,9 @@ export function ReportsHeader({
           <button
             type="button"
             onClick={handleExportExecutiveCsv}
-            className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-[#6C88FF]/45 shadow-2xs px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-[#57EAB6]" />
+            <Download className="w-3.5 h-3.5 text-[#3F5BD9]" />
             Export CSV
           </button>
 
@@ -109,9 +109,9 @@ export function ReportsHeader({
             <button
               type="button"
               onClick={onBuildCustom}
-              className="inline-flex items-center gap-1.5 bg-[#57EAB6] hover:bg-[#46D9A5] text-[#141D3C] px-4 py-2 rounded-full text-xs font-bold transition-colors shadow-md cursor-pointer"
+              className="hp-primary-btn inline-flex items-center gap-1.5 text-white px-4 py-2 rounded-full text-xs font-bold cursor-pointer"
             >
-              <FileDown className="w-3.5 h-3.5" />
+              <FileDown className="w-3.5 h-3.5 text-[#57EAB6]" />
               <span>Custom Builder</span>
             </button>
           )}

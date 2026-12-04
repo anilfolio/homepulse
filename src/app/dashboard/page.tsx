@@ -44,49 +44,26 @@ export default function DashboardPage() {
 
   const briefingItems = useMemo(() => buildExecutiveBriefing(state), [state]);
 
-  const today = new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
-
-  const verifiedCount = state.visits.filter((v) => v.evvCompliance === "Verified").length;
-  const evvPct =
-    state.visits.length > 0 ? Math.round((verifiedCount / state.visits.length) * 100) : 100;
-  const totalClaimsAmount = state.claims.reduce((s, c) => s + c.amount, 0);
-
   return (
     <div className="w-full mx-auto space-y-5">
       <PageHeroHeader
-        eyebrow={`Executive Overview · ${today}`}
         title="Agency Executive Dashboard"
-        subtitle={`${briefingItems.length} live AI operational insight(s) · Full real-time telemetry across Caregivers, EVV, and Revenue.`}
-        stats={[
-          { label: "Active Visits", value: state.visits.length, accent: "blue" },
-          { label: "EVV Verified", value: `${evvPct}%`, accent: "mint" },
-          { label: "Claims Pipeline", value: `$${(totalClaimsAmount / 1000).toFixed(1)}k`, accent: "mint" },
-          {
-            label: "AI Briefings",
-            value: briefingItems.length,
-            accent: briefingItems.length > 0 ? "amber" : "mint",
-          },
-        ]}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/caregivers-tracker"
               target="_blank"
-              className="group inline-flex items-center gap-2 bg-white/10 border border-white/20 hover:bg-white/20 hover:border-[#57EAB6]/50 hover:shadow-[0_0_18px_rgba(87,234,182,0.22)] active:scale-95 text-white px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200"
+              className="group inline-flex items-center gap-2 bg-white border border-slate-200/90 hover:bg-[#EEF2FF] hover:border-[#6C88FF]/50 hover:shadow-[0_6px_18px_rgba(108,136,255,0.16)] active:scale-95 text-[#141D3C] px-4 py-2 rounded-full text-xs font-semibold shadow-2xs transition-all duration-200"
             >
-              <MapPin className="w-3.5 h-3.5 text-[#57EAB6] transition-transform duration-200 group-hover:scale-110" />
+              <MapPin className="w-3.5 h-3.5 text-[#3F5BD9] transition-transform duration-200 group-hover:scale-110" />
               Track Caregivers
             </Link>
             <button
               type="button"
               onClick={() => setShowBriefingModal(true)}
-              className="group inline-flex items-center gap-2 bg-[#57EAB6] hover:bg-[#46D9A5] text-[#141D3C] text-xs font-bold px-4 py-2 rounded-full transition-all duration-200 shadow-[0_0_20px_rgba(87,234,182,0.4)] hover:shadow-[0_0_28px_rgba(87,234,182,0.6)] active:scale-95 cursor-pointer"
+              className="group hp-primary-btn inline-flex items-center gap-2 text-white text-xs font-bold px-4 py-2 rounded-full cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-12" />
+              <Sparkles className="w-3.5 h-3.5 text-[#57EAB6] transition-transform duration-200 group-hover:rotate-12" />
               AI Briefing ({briefingItems.length})
             </button>
           </div>
@@ -145,12 +122,14 @@ export default function DashboardPage() {
               exit={{ opacity: 0, scale: 0.96 }}
               className="bg-white rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl border border-slate-200"
             >
-              <div className="px-6 py-4 bg-[#141D3C] text-white flex items-center justify-between">
+              <div className="px-6 py-4 bg-gradient-to-r from-[#EEF2FF] via-white to-[#ECFDF5] border-b border-slate-200 text-slate-900 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <Sparkles className="w-5 h-5 text-[#57EAB6]" />
+                  <div className="w-9 h-9 rounded-xl bg-[#6C88FF]/15 text-[#3F5BD9] flex items-center justify-center">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
                   <div>
-                    <h3 className="text-base font-bold">Executive AI Operational Briefing</h3>
-                    <p className="text-xs text-slate-300">
+                    <h3 className="text-base font-bold text-slate-900">Executive AI Operational Briefing</h3>
+                    <p className="text-xs text-slate-500">
                       Synthesized live from Dispatch, EVV, Authorizations &amp; Billing
                     </p>
                   </div>
@@ -158,7 +137,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShowBriefingModal(false)}
-                  className="p-1.5 rounded-full hover:bg-white/10 text-slate-300 cursor-pointer"
+                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>

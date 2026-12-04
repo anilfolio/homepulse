@@ -64,11 +64,32 @@ body {
     0 0 32px -12px rgba(108, 136, 255, 0.28);
 }
 
+.hp-light-hero {
+  background:
+    radial-gradient(at 92% 0%, rgba(108, 136, 255, 0.14) 0px, transparent 52%),
+    radial-gradient(at 14% 100%, rgba(87, 234, 182, 0.14) 0px, transparent 50%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 255, 0.96) 55%, rgba(242, 253, 249, 0.96) 100%);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(108, 136, 255, 0.22);
+  box-shadow:
+    0 14px 38px -12px rgba(20, 29, 60, 0.08),
+    0 4px 18px -4px rgba(108, 136, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.hp-light-hero:hover {
+  border-color: rgba(108, 136, 255, 0.38);
+  box-shadow:
+    0 18px 42px -12px rgba(20, 29, 60, 0.1),
+    0 6px 24px -4px rgba(108, 136, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
 .hp-glass-panel {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(18px);
   border: 1px solid rgba(226, 230, 243, 0.95);
-  box-shadow: 0 6px 28px rgba(20, 29, 60, 0.04);
+  box-shadow: 0 8px 30px rgba(20, 29, 60, 0.05);
 }
 
 .hp-primary-btn {

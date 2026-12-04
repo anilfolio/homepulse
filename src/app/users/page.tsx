@@ -7,6 +7,7 @@ import { RolesPermissionsTab } from "@/components/rbac/RolesPermissionsTab";
 import { UserAuditModal } from "@/components/rbac/UserAuditModal";
 import { Card } from "@/components/ui/Card";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import {
   Users as UsersIcon,
   ShieldCheck,
@@ -35,29 +36,21 @@ function UserManagementContent() {
   return (
     <div className="w-full max-w-full mx-auto space-y-5 animate-in fade-in duration-500">
       <PageHeroHeader
-        eyebrow="HIPAA Access Governance & Least Privilege"
         title="User Management & Roles (RBAC)"
-        subtitle="Manage agency-wide staff accounts, multi-branch scope assignments, and 15-role permission matrices."
-        stats={[
-          { label: "Active Users", value: activeUsersCount, accent: "mint" },
-          { label: "Super Admins", value: adminUsersCount, accent: "blue" },
-          { label: "Security Roles", value: roles.length, accent: "mint" },
-          { label: "Pending Invites", value: pendingInvitesCount, accent: pendingInvitesCount > 0 ? "amber" : "mint" },
-        ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setIsSystemAuditOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-full text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-[#6C88FF]/45 shadow-2xs rounded-full text-xs font-semibold transition-all cursor-pointer"
             >
-              <Clock className="w-3.5 h-3.5 text-[#57EAB6]" />
+              <Clock className="w-3.5 h-3.5 text-[#3F5BD9]" />
               System Audit Log
             </button>
             <button
               type="button"
               onClick={resetAllToDefaults}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/10 hover:bg-white/20 text-slate-200 border border-white/15 rounded-full text-xs font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 hover:border-slate-300 shadow-2xs rounded-full text-xs font-medium transition-all cursor-pointer"
               title="Reset all RBAC user and role state back to initial seed defaults"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -74,7 +67,9 @@ function UserManagementContent() {
             <UsersIcon className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-2xl font-bold text-slate-900">{activeUsersCount}</div>
+            <div className="text-2xl font-bold text-slate-900">
+              <AnimatedCounter value={activeUsersCount} />
+            </div>
             <div className="text-xs text-slate-500 font-medium">Active Platform Users</div>
           </div>
         </Card>
@@ -84,7 +79,9 @@ function UserManagementContent() {
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-2xl font-bold text-slate-900">{adminUsersCount}</div>
+            <div className="text-2xl font-bold text-slate-900">
+              <AnimatedCounter value={adminUsersCount} />
+            </div>
             <div className="text-xs text-slate-500 font-medium">Super Admin Owners</div>
           </div>
         </Card>
@@ -94,7 +91,9 @@ function UserManagementContent() {
             <Layers className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-2xl font-bold text-slate-900">{roles.length}</div>
+            <div className="text-2xl font-bold text-slate-900">
+              <AnimatedCounter value={roles.length} />
+            </div>
             <div className="text-xs text-slate-500 font-medium">Defined Roles (12 Int / 3 Ext)</div>
           </div>
         </Card>
@@ -104,7 +103,9 @@ function UserManagementContent() {
             <Key className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-2xl font-bold text-slate-900">{pendingInvitesCount}</div>
+            <div className="text-2xl font-bold text-slate-900">
+              <AnimatedCounter value={pendingInvitesCount} />
+            </div>
             <div className="text-xs text-slate-500 font-medium">Pending Account Invites</div>
           </div>
         </Card>

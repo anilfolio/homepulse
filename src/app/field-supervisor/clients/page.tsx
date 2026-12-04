@@ -41,13 +41,13 @@ export default function FieldClientsPage() {
         ]}
         actions={
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search client or payer..."
-              className="pl-10 pr-4 py-2 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[#57EAB6]/50 w-full sm:w-64"
+              className="pl-10 pr-4 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#6C88FF]/30 focus:border-[#6C88FF]/50 w-full sm:w-64"
             />
           </div>
         }

@@ -195,32 +195,35 @@ export function EvvOverviewTab({
     >
       {/* 4-Column KPI Strip with Uniform Card Heights */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
-        {/* Hero Dark Navy Card */}
+        {/* Hero Light Telemetry Card */}
         <div
           onClick={() => onNavigateTab("visits")}
-          className="h-full bg-gradient-to-br from-[#141D3C] via-[#1A254B] to-[#0E152E] text-white rounded-2xl border border-[#2A3B75]/70 p-4 sm:p-5 shadow-[0_12px_36px_rgba(20,29,60,0.22)] hover:-translate-y-0.5 transition-all cursor-pointer relative overflow-hidden group flex flex-col justify-between"
+          className="h-full hp-light-hero rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5 transition-all cursor-pointer relative overflow-hidden group flex flex-col justify-between"
         >
-          <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-[#57EAB6]/15 blur-2xl pointer-events-none" />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#6C88FF] to-[#57EAB6]"
+          />
           <div className="flex items-center justify-between mb-3 relative z-10">
-            <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#57EAB6] animate-pulse" />
+            <span className="text-[11px] font-bold text-[#3F5BD9] uppercase tracking-wider flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               EVV Compliance
             </span>
-            <div className="w-8 h-8 rounded-xl bg-white/10 text-[#57EAB6] border border-white/10 flex items-center justify-center group-hover:scale-105 transition-transform">
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center group-hover:scale-110 transition-transform">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline justify-between gap-2 relative z-10">
-            <span className="text-3xl font-black tracking-tight tabular-nums text-white">
+            <span className="text-3xl font-black tracking-tight tabular-nums text-[#141D3C]">
               <AnimatedMetricText value={`${stats.compliantRate}%`} />
             </span>
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#57EAB6]/15 text-[#57EAB6] border border-[#57EAB6]/30 tabular-nums whitespace-nowrap">
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums whitespace-nowrap">
               {stats.verified} Ver · {stats.resolved} Res
             </span>
           </div>
-          <div className="text-[11px] text-slate-300/80 mt-2.5 flex items-center justify-between relative z-10">
+          <div className="text-[11px] text-slate-500 mt-2.5 flex items-center justify-between relative z-10">
             <span>{stats.total} active visits monitored</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#57EAB6] opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#3F5BD9] opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
           </div>
         </div>
 

@@ -347,31 +347,17 @@ export default function CommandCenterPage() {
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-5 pb-8 transition-all">
-      {/* 1. NAVY DEEP SPACE COMMAND HERO */}
+      {/* 1. COMPACT LIGHT HEADER */}
       <PageHeroHeader
-        eyebrow="Multi-Branch Executive Telemetry"
         title="Agency Command Center"
-        subtitle={`Real-time cross-department synchronization · Scope: ${
-          selectedBranch === "all" ? "All Branches (HQ)" : selectedBranch
-        }`}
-        stats={[
-          { label: "In-Flight / Total", value: `${inProgressCount}/${branchVisits.length}`, accent: "blue" },
-          { label: "Gross Margin", value: `${marginMetrics.grossMarginPct}%`, accent: "mint" },
-          {
-            label: "Open Shifts",
-            value: openShiftsCount,
-            accent: openShiftsCount > 0 ? "rose" : "mint",
-          },
-          { label: "Survey Score", value: `${surveyReadiness.overallScore}%`, accent: "mint" },
-        ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Building2 className="w-3.5 h-3.5 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Building2 className="w-3.5 h-3.5 text-[#3F5BD9] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 value={selectedBranch}
                 onChange={(e) => setSelectedBranch(e.target.value)}
-                className="pl-8 pr-7 py-2 bg-white/10 border border-white/20 rounded-full text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#57EAB6]/50 cursor-pointer"
+                className="pl-8 pr-7 py-2 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-800 shadow-2xs hover:border-[#6C88FF]/50 focus:outline-none focus:ring-2 focus:ring-[#6C88FF]/30 cursor-pointer transition-all"
               >
                 <option value="all" className="text-slate-900">
                   All Branches (HQ)
@@ -388,19 +374,19 @@ export default function CommandCenterPage() {
               type="button"
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="p-2 sm:px-3.5 sm:py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+              className="p-2 sm:px-3.5 sm:py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-[#6C88FF]/45 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
               title="Refresh telemetry"
             >
-              <RefreshCw className={clsx("w-3.5 h-3.5 text-[#57EAB6]", isRefreshing && "animate-spin")} />
+              <RefreshCw className={clsx("w-3.5 h-3.5 text-[#3F5BD9]", isRefreshing && "animate-spin")} />
               <span className="hidden sm:inline">Sync</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsSurgeModalOpen(true)}
-              className="px-4 py-2 bg-[#57EAB6] hover:bg-[#46D9A5] text-[#141D3C] rounded-full text-xs font-bold shadow-[0_0_20px_rgba(87,234,182,0.38)] hover:shadow-[0_0_28px_rgba(87,234,182,0.58)] active:scale-95 flex items-center gap-1.5 transition-all cursor-pointer"
+              className="hp-primary-btn px-4 py-2 text-white rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
-              <Zap className="w-3.5 h-3.5" />
+              <Zap className="w-3.5 h-3.5 text-[#57EAB6]" />
               <span>Surge Action</span>
             </button>
           </div>
@@ -657,7 +643,7 @@ export default function CommandCenterPage() {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-[#141D3C] text-[#57EAB6] text-xs font-extrabold tabular-nums">
+                <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold tabular-nums">
                   Survey Score: {surveyReadiness.overallScore}%
                 </span>
                 <button
@@ -745,40 +731,44 @@ export default function CommandCenterPage() {
 
         {/* RIGHT 4 COLS */}
         <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
-          <div className="bg-[#141D3C] text-white rounded-2xl p-5 border border-[#2A3B75] shadow-[0_14px_36px_rgba(20,29,60,0.3)] hover:shadow-[0_18px_44px_rgba(20,29,60,0.4),0_0_24px_rgba(87,234,182,0.16)] transition-all duration-300 relative overflow-hidden">
-            <div className="pointer-events-none absolute -top-12 -right-10 w-36 h-36 rounded-full bg-[#57EAB6]/15 blur-2xl hp-orb-float" />
+          <div className="hp-light-hero rounded-2xl p-5 transition-all duration-300 relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#6C88FF] via-[#57EAB6] to-[#6C88FF]"
+            />
+            <div className="pointer-events-none absolute -top-12 -right-10 w-36 h-36 rounded-full bg-[#57EAB6]/18 blur-2xl hp-orb-float" />
             <div className="flex items-center justify-between mb-3 relative z-10">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-3.5 w-3.5 items-center justify-center">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#57EAB6] opacity-50" />
-                  <Radio className="w-3.5 h-3.5 text-[#57EAB6] relative" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-50" />
+                  <Radio className="w-3.5 h-3.5 text-emerald-600 relative" />
                 </span>
-                <h3 className="text-xs font-bold tracking-tight text-white uppercase">Live EVV Radar</h3>
+                <h3 className="text-xs font-bold tracking-tight text-[#141D3C] uppercase">Live EVV Radar</h3>
               </div>
-              <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                 HHAeXchange / Sandata
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 bg-[#0E152E] p-3 rounded-xl border border-[#2A3B75]/70 text-center mb-3 tabular-nums relative z-10">
+            <div className="grid grid-cols-3 gap-2 bg-white/95 p-3 rounded-xl border border-slate-200/85 shadow-2xs text-center mb-3 tabular-nums relative z-10">
               <div>
-                <AnimatedCounter value={inProgressCount} className="text-xl font-black text-white" />
-                <span className="block text-[10px] text-slate-400 uppercase">On-Site</span>
+                <AnimatedCounter value={inProgressCount} className="text-xl font-black text-[#141D3C]" />
+                <span className="block text-[10px] text-slate-500 font-semibold uppercase">On-Site</span>
               </div>
               <div>
-                <AnimatedCounter value={scheduledCount} className="text-xl font-black text-[#57EAB6]" />
-                <span className="block text-[10px] text-slate-400 uppercase">Scheduled</span>
+                <AnimatedCounter value={scheduledCount} className="text-xl font-black text-[#3F5BD9]" />
+                <span className="block text-[10px] text-slate-500 font-semibold uppercase">Scheduled</span>
               </div>
               <div>
-                <AnimatedCounter value={openShiftsCount} className="text-xl font-black text-amber-400" />
-                <span className="block text-[10px] text-slate-400 uppercase">Open / Risk</span>
+                <AnimatedCounter value={openShiftsCount} className="text-xl font-black text-amber-600" />
+                <span className="block text-[10px] text-slate-500 font-semibold uppercase">Open / Risk</span>
               </div>
             </div>
 
             <button
               type="button"
               onClick={() => router.push("/evv-monitoring")}
-              className="group relative z-10 w-full py-2.5 bg-gradient-to-r from-[#6C88FF] to-[#57EAB6] text-[#0E152E] font-bold text-xs rounded-xl shadow-[0_0_20px_rgba(87,234,182,0.3)] hover:shadow-[0_0_28px_rgba(87,234,182,0.5)] hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              className="group relative z-10 w-full py-2.5 hp-primary-btn text-white font-bold text-xs rounded-xl cursor-pointer flex items-center justify-center gap-1.5"
             >
               <span>View Live EVV Map</span>
               <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
