@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { HRNavHeader } from "@/components/caregivers/HRNavHeader";
 import { OnboardingList } from "@/components/caregivers/onboarding/OnboardingList";
 import { Users, FileCheck, AlertCircle } from "lucide-react";
 import { cn } from "@/components/ui/Card";
@@ -22,15 +21,14 @@ export default function OnboardingPage() {
 
   return (
     <div className="w-full mx-auto space-y-6">
-      <HRNavHeader activeTab="onboarding" />
-
       {/* Interactive KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Card 1: All in Onboarding */}
         <button
-          onClick={() => setActiveKpiFilter(activeKpiFilter === "all" ? "all" : "all")}
+          type="button"
+          onClick={() => setActiveKpiFilter("all")}
           className={cn(
-            "text-left bg-white rounded-2xl p-5 border transition-all shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex items-center justify-between group focus:outline-none",
+            "text-left bg-white rounded-2xl p-5 border transition-all shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex items-center justify-between group focus:outline-none cursor-pointer",
             activeKpiFilter === "all"
               ? "border-blue-500 ring-2 ring-blue-500/20 bg-blue-100"
               : "border-slate-200 hover:border-blue-200 hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)]"
@@ -54,9 +52,10 @@ export default function OnboardingPage() {
 
         {/* Card 2: Completed this week */}
         <button
+          type="button"
           onClick={() => setActiveKpiFilter(activeKpiFilter === "completed" ? "all" : "completed")}
           className={cn(
-            "text-left bg-white rounded-2xl p-5 border transition-all shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex items-center justify-between group focus:outline-none",
+            "text-left bg-white rounded-2xl p-5 border transition-all shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex items-center justify-between group focus:outline-none cursor-pointer",
             activeKpiFilter === "completed"
               ? "border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50"
               : "border-slate-200 hover:border-emerald-200 hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)]"
@@ -80,9 +79,10 @@ export default function OnboardingPage() {
 
         {/* Card 3: Missing Documents */}
         <button
+          type="button"
           onClick={() => setActiveKpiFilter(activeKpiFilter === "missing" ? "all" : "missing")}
           className={cn(
-            "text-left bg-white rounded-2xl p-5 border transition-all shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex items-center justify-between group focus:outline-none",
+            "text-left bg-white rounded-2xl p-5 border transition-all shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex items-center justify-between group focus:outline-none cursor-pointer",
             activeKpiFilter === "missing"
               ? "border-rose-500 ring-2 ring-rose-500/20 bg-rose-100"
               : "border-slate-200 hover:border-rose-200 hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)]"

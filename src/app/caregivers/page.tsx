@@ -21,7 +21,6 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Card, cn } from "@/components/ui/Card";
 import { CaregiverKpiStrip } from "@/components/caregivers/CaregiverKpiStrip";
 import { AddCaregiverModal } from "@/components/caregivers/AddCaregiverModal";
-import { HRNavHeader } from "@/components/caregivers/HRNavHeader";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { AgencyCaregiver } from "@/types/agency";
 
@@ -75,9 +74,7 @@ export default function CaregiverRosterPage() {
 
   return (
     <div className="w-full mx-auto space-y-6">
-      <HRNavHeader activeTab="roster" />
-
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-2 mt-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-text-primary">Caregiver Roster &amp; Admin CRUD</h2>
           <p className="text-sm text-text-secondary mt-1 tabular-nums">
@@ -139,9 +136,10 @@ export default function CaregiverRosterPage() {
         {viewMode === "grid" ? (
           <motion.div
             key="grid"
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 tabular-nums"
           >
             {caregiversList.map((cg) => (
@@ -224,9 +222,10 @@ export default function CaregiverRosterPage() {
         ) : (
           <motion.div
             key="table"
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden tabular-nums"
           >
             <div className="overflow-x-auto">

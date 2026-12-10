@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { HRNavHeader } from "@/components/caregivers/HRNavHeader";
 import { TimeOffTable } from "@/components/caregivers/time-off/TimeOffTable";
 import { Clock, CalendarCheck, CalendarX } from "lucide-react";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
@@ -16,8 +15,6 @@ export default function TimeOffPage() {
 
   return (
     <div className="w-full mx-auto space-y-6">
-      <HRNavHeader activeTab="time-off" />
-
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex items-center gap-4">
