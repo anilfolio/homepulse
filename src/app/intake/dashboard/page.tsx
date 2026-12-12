@@ -12,6 +12,8 @@ import { Plus, Sparkles, PlayCircle, PauseCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
+import { cn } from "@/components/ui/Card";
+import { HP_BTN_PRIMARY } from "@/components/ui/actionStyles";
 
 export default function IntakeDashboard() {
   const { currentUser } = useAuth();
@@ -136,7 +138,7 @@ export default function IntakeDashboard() {
 
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
               Intake Control Center
             </h1>
             <p className="text-xs text-slate-500 mt-1">
@@ -146,8 +148,9 @@ export default function IntakeDashboard() {
 
           <div className="relative w-full md:w-auto" ref={dropdownRef}>
             <button
+              type="button"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="flex w-full md:w-auto items-center justify-center gap-2 bg-brand-teal hover:bg-teal-600 active:scale-95 transition-all text-white px-4 py-2.5 rounded-full text-sm font-medium shadow-[0_6px_24px_rgba(14,163,131,0.25)] hover:shadow-lg cursor-pointer"
+              className={cn(HP_BTN_PRIMARY, "w-full md:w-auto")}
             >
               <Plus className="w-4 h-4" />
               New Intake

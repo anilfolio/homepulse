@@ -30,7 +30,6 @@ import {
   Repeat,
   List,
   Clock,
-  Sparkles,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -307,7 +306,6 @@ const getNavGroups = (role?: string): NavGroup[] => {
         { name: "Communications", icon: MessageSquare, id: "communications" },
         { name: "Reports & BI", icon: BarChart3, id: "reports" },
         { name: "Payroll", icon: Receipt, id: "payroll" },
-        { name: "UI Styleguide", icon: Sparkles, id: "styleguide" },
       ],
     },
   ];
@@ -403,108 +401,110 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   };
 
   const activeItem = React.useMemo(() => {
+    const normalizedPath = pathname ? pathname.replace(/\/+$/, "") || "/" : "/";
+
     // portal
-    if (pathname?.startsWith("/portal/settings")) return "portal-settings";
-    if (pathname?.startsWith("/portal/visits")) return "visits";
-    if (pathname?.startsWith("/portal/schedule")) return "scheduling";
-    if (pathname?.startsWith("/portal/messages")) return "messages";
-    if (pathname?.startsWith("/portal/billing")) return "billing";
-    if (pathname?.startsWith("/portal/documents")) return "documents";
-    if (pathname?.startsWith("/portal/care-plan")) return "care-plan";
-    if (pathname === "/portal" || pathname?.startsWith("/portal")) return "overview";
+    if (normalizedPath.startsWith("/portal/settings")) return "portal-settings";
+    if (normalizedPath.startsWith("/portal/visits")) return "visits";
+    if (normalizedPath.startsWith("/portal/schedule")) return "scheduling";
+    if (normalizedPath.startsWith("/portal/messages")) return "messages";
+    if (normalizedPath.startsWith("/portal/billing")) return "billing";
+    if (normalizedPath.startsWith("/portal/documents")) return "documents";
+    if (normalizedPath.startsWith("/portal/care-plan")) return "care-plan";
+    if (normalizedPath === "/portal" || normalizedPath.startsWith("/portal/")) return "overview";
 
     // caregiver
-    if (pathname?.startsWith("/caregiver/visits")) return "active-visit";
-    if (pathname?.startsWith("/caregiver/settings")) return "caregiver-settings";
-    if (pathname === "/caregiver/schedule" || pathname?.startsWith("/caregiver/schedule")) return "schedule";
-    if (pathname === "/caregiver/messages" || pathname?.startsWith("/caregiver/messages")) return "messages";
-    if (pathname === "/caregiver/training" || pathname?.startsWith("/caregiver/training")) return "training";
-    if (pathname === "/caregiver/profile" || pathname?.startsWith("/caregiver/profile")) return "profile";
-    if (pathname?.startsWith("/caregiver/incidents")) return "incidents";
-    if (pathname?.startsWith("/caregiver/assessments")) return "assessments";
-    if (pathname === "/caregiver" || pathname?.startsWith("/caregiver")) return "today";
+    if (normalizedPath.startsWith("/caregiver/visits")) return "active-visit";
+    if (normalizedPath.startsWith("/caregiver/settings")) return "caregiver-settings";
+    if (normalizedPath.startsWith("/caregiver/schedule")) return "schedule";
+    if (normalizedPath.startsWith("/caregiver/messages")) return "messages";
+    if (normalizedPath.startsWith("/caregiver/training")) return "training";
+    if (normalizedPath.startsWith("/caregiver/profile")) return "profile";
+    if (normalizedPath.startsWith("/caregiver/incidents")) return "incidents";
+    if (normalizedPath.startsWith("/caregiver/assessments")) return "assessments";
+    if (normalizedPath === "/caregiver" || normalizedPath.startsWith("/caregiver/")) return "today";
 
     // hr
-    if (pathname?.startsWith("/hr/recruiting")) return "recruiting";
-    if (pathname?.startsWith("/hr/caregivers")) return "caregivers";
-    if (pathname?.startsWith("/hr/time-off")) return "hr-time-off";
-    if (pathname?.startsWith("/hr/training")) return "training";
-    if (pathname?.startsWith("/hr/payroll")) return "payroll";
-    if (pathname?.startsWith("/hr/messages")) return "messages";
-    if (pathname?.startsWith("/hr/settings")) return "settings";
-    if (pathname?.startsWith("/hr/dashboard") || pathname === "/hr") return "dashboard";
+    if (normalizedPath.startsWith("/hr/recruiting")) return "recruiting";
+    if (normalizedPath.startsWith("/hr/caregivers")) return "caregivers";
+    if (normalizedPath.startsWith("/hr/time-off")) return "hr-time-off";
+    if (normalizedPath.startsWith("/hr/training")) return "training";
+    if (normalizedPath.startsWith("/hr/payroll")) return "payroll";
+    if (normalizedPath.startsWith("/hr/messages")) return "messages";
+    if (normalizedPath.startsWith("/hr/settings")) return "settings";
+    if (normalizedPath.startsWith("/hr/dashboard") || normalizedPath === "/hr") return "dashboard";
 
     // scheduler
-    if (pathname?.startsWith("/scheduler/shifts") && !pathname?.startsWith("/scheduler/shifts/recurring")) return "scheduled-shifts";
-    if (pathname?.startsWith("/scheduler/shifts/recurring")) return "recurring-patterns";
-    if (pathname?.startsWith("/scheduler/dispatch/optimizer")) return "route-optimizer";
-    if (pathname?.startsWith("/scheduler/dispatch/visits")) return "visit-list";
-    if (pathname?.startsWith("/scheduler/caregivers/availability")) return "availability";
-    if (pathname?.startsWith("/scheduler/caregivers")) return "caregivers";
-    if (pathname?.startsWith("/scheduler/patients/list")) return "patients";
-    if (pathname?.startsWith("/scheduler/requirements")) return "scheduler-requirements";
-    if (pathname?.startsWith("/scheduler/tracker")) return "scheduler-tracker";
-    if (pathname?.startsWith("/scheduler/settings")) return "settings";
-    if (pathname?.startsWith("/scheduler/messages")) return "messages";
-    if (pathname === "/scheduler" || pathname === "/scheduler/") return "dashboard";
+    if (normalizedPath.startsWith("/scheduler/shifts") && !normalizedPath.startsWith("/scheduler/shifts/recurring")) return "scheduled-shifts";
+    if (normalizedPath.startsWith("/scheduler/shifts/recurring")) return "recurring-patterns";
+    if (normalizedPath.startsWith("/scheduler/dispatch/optimizer")) return "route-optimizer";
+    if (normalizedPath.startsWith("/scheduler/dispatch/visits")) return "visit-list";
+    if (normalizedPath.startsWith("/scheduler/caregivers/availability")) return "availability";
+    if (normalizedPath.startsWith("/scheduler/caregivers")) return "caregivers";
+    if (normalizedPath.startsWith("/scheduler/patients/list")) return "patients";
+    if (normalizedPath.startsWith("/scheduler/requirements")) return "scheduler-requirements";
+    if (normalizedPath.startsWith("/scheduler/tracker")) return "scheduler-tracker";
+    if (normalizedPath.startsWith("/scheduler/settings")) return "settings";
+    if (normalizedPath.startsWith("/scheduler/messages")) return "messages";
+    if (normalizedPath === "/scheduler") return "dashboard";
 
     // trainer
-    if (pathname?.startsWith("/training-admin/courses/builder")) return "course-builder";
-    if (pathname?.startsWith("/training-admin/courses")) return "courses";
-    if (pathname?.startsWith("/training-admin/quizzes")) return "quizzes";
-    if (pathname?.startsWith("/training-admin/compliance")) return "compliance";
-    if (pathname?.startsWith("/training-admin/messages")) return "messages";
-    if (pathname === "/training-admin" || pathname?.startsWith("/training-admin")) return "dashboard";
+    if (normalizedPath.startsWith("/training-admin/courses/builder")) return "course-builder";
+    if (normalizedPath.startsWith("/training-admin/courses")) return "courses";
+    if (normalizedPath.startsWith("/training-admin/quizzes")) return "quizzes";
+    if (normalizedPath.startsWith("/training-admin/compliance")) return "compliance";
+    if (normalizedPath.startsWith("/training-admin/messages")) return "messages";
+    if (normalizedPath === "/training-admin" || normalizedPath.startsWith("/training-admin/")) return "dashboard";
 
-    if (pathname?.startsWith("/users")) return "users";
-    if (pathname?.startsWith("/training")) return "training";
-    if (pathname?.startsWith("/billing/workspace") || pathname === "/billing/workspace") return "billing-workspace";
-    if (pathname?.startsWith("/billing/qa-scrub")) return "billing-scrub";
-    if (pathname?.startsWith("/billing/claims")) return "billing-claims";
-    if (pathname?.startsWith("/billing/denials")) return "billing-denials";
-    if (pathname?.startsWith("/billing/private-pay")) return "billing-private-pay";
-    if (pathname?.startsWith("/billing/settings")) return "settings";
-    if (pathname?.startsWith("/billing/authorizations")) return "authorizations";
-    if (pathname?.startsWith("/billing/payroll")) return "payroll";
-    if (pathname?.startsWith("/billing/reports")) return "reports";
-    if (pathname?.startsWith("/billing/messages")) return "messages";
-    if (pathname?.startsWith("/clinical/messages")) return "messages";
-    if (pathname?.startsWith("/compliance/messages")) return "messages";
-    if (pathname?.startsWith("/field-supervisor/messages")) return "messages";
-    if (pathname?.startsWith("/clinical/patients")) return "patients";
-    if (pathname?.startsWith("/clinical/pending-assessments")) return "pending-assessments";
-    if (pathname?.startsWith("/clinical/supervisory-visits")) return "supervisory-visits";
-    if (pathname?.startsWith("/clinical/visit-notes")) return "clinical-visit-notes";
-    if (pathname?.startsWith("/clinical/assessments") || pathname?.startsWith("/clinical/care-plans")) return "assessments";
-    if (pathname?.startsWith("/clinical/qa")) return "qa";
-    if (pathname?.startsWith("/compliance/qa")) return "qa";
-    if (pathname?.startsWith("/clinical/incidents")) return "incidents";
-    if (pathname?.startsWith("/compliance/incidents")) return "incidents";
-    if (pathname?.startsWith("/compliance/tracking") || (pathname === "/compliance" && safeUser?.role !== "QA_COMPLIANCE_OFFICER")) return "compliance";
-    if (pathname?.startsWith("/billing") && !pathname?.startsWith("/billing/workspace") && safeUser?.role === "ADMIN") return "billing-admin";
-    if (pathname?.startsWith("/billing") && !pathname?.startsWith("/billing/workspace") && safeUser?.role !== "ADMIN") return "dashboard";
-    if (pathname?.startsWith("/scheduling") || pathname?.startsWith("/intake/scheduling")) return "scheduling";
-    if (pathname?.startsWith("/patients") || pathname?.startsWith("/intake/patients")) return "patients";
-    if (pathname?.startsWith("/evv-monitoring")) return "evv-monitoring";
-    if (pathname?.startsWith("/quality-assurance")) return "qa";
-    if (pathname?.startsWith("/styleguide")) return "styleguide";
-    if (pathname?.startsWith("/field-supervisor/visits")) return "visits";
-    if (pathname?.startsWith("/field-supervisor/evv-exceptions")) return "field-evv";
-    if (pathname?.startsWith("/field-supervisor/clients")) return "field-clients";
-    if (pathname?.startsWith("/field-supervisor/caregivers")) return "caregivers";
-    if (pathname?.startsWith("/incidents")) return "incidents";
-    if (pathname?.startsWith("/field-supervisor/incidents")) return "incidents";
-    if (pathname?.startsWith("/referrals") || pathname?.startsWith("/intake/referrals") || pathname?.startsWith("/intake/inquiries")) return "referrals";
-    if (pathname?.startsWith("/intake/pipeline")) return "intake-pipeline";
-    if (pathname?.startsWith("/intake/discharge")) return "intake-discharge";
-    if (pathname?.startsWith("/communications") || pathname?.startsWith("/intake/communications")) return "communications";
-    if (pathname?.startsWith("/compliance/reports")) return "reports";
-    if (pathname?.startsWith("/intake/reports")) return "reports";
-    if (pathname?.startsWith("/reports") && !pathname?.startsWith("/compliance/reports") && !pathname?.startsWith("/intake/reports")) return "reports";
-    if (pathname?.startsWith("/payroll")) return "payroll";
-    if (pathname?.startsWith("/clinical/settings") || pathname?.startsWith("/field-supervisor/settings") || pathname?.startsWith("/billing/settings") || pathname?.startsWith("/intake/settings") || pathname?.startsWith("/compliance/settings") || pathname?.startsWith("/settings")) return "settings";
-    if (pathname?.startsWith("/admin/command-center")) return "command-center";
-    if (pathname === "/dashboard" || pathname === "/" || pathname?.startsWith("/intake/dashboard") || pathname === "/clinical" || pathname === "/compliance" || pathname === "/field-supervisor" || pathname === "/training-admin") return "dashboard";
+    if (normalizedPath.startsWith("/users")) return "users";
+    if (normalizedPath.startsWith("/training")) return "training";
+    if (normalizedPath.startsWith("/billing/workspace")) return "billing-workspace";
+    if (normalizedPath.startsWith("/billing/qa-scrub")) return "billing-scrub";
+    if (normalizedPath.startsWith("/billing/claims")) return "billing-claims";
+    if (normalizedPath.startsWith("/billing/denials")) return "billing-denials";
+    if (normalizedPath.startsWith("/billing/private-pay")) return "billing-private-pay";
+    if (normalizedPath.startsWith("/billing/settings")) return "settings";
+    if (normalizedPath.startsWith("/billing/authorizations")) return "authorizations";
+    if (normalizedPath.startsWith("/billing/payroll")) return "payroll";
+    if (normalizedPath.startsWith("/billing/reports")) return "reports";
+    if (normalizedPath.startsWith("/billing/messages")) return "messages";
+    if (normalizedPath.startsWith("/clinical/messages")) return "messages";
+    if (normalizedPath.startsWith("/compliance/messages")) return "messages";
+    if (normalizedPath.startsWith("/field-supervisor/messages")) return "messages";
+    if (normalizedPath.startsWith("/clinical/patients")) return "patients";
+    if (normalizedPath.startsWith("/clinical/pending-assessments")) return "pending-assessments";
+    if (normalizedPath.startsWith("/clinical/supervisory-visits")) return "supervisory-visits";
+    if (normalizedPath.startsWith("/clinical/visit-notes")) return "clinical-visit-notes";
+    if (normalizedPath.startsWith("/clinical/assessments") || normalizedPath.startsWith("/clinical/care-plans")) return "assessments";
+    if (normalizedPath.startsWith("/clinical/qa")) return "qa";
+    if (normalizedPath.startsWith("/compliance/qa")) return "qa";
+    if (normalizedPath.startsWith("/clinical/incidents")) return "incidents";
+    if (normalizedPath.startsWith("/compliance/incidents")) return "incidents";
+    if (normalizedPath.startsWith("/compliance/tracking") || (normalizedPath === "/compliance" && safeUser?.role !== "QA_COMPLIANCE_OFFICER")) return "compliance";
+    if (normalizedPath.startsWith("/billing") && !normalizedPath.startsWith("/billing/workspace") && safeUser?.role === "ADMIN") return "billing-admin";
+    if (normalizedPath.startsWith("/billing") && !normalizedPath.startsWith("/billing/workspace") && safeUser?.role !== "ADMIN") return "dashboard";
+    if (normalizedPath.startsWith("/scheduling") || normalizedPath.startsWith("/intake/scheduling")) return "scheduling";
+    if (normalizedPath === "/caregivers" || normalizedPath.startsWith("/caregivers/")) return "caregivers";
+    if (normalizedPath.startsWith("/patients") || normalizedPath.startsWith("/intake/patients")) return "patients";
+    if (normalizedPath.startsWith("/evv-monitoring")) return "evv-monitoring";
+    if (normalizedPath.startsWith("/quality-assurance")) return "qa";
+    if (normalizedPath.startsWith("/field-supervisor/visits")) return "visits";
+    if (normalizedPath.startsWith("/field-supervisor/evv-exceptions")) return "field-evv";
+    if (normalizedPath.startsWith("/field-supervisor/clients")) return "field-clients";
+    if (normalizedPath.startsWith("/field-supervisor/caregivers")) return "caregivers";
+    if (normalizedPath.startsWith("/incidents")) return "incidents";
+    if (normalizedPath.startsWith("/field-supervisor/incidents")) return "incidents";
+    if (normalizedPath.startsWith("/referrals") || normalizedPath.startsWith("/intake/referrals") || normalizedPath.startsWith("/intake/inquiries")) return "referrals";
+    if (normalizedPath.startsWith("/intake/pipeline")) return "intake-pipeline";
+    if (normalizedPath.startsWith("/intake/discharge")) return "intake-discharge";
+    if (normalizedPath.startsWith("/communications") || normalizedPath.startsWith("/intake/communications")) return "communications";
+    if (normalizedPath.startsWith("/compliance/reports")) return "reports";
+    if (normalizedPath.startsWith("/intake/reports")) return "reports";
+    if (normalizedPath.startsWith("/reports") && !normalizedPath.startsWith("/compliance/reports") && !normalizedPath.startsWith("/intake/reports")) return "reports";
+    if (normalizedPath.startsWith("/payroll")) return "payroll";
+    if (normalizedPath.startsWith("/clinical/settings") || normalizedPath.startsWith("/field-supervisor/settings") || normalizedPath.startsWith("/billing/settings") || normalizedPath.startsWith("/intake/settings") || normalizedPath.startsWith("/compliance/settings") || normalizedPath.startsWith("/settings")) return "settings";
+    if (normalizedPath.startsWith("/admin/command-center")) return "command-center";
+    if (normalizedPath === "/dashboard" || normalizedPath === "/" || normalizedPath.startsWith("/intake/dashboard") || normalizedPath === "/clinical" || normalizedPath === "/compliance" || normalizedPath === "/field-supervisor" || normalizedPath === "/training-admin") return "dashboard";
     return "dashboard";
   }, [pathname, safeUser?.role]);
 
@@ -737,7 +737,6 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                   if (item.id === "course-builder") href = "/training-admin/courses/builder";
                   if (item.id === "courses") href = "/training-admin/courses";
                   if (item.id === "quizzes") href = "/training-admin/quizzes";
-                  if (item.id === "styleguide") href = "/styleguide";
 
                   return (
                     <li key={item.id} className="relative group">
@@ -935,16 +934,6 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                 )}
               >
                 <div className="flex flex-col gap-1">
-                  {safeUser?.role !== "CLIENT" && safeUser?.role !== "FAMILY" && safeUser?.role !== "CAREGIVER" && (
-                    <Link
-                      href="/styleguide"
-                      className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-sidebar-active rounded-xl transition-colors"
-                      onClick={() => setIsProfileOpen(false)}
-                    >
-                      <Sparkles className="w-4 h-4 text-[#57EAB6]" />
-                      UI Styleguide
-                    </Link>
-                  )}
                   <Link
                     href={safeUser?.role === "CLIENT" || safeUser?.role === "FAMILY" ? "/portal/settings" : safeUser?.role === "CAREGIVER" ? "/caregiver/settings" : safeUser?.role === "HR" ? "/hr/settings" : safeUser?.role === "SCHEDULER" ? "/scheduler/settings" : safeUser?.role === "QA_COMPLIANCE_OFFICER" ? "/compliance/settings" : safeUser?.role === "INTAKE_COORDINATOR" ? "/intake/settings" : safeUser?.role === "BILLING_FINANCE_STAFF" ? "/billing/settings" : safeUser?.role === "CLINICAL_SUPERVISOR_RN" ? "/clinical/settings" : safeUser?.role === "FIELD_SUPERVISOR" ? "/field-supervisor/settings" : safeUser?.role === "TRAINER" ? "/training-admin/settings" : "/settings"}
                     className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-sidebar-active rounded-xl transition-colors"

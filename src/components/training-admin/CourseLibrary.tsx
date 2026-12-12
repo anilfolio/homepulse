@@ -18,6 +18,7 @@ import {
   Plus
 } from "lucide-react";
 import Link from "next/link";
+import { HP_BTN_PRIMARY } from "@/components/ui/actionStyles";
 import { toast } from "sonner";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
@@ -102,12 +103,12 @@ export function CourseLibrary() {
     <div className="max-w-7xl mx-auto space-y-4">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-800">Course Library</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Course Library</h1>
           <p className="text-slate-500 mt-1 text-xs">Manage all training modules and content.</p>
         </div>
         <Link
           href="/training-admin/courses/builder"
-          className="flex items-center gap-2 bg-brand-teal text-white text-sm px-4 py-2.5 rounded-full font-medium shadow-[0_4px_24px_rgba(0,0,0,0.04)] shadow-brand-teal/20 hover:bg-brand-teal/90 active:scale-95 transition-all"
+          className={HP_BTN_PRIMARY}
         >
           <Plus className="w-4 h-4" />
           Create New Course

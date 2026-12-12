@@ -18,7 +18,8 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
-import { Card } from "@/components/ui/Card";
+import { Card, cn } from "@/components/ui/Card";
+import { HP_BTN_PRIMARY } from "@/components/ui/actionStyles";
 import { NewPatientModal } from "@/components/patients/NewPatientModal";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { AgencyClient } from "@/types/agency";
@@ -102,7 +103,7 @@ export default function PatientsPage() {
         <button
           type="button"
           onClick={() => setIsNewPatientModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 bg-brand-teal hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-full shadow-sm transition-all cursor-pointer self-start sm:self-auto"
+          className={cn(HP_BTN_PRIMARY, "self-start sm:self-auto")}
         >
           <UserPlus className="w-4 h-4" />
           <span>New Patient</span>

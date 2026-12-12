@@ -46,7 +46,7 @@ export default function PartnerDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/80 backdrop-blur-xl p-4 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)] transition-all duration-300 relative">
         <div>
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-lg font-semibold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
               Welcome back, {state.partnerOrg.name}
             </h1>
             <span className="inline-flex items-center gap-1 bg-brand-teal/10 text-brand-teal text-xs font-medium px-3 py-1 rounded-full border border-brand-teal/20">

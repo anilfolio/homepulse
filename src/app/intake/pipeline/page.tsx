@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import { HP_BTN_NAVY, HP_BTN_PRIMARY } from "@/components/ui/actionStyles";
 import { UserPlus, FileText, CheckCircle, Clock, Sparkles, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
@@ -84,7 +85,7 @@ export default function IntakePipelinePage() {
       <div className="w-full animate-in fade-in duration-500 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
               Live Referral Pipeline
             </h1>
             <p className="text-sm text-slate-500 mt-1">
@@ -95,14 +96,14 @@ export default function IntakePipelinePage() {
             <button
               type="button"
               onClick={handleAutoTriage}
-              className="flex items-center gap-2 bg-[#141D3C] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#1E2B58] transition-colors cursor-pointer"
+              className={HP_BTN_NAVY}
             >
               <Sparkles className="w-4 h-4 text-[#57EAB6]" />
               Auto-Triage Pending
             </button>
             <Link
               href="/intake/referrals/new"
-              className="flex items-center gap-2 bg-brand-teal text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-teal-600 transition-colors"
+              className={HP_BTN_PRIMARY}
             >
               <UserPlus className="w-4 h-4" />
               New Intake

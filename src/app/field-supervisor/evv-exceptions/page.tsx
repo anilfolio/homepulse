@@ -24,7 +24,7 @@ export default function EVVExceptionsPage() {
     <div className="w-full animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">EVV Exceptions &amp; Alerts</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">EVV Exceptions &amp; Alerts</h1>
           <p className="text-sm text-slate-500 mt-1">
             Real-time field monitoring for late clock-ins, missed shifts, or GPS out-of-bounds.
           </p>

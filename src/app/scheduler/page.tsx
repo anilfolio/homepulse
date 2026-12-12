@@ -15,6 +15,8 @@ import { buildCreateShiftInputFromModal } from "@/lib/scheduling/agencyShiftAdap
 import { useAuth } from "@/hooks/useAuth";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { toast } from "sonner";
+import { cn } from "@/components/ui/Card";
+import { HP_BTN_PRIMARY, HP_BTN_SECONDARY } from "@/components/ui/actionStyles";
 
 export default function SchedulerDashboardPage() {
   const { currentUser } = useAuth();
@@ -195,7 +197,7 @@ export default function SchedulerDashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 sm:mb-6">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
               Good morning, {currentUser?.name?.split(" ")[0] || "Alex"} 👋
             </h1>
             <span className="bg-brand-teal/10 text-brand-teal text-xs font-bold px-2.5 py-1 rounded-full border border-brand-teal/20 shrink-0">
@@ -211,25 +213,23 @@ export default function SchedulerDashboardPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 xs:flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+        <div className="grid grid-cols-2 xs:flex items-center gap-2.5 w-full sm:w-auto">
           <Link
             href="/scheduler/tracker"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2.5 min-h-[44px] rounded-full bg-white hover:bg-teal-50/50 text-slate-800 font-semibold text-xs sm:text-sm border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] hover:border-brand-teal/40 transition-all cursor-pointer text-center"
+            className={cn(HP_BTN_SECONDARY, "flex-1 sm:flex-initial")}
           >
-            <div className="w-5 h-5 rounded-full bg-teal-50 border border-brand-teal/30 flex items-center justify-center text-brand-teal shrink-0">
-              <MapPin className="w-3 h-3" />
-            </div>
+            <MapPin className="w-4 h-4 text-[#3F5BD9] shrink-0" />
             <span className="truncate">Track Caregivers</span>
           </Link>
 
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-full bg-brand-teal hover:bg-teal-600 text-white font-bold text-xs sm:text-sm shadow-[0_6px_32px_rgba(0,0,0,0.04)] shadow-brand-teal/25 active:scale-95 transition-all cursor-pointer"
+            className={cn(HP_BTN_PRIMARY, "flex-1 sm:flex-initial")}
           >
-            <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+            <Plus className="w-4 h-4 shrink-0" />
             <span className="truncate">Create Shift</span>
           </button>
         </div>

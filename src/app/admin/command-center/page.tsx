@@ -23,6 +23,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { toast } from "sonner";
+import { HP_BTN_PRIMARY, HP_BTN_SECONDARY, HP_BTN_SELECT } from "@/components/ui/actionStyles";
 import clsx from "clsx";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { buildExecutiveBriefing } from "@/lib/engine/aiCopilotSimulator";
@@ -351,13 +352,14 @@ export default function CommandCenterPage() {
       <PageHeroHeader
         title="Agency Command Center"
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Building2 className="w-3.5 h-3.5 text-[#3F5BD9] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className={HP_BTN_SELECT}>
+              <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <select
+                aria-label="Filter telemetry by branch"
                 value={selectedBranch}
                 onChange={(e) => setSelectedBranch(e.target.value)}
-                className="pl-8 pr-7 py-2 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-800 shadow-2xs hover:border-[#6C88FF]/50 focus:outline-none focus:ring-2 focus:ring-[#6C88FF]/30 cursor-pointer transition-all"
+                className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
               >
                 <option value="all" className="text-slate-900">
                   All Branches (HQ)
@@ -374,19 +376,19 @@ export default function CommandCenterPage() {
               type="button"
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="p-2 sm:px-3.5 sm:py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-[#6C88FF]/45 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+              className={HP_BTN_SECONDARY}
               title="Refresh telemetry"
             >
-              <RefreshCw className={clsx("w-3.5 h-3.5 text-[#3F5BD9]", isRefreshing && "animate-spin")} />
+              <RefreshCw className={clsx("w-4 h-4 text-[#3F5BD9]", isRefreshing && "animate-spin")} />
               <span className="hidden sm:inline">Sync</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsSurgeModalOpen(true)}
-              className="hp-primary-btn px-4 py-2 text-white rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className={HP_BTN_PRIMARY}
             >
-              <Zap className="w-3.5 h-3.5 text-[#57EAB6]" />
+              <Zap className="w-4 h-4 text-[#57EAB6]" />
               <span>Surge Action</span>
             </button>
           </div>

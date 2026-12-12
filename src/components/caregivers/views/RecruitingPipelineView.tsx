@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { PipelineBoard } from "@/components/caregivers/recruiting/PipelineBoard";
 import { Search, Filter, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/components/ui/Card";
+import { HP_BTN_PRIMARY, HP_BTN_SECONDARY } from "@/components/ui/actionStyles";
 import { AddApplicantModal } from "@/components/caregivers/recruiting/AddApplicantModal";
 
 export function RecruitingPipelineView() {
@@ -24,16 +26,16 @@ export function RecruitingPipelineView() {
           <button
             type="button"
             onClick={() => toast.info("Filters functionality coming soon")}
-            className="px-4 py-2.5 rounded-full bg-white border border-slate-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] text-slate-600 hover:bg-slate-50 transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap cursor-pointer"
+            className={HP_BTN_SECONDARY}
           >
-            <Filter className="w-4 h-4" />
+            <Filter className="w-4 h-4 text-slate-400" />
             Filters
           </button>
         </div>
         <button
           type="button"
           onClick={() => setIsAddApplicantModalOpen(true)}
-          className="flex items-center gap-2 bg-brand-teal text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-brand-teal/90 transition-colors shadow-[0_6px_32px_rgba(0,0,0,0.06)] shadow-brand-teal/20 whitespace-nowrap cursor-pointer"
+          className={cn(HP_BTN_PRIMARY, "self-start sm:self-auto")}
         >
           <Plus className="w-4 h-4" />
           Add Applicant

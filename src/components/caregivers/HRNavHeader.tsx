@@ -46,7 +46,7 @@ export function HRNavHeader({ activeTab, onTabSelect }: HRNavHeaderProps) {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-[#141D3C] tracking-tight">
+        <h1 className="text-xl font-bold text-slate-900 tracking-tight">
           Caregivers &amp; HR
         </h1>
         <p className="text-sm text-text-secondary mt-1">

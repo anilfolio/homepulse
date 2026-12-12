@@ -13,6 +13,8 @@ import { KpiSummaryData } from "@/types/compliance";
 import { RestrictedIncident } from "@/lib/mock-data/compliance-dashboard";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { computeSurveyReadinessScore } from "@/lib/engine/complianceAutomation";
+import { cn } from "@/components/ui/Card";
+import { HP_BTN_PRIMARY, HP_BTN_SECONDARY } from "@/components/ui/actionStyles";
 
 export function ComplianceDashboard() {
   const { state, logAuditEvent } = useAgencyStore();
@@ -83,11 +85,13 @@ export function ComplianceDashboard() {
   const filterOptions = ["This Week", "This Month", "This Quarter", "This Year", "All Time"];
 
   return (
-    <div className="full-width space-y-4">
+    <div className="w-full space-y-5">
       {/* Header Area */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Good morning, David</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            Compliance &amp; Survey Readiness
+          </h1>
           <p className="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
             {state.verificationQueue.length} credential(s) pending, {liveRestrictedIncidents.length} restricted incident(s) open, survey readiness at {readinessScore}%
@@ -95,9 +99,11 @@ export function ComplianceDashboard() {
         </div>
         <div className="flex items-center gap-2 sm:gap-4">
           <div className="relative" ref={filterRef}>
-            <button 
+            <button
+              type="button"
               onClick={() => setIsFilterOpen(!isFilterOpen)}
-              className="hidden sm:flex items-center gap-2 bg-white border border-border-subtle rounded-full px-4 py-2 shadow-[0_6px_32px_rgba(0,0,0,0.06)] text-sm text-slate-700 font-medium transition-colors whitespace-nowrap active:scale-95 hover:bg-slate-50">
+              className={cn(HP_BTN_SECONDARY, "hidden sm:inline-flex")}
+            >
               <CalendarDays className="w-4 h-4 text-slate-400" />
               {selectedFilter}
               <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isFilterOpen ? 'rotate-180' : ''}`} />
@@ -133,7 +139,8 @@ export function ComplianceDashboard() {
               });
               toast.success("Survey Readiness Compliance Report generated & audited");
             }}
-            className="flex items-center gap-2 bg-brand-teal text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-brand-teal/90 transition-colors shadow-[0_6px_32px_rgba(0,0,0,0.06)] shadow-brand-teal/20 whitespace-nowrap active:scale-95">
+            className={HP_BTN_PRIMARY}
+          >
             <FileDown className="w-4 h-4" />
             Generate Report
           </button>

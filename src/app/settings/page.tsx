@@ -97,22 +97,7 @@ export default function SettingsPage() {
   return (
     <div className="w-full max-w-7xl mx-auto space-y-5 animate-in fade-in duration-500">
       <PageHeroHeader
-        eyebrow={isAdmin ? "Agency Master Governance" : "Account Preferences"}
         title={isAdmin ? "Agency Settings & Master Configuration" : "Personal Settings"}
-        subtitle={
-          isAdmin
-            ? "Unified agency headquarters configuration: Entity NPI, billing rate tables, clearinghouses, EVV state switches, and RBAC security."
-            : "Manage your personal profile, notification routing, and MFA account security."
-        }
-        stats={
-          isAdmin
-            ? [
-                { label: "Config Scope", value: "Agency HQ", accent: "blue" },
-                { label: "Settings Tabs", value: tabs.length, accent: "mint" },
-                { label: "Persistence", value: "Live Sync", accent: "mint" },
-              ]
-            : undefined
-        }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">

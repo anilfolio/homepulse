@@ -102,7 +102,7 @@ export default function CreateVisitPage() {
             <ArrowLeft className="w-4 h-4" />
             Back to Visits
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
             Create New Dispatch Visit
           </h1>
           <p className="text-sm text-slate-500 mt-1">

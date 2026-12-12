@@ -42,7 +42,7 @@ export default function HrTrainingPage() {
               <GraduationCap className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
                 HR Training & LMS Management
                 <span className="px-2 py-0.5 text-[10px] font-medium bg-brand-teal/10 text-brand-teal rounded-full border border-brand-teal/20">
                   LMS v2.4

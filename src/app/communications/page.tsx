@@ -1,15 +1,14 @@
 import React from "react";
 import { CommunicationsLayout } from "@/components/communications/CommunicationsLayout";
-import { MessageSquare } from "lucide-react";
 
 export default function CommunicationsPage() {
   return (
-    <div className="w-full mx-auto space-y-6 flex flex-col h-[calc(100vh-140px)]">
+    <div className="w-full mx-auto space-y-5 flex flex-col min-h-[580px] lg:h-[calc(100vh-140px)]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-2 lg:mb-4 shrink-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
         <div>
-          <h2 className="text-xl font-bold text-text-primary">Communications</h2>
-          <p className="text-xs text-text-secondary mt-1">Unified messaging across your agency</p>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Communications</h1>
+          <p className="text-xs text-slate-500 mt-1">Unified messaging across your agency</p>
         </div>
       </div>
 

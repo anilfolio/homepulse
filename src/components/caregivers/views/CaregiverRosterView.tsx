@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
 import { Card, cn } from "@/components/ui/Card";
+import { HP_BTN_PRIMARY } from "@/components/ui/actionStyles";
 import { CaregiverKpiStrip } from "@/components/caregivers/CaregiverKpiStrip";
 import { AddCaregiverModal } from "@/components/caregivers/AddCaregiverModal";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
@@ -84,7 +85,7 @@ export function CaregiverRosterView() {
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 bg-brand-teal text-white text-sm font-semibold px-4 py-2.5 rounded-full hover:bg-teal-700 transition-colors shadow-sm whitespace-nowrap cursor-pointer"
+          className={cn(HP_BTN_PRIMARY, "self-start sm:self-auto")}
         >
           <Plus className="w-4 h-4" />
           Add Caregiver

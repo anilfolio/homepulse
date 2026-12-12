@@ -20,6 +20,8 @@ import { WastedHours } from "@/components/dashboard/WastedHours";
 import { AiInsights } from "@/components/dashboard/AiInsights";
 import { BottomGlance } from "@/components/dashboard/BottomGlance";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { cn } from "@/components/ui/Card";
+import { HP_BTN_PRIMARY, HP_BTN_SECONDARY } from "@/components/ui/actionStyles";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { buildExecutiveBriefing } from "@/lib/engine/aiCopilotSimulator";
 
@@ -53,17 +55,17 @@ export default function DashboardPage() {
             <Link
               href="/caregivers-tracker"
               target="_blank"
-              className="group inline-flex items-center gap-2 bg-white border border-slate-200/90 hover:bg-[#EEF2FF] hover:border-[#6C88FF]/50 hover:shadow-[0_6px_18px_rgba(108,136,255,0.16)] active:scale-95 text-[#141D3C] px-4 py-2 rounded-full text-xs font-semibold shadow-2xs transition-all duration-200"
+              className={cn(HP_BTN_SECONDARY, "group")}
             >
-              <MapPin className="w-3.5 h-3.5 text-[#3F5BD9] transition-transform duration-200 group-hover:scale-110" />
+              <MapPin className="w-4 h-4 text-[#3F5BD9] transition-transform duration-200 group-hover:scale-110" />
               Track Caregivers
             </Link>
             <button
               type="button"
               onClick={() => setShowBriefingModal(true)}
-              className="group hp-primary-btn inline-flex items-center gap-2 text-white text-xs font-bold px-4 py-2 rounded-full cursor-pointer"
+              className={cn(HP_BTN_PRIMARY, "group")}
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#57EAB6] transition-transform duration-200 group-hover:rotate-12" />
+              <Sparkles className="w-4 h-4 text-[#57EAB6] transition-transform duration-200 group-hover:rotate-12" />
               AI Briefing ({briefingItems.length})
             </button>
           </div>

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Plus, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { HP_BTN_PRIMARY, HP_BTN_SECONDARY } from "@/components/ui/actionStyles";
 
 const dateRanges = ["This Month", "Last Quarter", "Year to Date", "Custom"];
 
@@ -17,16 +18,17 @@ export function IncidentsHeader({ onReportIncident }: IncidentsHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
       <div className="mb-2">
-        <h1 className="text-base font-semibold text-slate-900 tracking-tight">Incident Reports</h1>
+        <h1 className="text-xl font-bold text-slate-900 tracking-tight">Incident Reports</h1>
         <p className="text-xs text-slate-500 mt-1">Manage and track incident reports, regulatory compliance, and corrective actions.</p>
       </div>
       <div className="flex items-center gap-3 w-full sm:w-auto">
         <div className="relative">
           <motion.button
-            whileHover={{ scale: 1.03 }}
+            type="button"
+            whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.97 }}
             onClick={() => setIsOpen(!isOpen)}
-            className="flex items-center gap-2 bg-white border border-slate-200 text-sm font-medium text-slate-700 px-4 py-2 rounded-full hover:bg-slate-50 transition-colors shadow-[0_6px_32px_rgba(0,0,0,0.06)]"
+            className={HP_BTN_SECONDARY}
           >
             {selectedRange}
             <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
@@ -59,10 +61,11 @@ export function IncidentsHeader({ onReportIncident }: IncidentsHeaderProps) {
         </div>
 
         <motion.button
-          whileHover={{ scale: 1.03 }}
+          type="button"
+          whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           onClick={onReportIncident}
-          className="flex items-center gap-2 bg-brand-teal text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-brand-teal/90 transition-colors shadow-[0_6px_32px_rgba(0,0,0,0.06)] shadow-brand-teal/20 whitespace-nowrap"
+          className={HP_BTN_PRIMARY}
         >
           <Plus className="w-4 h-4" />
           Report Incident

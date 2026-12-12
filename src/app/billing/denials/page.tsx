@@ -50,17 +50,9 @@ export default function DenialsPage() {
   return (
     <div className="w-full space-y-5 animate-in fade-in duration-500">
       <PageHeroHeader
-        eyebrow="Revenue Cycle Protection"
         title="Claims Denials Recovery Console"
-        subtitle="Real-time denied claim triage powered by EVV telemetry cross-referencing and automated AI payer appeal drafting."
-        stats={[
-          { label: "Open Denied Claims", value: deniedClaims.length, accent: deniedClaims.length > 0 ? "rose" : "mint" },
-          { label: "Revenue at Risk", value: `$${deniedVolume.toLocaleString()}`, accent: "amber" },
-          { label: "AI Appeal Drafts", value: draftsCount, accent: "blue" },
-          { label: "EVV Backing Rate", value: "100%", accent: "mint" },
-        ]}
         actions={
-          <div className="flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-xs">
             {["All", "Medicare", "Medicaid", "Commercial"].map((payer) => (
               <button
                 key={payer}
@@ -68,8 +60,8 @@ export default function DenialsPage() {
                 onClick={() => setPayerFilter(payer)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   payerFilter === payer
-                    ? "bg-white text-[#141D3C] shadow-xs border border-slate-200/80"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                    ? "bg-[#EEF2FF] text-[#3F5BD9] border border-[#6C88FF]/25 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                 }`}
               >
                 {payer}
@@ -78,6 +70,25 @@ export default function DenialsPage() {
           </div>
         }
       />
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
+        <Card className="p-4">
+          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Open Denied Claims</div>
+          <div className="text-2xl font-bold text-rose-600 mt-1">{deniedClaims.length}</div>
+        </Card>
+        <Card className="p-4">
+          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Revenue at Risk</div>
+          <div className="text-2xl font-bold text-amber-600 mt-1">${deniedVolume.toLocaleString()}</div>
+        </Card>
+        <Card className="p-4">
+          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">AI Appeal Drafts</div>
+          <div className="text-2xl font-bold text-[#3F5BD9] mt-1">{draftsCount}</div>
+        </Card>
+        <Card className="p-4">
+          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">EVV Backing Rate</div>
+          <div className="text-2xl font-bold text-emerald-600 mt-1">100%</div>
+        </Card>
+      </div>
 
       {filteredDenials.length === 0 ? (
         <Card className="p-12 text-center border-emerald-200/80 bg-emerald-50/40">

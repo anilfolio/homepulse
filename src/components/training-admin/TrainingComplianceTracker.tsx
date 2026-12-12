@@ -86,7 +86,7 @@ export function TrainingComplianceTracker() {
     <div className="max-w-6xl mx-auto space-y-4">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-800">Compliance Tracking</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Compliance Tracking</h1>
           <p className="text-slate-500 mt-1 text-xs">Read-only view of training-related regulatory requirements.</p>
         </div>
       </div>

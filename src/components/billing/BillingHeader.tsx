@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NewClaimModal } from "./NewClaimModal";
+import { HP_BTN_PRIMARY, HP_BTN_SECONDARY } from "@/components/ui/actionStyles";
 
 const dateRanges = ["This Month", "Last Quarter", "Year to Date", "Custom"];
 
@@ -19,15 +20,16 @@ export function BillingHeader() {
     <div className="space-y-4 mb-4">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-lg font-bold text-slate-900 tracking-tight">Billing & Claims Workspace</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Billing & Claims Workspace</h1>
           <p className="text-xs text-slate-500 mt-1">Track revenue, resolve denials, and keep AR moving.</p>
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto">
           <div className="relative">
             <button
+              type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="flex items-center gap-2 bg-white border border-slate-200 text-sm font-medium whitespace-nowrap text-slate-700 px-4 py-2 rounded-full hover:bg-slate-50 transition-colors shadow-[0_6px_32px_rgba(0,0,0,0.06)]"
+              className={HP_BTN_SECONDARY}
             >
               {selectedRange}
               <ChevronDown className="w-4 h-4 text-slate-400" />
@@ -37,12 +39,13 @@ export function BillingHeader() {
               <div className="absolute top-full mt-2 right-0 bg-white border border-slate-100 rounded-xl shadow-lg shadow-slate-200/50 py-1.5 min-w-[160px] z-20">
                 {dateRanges.map((range) => (
                   <button
+                    type="button"
                     key={range}
                     onClick={() => {
                       setSelectedRange(range);
                       setIsOpen(false);
                     }}
-                    className="block w-full text-left px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-brand-teal transition-colors"
+                    className="block w-full text-left px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-brand-teal transition-colors cursor-pointer"
                   >
                     {range}
                   </button>
@@ -52,8 +55,9 @@ export function BillingHeader() {
           </div>
 
           <button
+            type="button"
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 bg-brand-teal text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-brand-teal/90 transition-colors shadow-[0_6px_32px_rgba(0,0,0,0.06)] shadow-brand-teal/20 whitespace-nowrap"
+            className={HP_BTN_PRIMARY}
           >
             <Plus className="w-4 h-4" />
             New Claim

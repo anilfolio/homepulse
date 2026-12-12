@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, ListFilter, Kanban, CheckSquare } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { HP_BTN_PRIMARY } from "@/components/ui/actionStyles";
 
 import { Referral } from "../../components/referrals/types";
 import { KpiCardsRow } from "../../components/referrals/KpiCardsRow";
@@ -45,7 +46,7 @@ export default function ReferralsPage() {
     <div className="w-full mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-xl font-bold text-text-primary">Referrals &amp; Intake</h2>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Referrals &amp; Intake</h1>
           <p className="text-sm text-text-secondary mt-1 tabular-nums">
             {state.referrals.length} live referral(s) synced across Partner, Intake, and Clinical Queues
           </p>
@@ -94,7 +95,7 @@ export default function ReferralsPage() {
           <button
             type="button"
             onClick={() => router.push("/intake/referrals/new")}
-            className="inline-flex items-center gap-2 bg-brand-teal hover:bg-teal-600 active:scale-95 transition-all text-white px-4 py-2.5 rounded-full text-sm font-medium shadow-sm cursor-pointer"
+            className={HP_BTN_PRIMARY}
           >
             <Plus className="w-4 h-4" />
             New Referral

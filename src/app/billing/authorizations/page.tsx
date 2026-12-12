@@ -19,7 +19,7 @@ export default function AuthorizationsPage() {
       variants={containerVariants}
       initial="hidden"
       animate="show"
-      className="w-full h-[calc(100vh-8rem)]"
+      className="w-full min-h-[600px] lg:h-[calc(100vh-8rem)]"
     >
       <AuthorizationWorkspace />
     </motion.div>

@@ -22,6 +22,8 @@ import {
 } from "@/types/compliance";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { computeSurveyReadiness } from "@/lib/engine/predictiveOpsEngine";
+import { cn } from "@/components/ui/Card";
+import { HP_BTN_PRIMARY, HP_BTN_SECONDARY } from "@/components/ui/actionStyles";
 
 export default function ComplianceTrackingPage() {
   const { state, logAuditEvent } = useAgencyStore();
@@ -117,10 +119,10 @@ export default function ComplianceTrackingPage() {
   };
 
   return (
-    <div className="full-width space-y-4">
+    <div className="w-full space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-base font-semibold text-slate-900">Compliance Tracking</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Compliance Tracking</h1>
           <p className="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
             {attentionCount} live compliance item(s) requiring attention across credentials & verifications.
@@ -131,7 +133,7 @@ export default function ComplianceTrackingPage() {
             <button
               type="button"
               onClick={() => setIsFilterOpen(!isFilterOpen)}
-              className="hidden sm:flex items-center gap-2 bg-white border border-border-subtle rounded-full px-4 py-2 shadow-[0_6px_32px_rgba(0,0,0,0.06)] text-sm text-slate-700 font-medium transition-colors whitespace-nowrap active:scale-95 hover:bg-slate-50"
+              className={cn(HP_BTN_SECONDARY, "hidden sm:inline-flex")}
             >
               <CalendarDays className="w-4 h-4 text-slate-400" />
               {selectedFilter}
@@ -160,7 +162,7 @@ export default function ComplianceTrackingPage() {
           <button
             type="button"
             onClick={handleGenerateReport}
-            className="flex items-center gap-2 bg-brand-teal text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-brand-teal/90 transition-all shadow-[0_6px_32px_rgba(0,0,0,0.06)] shadow-brand-teal/20 whitespace-nowrap active:scale-95"
+            className={HP_BTN_PRIMARY}
           >
             <FileDown className="w-4 h-4" />
             Generate Report

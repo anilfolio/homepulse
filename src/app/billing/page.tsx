@@ -13,6 +13,7 @@ import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { AgencyClaim } from "@/types/agency";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
+import { HP_BTN_PRIMARY } from "@/components/ui/actionStyles";
 
 export default function BillingDashboard() {
   const { currentUser } = useAuth();
@@ -64,7 +65,7 @@ export default function BillingDashboard() {
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
               Good morning, {(state.billingSettings.contactName || currentUser?.name || "Marcus").split(" ")[0]}
             </h1>
             <p className="text-slate-500 text-xs mt-1 tabular-nums">
@@ -72,13 +73,13 @@ export default function BillingDashboard() {
             </p>
           </div>
           <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.96 }}
             type="button"
             onClick={handleBatchSubmit}
-            className="bg-brand-teal hover:bg-brand-teal/90 text-white px-4 py-1.5 rounded-full font-medium shadow-[0_6px_32px_rgba(0,0,0,0.04)] shadow-brand-teal/20 transition-all flex items-center gap-2 cursor-pointer"
+            className={HP_BTN_PRIMARY}
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             Submit Claims ({readyCount})
           </motion.button>
         </div>

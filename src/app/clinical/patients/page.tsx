@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
-import { Card } from "@/components/ui/Card";
+import { Card, cn } from "@/components/ui/Card";
+import { HP_BTN_PRIMARY } from "@/components/ui/actionStyles";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 
 type FilterStatus = "ALL" | "Active" | "High Risk" | "Auth Watch" | "Medicare/Medicaid";
@@ -104,7 +105,7 @@ export default function ClinicalPatientsPage() {
     <div className="w-full space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900 tracking-tight flex items-center gap-2.5">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
             Clinical Patients Directory
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-teal/10 text-brand-teal border border-brand-teal/20">
               {filteredClients.length} active
@@ -117,7 +118,7 @@ export default function ClinicalPatientsPage() {
 
         <Link
           href="/clinical/pending-assessments"
-          className="flex items-center justify-center gap-2 bg-brand-teal hover:bg-emerald-600 text-white text-sm font-semibold px-4 py-2 rounded-full shadow-[0_6px_20px_rgba(13,148,136,0.25)] transition-all active:scale-95 whitespace-nowrap self-start sm:self-auto"
+          className={cn(HP_BTN_PRIMARY, "self-start sm:self-auto")}
         >
           <UserPlus className="w-4 h-4" />
           <span>Pending RN Triage</span>

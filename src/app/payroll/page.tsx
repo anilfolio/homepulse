@@ -13,7 +13,6 @@ import {
   User,
   X,
   AlertTriangle,
-  ArrowRight,
   Settings,
   ShieldCheck,
   Lock,
@@ -24,6 +23,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import clsx from "clsx";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
+import { HP_BTN_NAVY, HP_BTN_PRIMARY, HP_BTN_SECONDARY } from "@/components/ui/actionStyles";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
 import { calculateAgencyPayroll } from "@/lib/engine/payrollEngine";
 
@@ -96,16 +96,6 @@ export default function PayrollPage() {
     toast.success(`Adjusted bonus/retro pay for ${name} (${delta >= 0 ? "+" : ""}$${delta}).`);
   };
 
-  const totalScheduledHours = useMemo(
-    () => Number(state.visits.reduce((sum, v) => sum + v.scheduledHours, 0).toFixed(1)),
-    [state.visits]
-  );
-
-  const evvExceptionsCount = useMemo(
-    () => state.visits.filter((v) => v.evvCompliance === "Exception").length,
-    [state.visits]
-  );
-
   const handleExport = () => {
     setExporting(true);
     setTimeout(() => {
@@ -161,34 +151,30 @@ export default function PayrollPage() {
     <div className="flex-1 bg-page-bg min-h-screen">
       <div className="max-w-full mx-auto space-y-6">
         {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Unified EVV-to-Payroll Engine
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Live reconciliation of clocked-out EVV hours, overtime thresholds, and mileage reimbursement.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 relative">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            Unified EVV-to-Payroll Engine
+          </h1>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setIsPayPeriodOpen(!isPayPeriodOpen)}
-                className="flex items-center gap-2 bg-white border border-slate-200 text-sm font-medium text-slate-700 px-4 py-2 rounded-xl hover:bg-slate-50 transition-colors shadow-[0_8px_30px_rgb(0,0,0,0.04)] cursor-pointer"
+                className={HP_BTN_SECONDARY}
               >
                 <CalendarIcon className="w-4 h-4 text-slate-400" />
-                {selectedPayPeriod}
+                <span>{selectedPayPeriod}</span>
                 <ChevronDown className="w-4 h-4 text-slate-400" />
               </button>
 
               <AnimatePresence>
                 {isPayPeriodOpen && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    className="absolute top-full left-0 mt-2 w-60 bg-white rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.1)] border border-slate-200 overflow-hidden z-20"
+                    exit={{ opacity: 0, y: 8 }}
+                    className="absolute top-full right-0 lg:left-0 mt-2 w-60 bg-white rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.1)] border border-slate-200 overflow-hidden z-20"
                   >
                     {[
                       "Current Bi-Weekly Cycle",
@@ -203,7 +189,7 @@ export default function PayrollPage() {
                           setIsPayPeriodOpen(false);
                         }}
                         className={clsx(
-                          "w-full text-left px-4 py-3 text-sm hover:bg-slate-50 transition-colors flex items-center justify-between",
+                          "w-full text-left px-4 py-3 text-sm hover:bg-slate-50 transition-colors flex items-center justify-between cursor-pointer",
                           selectedPayPeriod === period
                             ? "text-brand-teal font-semibold bg-brand-teal/5"
                             : "text-slate-600"
@@ -220,117 +206,42 @@ export default function PayrollPage() {
 
             <button
               type="button"
-              onClick={() => setHoldEvvExceptions((v) => !v)}
+              onClick={() => setIsRulesOpen(true)}
               className={clsx(
-                "flex items-center gap-2 border text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors cursor-pointer",
-                holdEvvExceptions
-                  ? "bg-amber-50 border-amber-300 text-amber-800"
-                  : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                HP_BTN_SECONDARY,
+                holdEvvExceptions && "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
               )}
             >
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
-              {holdEvvExceptions ? `EVV Hold Active (${payrollSummary.totalHeldHours}h held)` : "Hold EVV Exceptions"}
+              <Settings className={clsx("w-4 h-4", holdEvvExceptions ? "text-amber-600" : "text-slate-400")} />
+              <span>Pay Rules</span>
+              {holdEvvExceptions && (
+                <span className="w-2 h-2 rounded-full bg-amber-500" aria-label="EVV hold enabled" />
+              )}
             </button>
 
             <button
               type="button"
               onClick={handleToggleLock}
               className={clsx(
-                "flex items-center gap-2 text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition-colors cursor-pointer",
                 isLocked
-                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                  : "bg-[#141D3C] hover:bg-[#1E2B58] text-white"
+                  ? "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm active:scale-95 whitespace-nowrap cursor-pointer"
+                  : HP_BTN_NAVY
               )}
             >
               {isLocked ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4 text-[#57EAB6]" />}
-              {isLocked ? "Pay Run Locked" : "Approve & Lock Pay Run"}
+              <span>{isLocked ? "Pay Run Locked" : "Approve & Lock"}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setIsRulesOpen(true)}
-              className="flex items-center gap-2 bg-white border border-slate-200 text-sm font-medium text-slate-700 px-4 py-2 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <Settings className="w-4 h-4 text-slate-400" />
-              Rule Configuration
-            </button>
             <button
               type="button"
               onClick={() => setIsExportOpen(true)}
-              className="flex items-center gap-2 bg-brand-teal text-white text-sm font-medium px-4 py-2 rounded-xl hover:bg-brand-teal/90 transition-colors shadow-[0_8px_30px_rgb(0,0,0,0.04)] whitespace-nowrap cursor-pointer"
+              className={HP_BTN_PRIMARY}
             >
               <Download className="w-4 h-4" />
-              Export Payroll
+              <span>Export Payroll</span>
             </button>
           </div>
         </div>
-
-        {/* Reconciliation Pipeline Visual */}
-        <Card className="p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="text-sm font-semibold text-slate-900">
-              Live EVV → Payroll Reconciliation Pipeline
-            </h2>
-            {evvExceptionsCount === 0 ? (
-              <div className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" /> All EVV Exceptions Cleared
-              </div>
-            ) : (
-              <div className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5" /> {evvExceptionsCount} EVV Exception(s) Pending Review
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-slate-100 rounded-xl p-4 border border-slate-200 relative">
-              <div className="text-xs font-medium text-slate-500 mb-1">Step 1: Scheduled Dispatch</div>
-              <div className="text-2xl font-bold text-slate-900">
-                {totalScheduledHours}h{" "}
-                <span className="text-sm font-medium text-slate-500">Scheduled Shift Hrs</span>
-              </div>
-              <div className="hidden md:flex absolute top-1/2 -right-4 -translate-y-1/2 z-10 w-8 h-8 bg-white border border-slate-200 rounded-full items-center justify-center text-slate-400 shadow-sm">
-                <ArrowRight className="w-4 h-4" />
-              </div>
-            </div>
-
-            <div className="bg-slate-100 rounded-xl p-4 border border-slate-200 relative">
-              <div className="text-xs font-medium text-slate-500 mb-1">Step 2: EVV Verified Timecards</div>
-              <div className="text-2xl font-bold text-slate-900">
-                {payrollSummary.totalEvvHours}h{" "}
-                <span className="text-sm font-medium text-slate-500">
-                  ({payrollSummary.evvVerifiedPercent}% Verified)
-                </span>
-              </div>
-              <div className="hidden md:flex absolute top-1/2 -right-4 -translate-y-1/2 z-10 w-8 h-8 bg-white border border-slate-200 rounded-full items-center justify-center text-slate-400 shadow-sm">
-                <ArrowRight className="w-4 h-4" />
-              </div>
-            </div>
-
-            <div className="bg-brand-teal/5 rounded-xl p-4 border border-brand-teal relative">
-              <div className="text-xs font-medium text-brand-teal mb-1">
-                Step 3: Payroll & Overtime Rules Applied
-              </div>
-              <div className="text-2xl font-bold text-brand-teal">
-                ${payrollSummary.totalGrossPayroll.toLocaleString(undefined, { minimumFractionDigits: 2 })}{" "}
-                <span className="text-sm font-medium text-brand-teal/70">Est. Payout</span>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <span className="text-[10px] font-medium bg-white text-slate-700 px-2 py-0.5 rounded-full border border-slate-200">
-                  {dailyOtEnabled ? "Daily >8h OT On" : "Weekly >40h Only"}
-                </span>
-                <span className="text-[10px] font-medium bg-white text-slate-700 px-2 py-0.5 rounded-full border border-slate-200">
-                  Gross Margin: {payrollSummary.agencyGrossMarginPct}%
-                </span>
-                {surgeActive && (
-                  <span className="text-[10px] font-bold bg-[#141D3C] text-[#57EAB6] px-2 py-0.5 rounded-full">
-                    1.25x Surge Multiplier
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </Card>
 
         {/* KPI Row */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -742,6 +653,29 @@ export default function PayrollPage() {
                       className={clsx(
                         "absolute top-1 w-4 h-4 bg-white rounded-full transition-all",
                         doubleTimeEnabled ? "right-1" : "left-1"
+                      )}
+                    />
+                  </button>
+                </div>
+                <div className="flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200">
+                  <div>
+                    <div className="font-semibold text-slate-900 text-sm">Hold EVV Exceptions</div>
+                    <div className="text-xs text-slate-500">
+                      Exclude flagged EVV visits from payout ({payrollSummary.totalHeldHours}h held)
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setHoldEvvExceptions((v) => !v)}
+                    className={clsx(
+                      "w-10 h-6 rounded-full relative transition-colors cursor-pointer",
+                      holdEvvExceptions ? "bg-amber-500" : "bg-slate-300"
+                    )}
+                  >
+                    <span
+                      className={clsx(
+                        "absolute top-1 w-4 h-4 bg-white rounded-full transition-all",
+                        holdEvvExceptions ? "right-1" : "left-1"
                       )}
                     />
                   </button>

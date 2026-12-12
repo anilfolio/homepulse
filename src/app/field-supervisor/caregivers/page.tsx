@@ -98,7 +98,7 @@ export default function ScopedCaregiversPage() {
     <div className="w-full flex flex-col">
       <div className="bg-white/80 backdrop-blur-xl p-4 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 shrink-0">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900 tracking-tight">My Field Team Performance</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">My Field Team Performance</h1>
           <p className="text-xs text-slate-500 font-normal mt-1">
             Live caregiver roster synced with Dispatch, EVV Compliance, and Field Coaching Logs.
           </p>

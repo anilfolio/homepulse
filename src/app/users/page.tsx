@@ -7,6 +7,7 @@ import { RolesPermissionsTab } from "@/components/rbac/RolesPermissionsTab";
 import { UserAuditModal } from "@/components/rbac/UserAuditModal";
 import { Card } from "@/components/ui/Card";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { HP_BTN_SECONDARY } from "@/components/ui/actionStyles";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import {
   Users as UsersIcon,
@@ -38,22 +39,22 @@ function UserManagementContent() {
       <PageHeroHeader
         title="User Management & Roles (RBAC)"
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => setIsSystemAuditOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-[#6C88FF]/45 shadow-2xs rounded-full text-xs font-semibold transition-all cursor-pointer"
+              className={HP_BTN_SECONDARY}
             >
-              <Clock className="w-3.5 h-3.5 text-[#3F5BD9]" />
+              <Clock className="w-4 h-4 text-[#3F5BD9]" />
               System Audit Log
             </button>
             <button
               type="button"
               onClick={resetAllToDefaults}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 hover:border-slate-300 shadow-2xs rounded-full text-xs font-medium transition-all cursor-pointer"
+              className={HP_BTN_SECONDARY}
               title="Reset all RBAC user and role state back to initial seed defaults"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-4 h-4 text-slate-400" />
               Reset Defaults
             </button>
           </div>

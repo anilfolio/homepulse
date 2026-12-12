@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { Card } from "@/components/ui/Card";
+import { HP_BTN_PRIMARY, HP_BTN_SECONDARY } from "@/components/ui/actionStyles";
 import { CheckCircle, AlertTriangle, Sparkles, DollarSign } from "lucide-react";
 import { toast } from "sonner";
 import { useAgencyStore } from "@/lib/store/AgencyStoreContext";
@@ -51,7 +52,7 @@ export default function QAScrubPage() {
     <div className="w-full space-y-5 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
             Pre-Billing QA Scrub Gate
           </h1>
           <p className="text-sm text-slate-500 mt-1 tabular-nums">
@@ -69,15 +70,15 @@ export default function QAScrubPage() {
                   : "All eligible completed visits already have claims."
               );
             }}
-            className="inline-flex items-center gap-1.5 bg-[#EEF2FF] hover:bg-[#E0E7FF] text-[#3F5BD9] border border-[#C7D2FE] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+            className={HP_BTN_SECONDARY}
           >
-            <DollarSign className="w-4 h-4" />
+            <DollarSign className="w-4 h-4 text-[#3F5BD9]" />
             Auto-Create Claims ({readyToBillCount})
           </button>
           <button
             type="button"
             onClick={handleBulkApproveAndGenerate}
-            className="hp-primary-btn px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className={HP_BTN_PRIMARY}
           >
             <Sparkles className="w-4 h-4 text-[#57EAB6]" />
             Approve Clean &amp; Build 837

@@ -46,7 +46,7 @@ export function PageHeroHeader({
           className
         )}
       >
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#141D3C] leading-tight min-w-0">
+        <h1 className="text-xl font-bold text-slate-900 tracking-tight leading-tight min-w-0">
           {title}
         </h1>
         {actions && (
@@ -119,8 +119,8 @@ export function PageHeroHeader({
           )}
           <h1
             className={cn(
-              "text-xl sm:text-2xl font-extrabold tracking-tight leading-tight",
-              isNavy ? "text-white" : "text-[#141D3C]"
+              "text-xl font-bold tracking-tight leading-tight",
+              isNavy ? "text-white" : "text-slate-900"
             )}
           >
             {title}

@@ -89,7 +89,7 @@ function IncidentsPageContent() {
     <div className="w-full max-w-5xl mx-auto space-y-4">
       <div className="bg-white/80 backdrop-blur-xl p-4 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900 tracking-tight">Report a Field Incident</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Report a Field Incident</h1>
           <p className="text-xs text-slate-500 font-normal mt-1">
             Document a safety concern, hazard, or critical event. Persists directly to Clinical RN &amp; QA Compliance queues.
           </p>

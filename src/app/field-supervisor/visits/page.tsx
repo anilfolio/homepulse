@@ -92,7 +92,7 @@ function SupervisoryVisitsContent() {
       {/* Header Banner */}
       <div className="bg-white/80 backdrop-blur-xl p-4 4 rounded-2xl border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.04)] hover:shadow-[0_6px_32px_rgba(0,0,0,0.06)] transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900 tracking-tight">Visit Evaluation</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Visit Evaluation</h1>
           <p className="text-xs text-slate-500 font-normal mt-1">Complete the supervisory visit log for your assigned client.</p>
         </div>
       </div>

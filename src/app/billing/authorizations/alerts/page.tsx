@@ -39,7 +39,7 @@ export default function AuthorizationAlertsPage() {
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Authorization Ledger
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Authorization Expiry &amp; Burn Alerts</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Authorization Expiry &amp; Burn Alerts</h1>
           <p className="text-sm text-slate-500 mt-1">
             Live predictive alerts synced with Client Census, scheduled visits, and Clinical RN recertification workflows.
           </p>
