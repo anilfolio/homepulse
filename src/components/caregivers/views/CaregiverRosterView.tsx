@@ -102,15 +102,15 @@ export function CaregiverRosterView() {
             placeholder="Search caregivers by name, role, or skills..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 bg-white rounded-full border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C88FF]/25"
+            className="w-full pl-9 pr-4 py-2.5 bg-white rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C88FF]/25"
           />
         </div>
-        <div className="flex items-center bg-white p-1 rounded-full border border-slate-200 shadow-xs">
+        <div className="flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-xs">
           <button
             type="button"
             onClick={() => setViewMode("grid")}
             className={cn(
-              "p-2 rounded-full transition-all cursor-pointer",
+              "p-2 rounded-lg transition-all cursor-pointer",
               viewMode === "grid"
                 ? "bg-[#EEF2FF] text-[#3F5BD9]"
                 : "text-slate-500 hover:text-slate-700"
@@ -122,7 +122,7 @@ export function CaregiverRosterView() {
             type="button"
             onClick={() => setViewMode("table")}
             className={cn(
-              "p-2 rounded-full transition-all cursor-pointer",
+              "p-2 rounded-lg transition-all cursor-pointer",
               viewMode === "table"
                 ? "bg-[#EEF2FF] text-[#3F5BD9]"
                 : "text-slate-500 hover:text-slate-700"
@@ -182,7 +182,7 @@ export function CaregiverRosterView() {
                       {cg.skills.slice(0, 3).map((skill) => (
                         <span
                           key={skill}
-                          className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"
+                          className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600"
                         >
                           {skill}
                         </span>

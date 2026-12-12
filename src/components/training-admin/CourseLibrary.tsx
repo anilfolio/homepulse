@@ -5,15 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
   Filter,
-  MoreVertical,
-  BookOpen,
   Archive,
   ShieldCheck,
   Copy,
   Tag,
   AlertTriangle,
-  Clock,
-  CheckCircle2,
   FileEdit,
   Plus
 } from "lucide-react";

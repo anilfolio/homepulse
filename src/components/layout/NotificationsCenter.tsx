@@ -36,7 +36,7 @@ export function NotificationsCenter() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="group relative p-2.5 rounded-full bg-white border border-border-subtle text-slate-500 hover:text-[#3F5BD9] hover:bg-white hover:border-[#6C88FF]/50 transition-all duration-200 shadow-[0_6px_24px_rgba(20,29,60,0.06)] hover:shadow-[0_6px_20px_rgba(108,136,255,0.22)] active:scale-95 cursor-pointer"
+        className="group relative h-10 w-10 flex items-center justify-center rounded-xl bg-white border border-border-subtle text-slate-500 hover:text-[#3F5BD9] hover:bg-white hover:border-[#6C88FF]/50 transition-all duration-200 shadow-[0_2px_10px_rgba(20,29,60,0.04)] hover:shadow-[0_6px_18px_rgba(108,136,255,0.22)] active:scale-95 cursor-pointer shrink-0"
         aria-label="Open notifications"
       >
         <Bell className="w-5 h-5 transition-transform duration-200 group-hover:rotate-12" />
@@ -69,7 +69,7 @@ export function NotificationsCenter() {
                     Mark all read
                   </button>
                 )}
-                <span className="text-xs font-semibold text-[#3F5BD9] bg-[#EEF2FF] border border-[#C7D2FE] px-2 py-0.5 rounded-full tabular-nums">
+                <span className="text-xs font-semibold text-[#3F5BD9] bg-[#EEF2FF] border border-[#C7D2FE] px-2 py-0.5 rounded-lg tabular-nums">
                   {unreadCount} New
                 </span>
               </div>
@@ -91,7 +91,7 @@ export function NotificationsCenter() {
                       notif.read ? "opacity-70" : "bg-[#6C88FF]/[0.04]"
                     }`}
                   >
-                    <div className={`w-10 h-10 rounded-full ${bg} flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105`}>
+                    <div className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105`}>
                       <Icon className={`w-5 h-5 ${color}`} />
                     </div>
                     <div className="flex-1 min-w-0">

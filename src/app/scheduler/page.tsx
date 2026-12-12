@@ -200,7 +200,7 @@ export default function SchedulerDashboardPage() {
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">
               Good morning, {currentUser?.name?.split(" ")[0] || "Alex"} 👋
             </h1>
-            <span className="bg-brand-teal/10 text-brand-teal text-xs font-bold px-2.5 py-1 rounded-full border border-brand-teal/20 shrink-0">
+            <span className="bg-brand-teal/10 text-brand-teal text-xs font-bold px-2.5 py-1 rounded-lg border border-brand-teal/20 shrink-0">
               Scheduler On Duty
             </span>
           </div>

@@ -91,7 +91,7 @@ export default function PatientsPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
             Patients Directory (Live Agency Store)
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#EEF2FF] text-[#3F5BD9] border border-[#C7D2FE] tabular-nums">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-lg bg-[#EEF2FF] text-[#3F5BD9] border border-[#C7D2FE] tabular-nums">
               {filteredPatients.length} clients
             </span>
           </h1>

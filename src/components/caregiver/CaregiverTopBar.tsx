@@ -113,7 +113,7 @@ export function CaregiverTopBar({
         <SidebarToggleButton onMobileMenuClick={onMenuClick} />
 
         {isClockedIn ? (
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold shadow-[0_0_16px_rgba(87,234,182,0.28)] truncate">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold shadow-[0_0_16px_rgba(87,234,182,0.28)] truncate">
             <span className="relative flex h-2.5 w-2.5 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-teal shadow-[0_0_8px_#57EAB6]" />
@@ -127,7 +127,7 @@ export function CaregiverTopBar({
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium truncate">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium truncate">
             <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
             <span className="truncate">
               Next Visit: <span className="font-semibold">{activeClientName}</span> @ {nextVisitTime}
@@ -156,7 +156,7 @@ export function CaregiverTopBar({
               <WifiOff className="w-3.5 h-3.5 text-rose-600 animate-pulse" />
               <span>Offline</span>
               {pendingSyncCount > 0 && (
-                <span className="ml-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                <span className="ml-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-md font-bold">
                   {pendingSyncCount}
                 </span>
               )}
@@ -166,7 +166,7 @@ export function CaregiverTopBar({
               <Wifi className="w-3.5 h-3.5 text-emerald-600" />
               <span className="hidden sm:inline">Online Sync</span>
               {pendingSyncCount > 0 && (
-                <span className="ml-1 bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                <span className="ml-1 bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded-md font-bold">
                   {pendingSyncCount}
                 </span>
               )}

@@ -294,7 +294,7 @@ export function GlobalSearch() {
   return (
     <>
       <div
-        className="relative flex items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 bg-white border border-border-subtle rounded-full transition-all duration-300 shadow-[0_4px_20px_rgba(20,29,60,0.05)] hover:shadow-[0_6px_24px_rgba(108,136,255,0.12)] hover:border-brand-primary/40 cursor-text w-full h-10 group"
+        className="relative flex items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 bg-white border border-border-subtle rounded-xl transition-all duration-300 shadow-[0_4px_20px_rgba(20,29,60,0.05)] hover:shadow-[0_6px_24px_rgba(108,136,255,0.12)] hover:border-brand-primary/40 cursor-text w-full h-10 group"
         onClick={() => setIsOpen(true)}
       >
         <Search className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0 text-slate-400 group-hover:text-brand-teal transition-colors" />
@@ -319,11 +319,11 @@ export function GlobalSearch() {
         </div>
 
         <div className="hidden sm:flex items-center pointer-events-none gap-1.5 shrink-0">
-          <div className="hidden md:flex items-center gap-1 bg-brand-teal/10 text-brand-teal text-[10px] font-semibold px-2 py-1 rounded-full uppercase tracking-wider">
+          <div className="hidden md:flex items-center gap-1 bg-brand-teal/10 text-brand-teal text-[10px] font-semibold px-2 py-1 rounded-lg uppercase tracking-wider">
             <Sparkles className="w-3 h-3" />
             <span>Unified</span>
           </div>
-          <div className="flex items-center gap-0.5 text-xs text-slate-400 font-medium px-1.5 py-0.5 bg-slate-100 rounded-full border border-slate-200">
+          <div className="flex items-center gap-0.5 text-xs text-slate-400 font-medium px-1.5 py-0.5 bg-slate-100 rounded-lg border border-slate-200">
             <span>⌘</span>
             <span>K</span>
           </div>

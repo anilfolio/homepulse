@@ -28,12 +28,12 @@ export function Header({
             Scheduling &amp; Shift Board
           </h1>
           {totalShiftsCount !== undefined && (
-            <span className="bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-slate-200 tabular-nums">
+            <span className="bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-0.5 rounded-lg border border-slate-200 tabular-nums">
               {totalShiftsCount} Shifts
             </span>
           )}
           {openShiftsCount > 0 && (
-            <span className="bg-red-50 text-red-600 text-xs font-semibold px-2 py-0.5 rounded-full border border-red-200/60 inline-flex items-center gap-1 tabular-nums">
+            <span className="bg-red-50 text-red-600 text-xs font-semibold px-2 py-0.5 rounded-lg border border-red-200/60 inline-flex items-center gap-1 tabular-nums">
               <AlertCircle className="w-3.5 h-3.5" />
               {openShiftsCount} Open
             </span>

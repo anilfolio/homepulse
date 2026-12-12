@@ -51,7 +51,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-tight transition-all duration-200 hover:scale-[1.03]",
+        "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold tracking-tight transition-all duration-200 hover:scale-[1.03]",
         variantStyles[variant],
         glow && glowColors[variant],
         className

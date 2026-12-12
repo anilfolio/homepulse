@@ -32,7 +32,7 @@ export function RestrictedIncidentQueue({ incidents }: Props) {
           </h3>
           <p className="text-xs text-slate-500 font-normal mt-0.5">Agency-wide sensitive incidents requiring immediate oversight.</p>
         </div>
-        <span className="bg-rose-50 text-rose-600 text-xs font-semibold px-2.5 py-1 rounded-full border border-rose-200">
+        <span className="bg-rose-50 text-rose-600 text-xs font-semibold px-2.5 py-1 rounded-lg border border-rose-200">
           {incidents.length} Critical
         </span>
       </div>
@@ -60,12 +60,12 @@ export function RestrictedIncidentQueue({ incidents }: Props) {
               >
                 <div className="flex justify-between items-start mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full text-white bg-rose-500">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-lg text-white bg-rose-500">
                       {incident.id}
                     </span>
                     <span className="text-sm font-semibold text-slate-900">{incident.type}</span>
                   </div>
-                  <div className="flex items-center text-xs font-medium text-amber-600 bg-amber-50 px-2 py-1 rounded-full border border-amber-200">
+                  <div className="flex items-center text-xs font-medium text-amber-600 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200">
                     <Clock className="w-3.5 h-3.5 mr-1" />
                     {Math.floor(incident.stateReportingDeadline / 60)}h remaining
                   </div>
@@ -78,7 +78,7 @@ export function RestrictedIncidentQueue({ incidents }: Props) {
                   </div>
                   <div>
                     <span className="text-slate-500 block mb-0.5">Status</span>
-                    <span className="font-medium text-brand-teal px-3 py-1 rounded-full bg-brand-teal/20">{incident.investigationStatus}</span>
+                    <span className="font-medium text-brand-teal px-2.5 py-0.5 rounded-lg bg-brand-teal/15">{incident.investigationStatus}</span>
                   </div>
                   <div className="col-span-2">
                     <span className="text-slate-500 block mb-0.5">Notification Chain</span>
@@ -89,13 +89,13 @@ export function RestrictedIncidentQueue({ incidents }: Props) {
                 <div className="flex justify-end gap-2">
                   <button
                     onClick={() => handleAction(incident.id, "acknowledge")}
-                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-300 rounded-full hover:bg-slate-50 transition-colors cursor-pointer active:scale-95"
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer active:scale-95"
                   >
                     Acknowledge
                   </button>
                   <button
                     onClick={() => handleAction(incident.id, "resolve")}
-                    className="px-3 py-1.5 text-xs font-semibold text-white bg-brand-teal rounded-full hover:bg-brand-teal/90 transition-colors cursor-pointer active:scale-95"
+                    className="px-3 py-1.5 text-xs font-semibold text-white bg-brand-teal rounded-xl hover:bg-brand-teal/90 transition-colors cursor-pointer active:scale-95"
                   >
                     Resolve & Close
                   </button>

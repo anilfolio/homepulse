@@ -20,7 +20,7 @@ export function RecruitingPipelineView() {
             <input
               type="text"
               placeholder="Search applicants by name, role, or skills..."
-              className="w-full pl-9 pr-4 py-2.5 bg-white rounded-full border border-slate-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal/20 focus:border-brand-teal transition-all"
+              className="w-full pl-9 pr-4 py-2.5 bg-white rounded-xl border border-slate-200 shadow-xs text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal/20 focus:border-brand-teal transition-all"
             />
           </div>
           <button

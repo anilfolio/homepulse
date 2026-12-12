@@ -166,7 +166,7 @@ export default function EVVMonitoringPage() {
               <h1 className="text-xl font-bold text-slate-900 tracking-tight">
                 EVV & Visits
               </h1>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-red-50 text-red-700 border border-red-200 px-2.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-red-50 text-red-700 border border-red-200 px-2.5 py-0.5 rounded-lg">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
                 {openExceptionsCount} Open Exception
                 {openExceptionsCount === 1 ? "" : "s"}
