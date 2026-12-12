@@ -510,6 +510,64 @@ const ROLE_DATA: Record<LoginRole, RoleConfig> = {
   }
 };
 
+function RoleSelectorGrid({
+  selectedRole,
+  onSelect,
+}: {
+  selectedRole: LoginRole;
+  onSelect: (roleKey: LoginRole) => void;
+}) {
+  return (
+    <div className="flex flex-col space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#C7D2FE] flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-[#57EAB6]" />
+          Select Workspace Role
+        </span>
+        <span className="text-[11px] text-[#A8B7DC]/75 hidden sm:inline-block">
+          Auto-fills demo credentials
+        </span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-1.5 sm:gap-2">
+        {(Object.keys(ROLE_DATA) as LoginRole[]).map((roleKey) => {
+          const rItem = ROLE_DATA[roleKey];
+          const isSel = selectedRole === roleKey;
+          const RIcon = rItem.icon;
+
+          return (
+            <button
+              key={roleKey}
+              type="button"
+              onClick={() => onSelect(roleKey)}
+              className={`px-2.5 py-2 rounded-xl border text-left transition-all duration-200 flex items-center gap-2 cursor-pointer hover:-translate-y-0.5 ${
+                isSel
+                  ? "bg-[#1E2B58] border-[#6C88FF] text-white shadow-[0_4px_16px_rgba(108,136,255,0.28)] ring-1 ring-[#6C88FF]/40"
+                  : "bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-slate-300 hover:text-white"
+              }`}
+            >
+              <div
+                className={`p-1.5 rounded-lg shrink-0 transition-colors ${
+                  isSel ? "bg-gradient-to-br from-[#6C88FF] to-[#5371F3] text-white" : "bg-white/10 text-[#A8B7DC]"
+                }`}
+              >
+                <RIcon className="w-3.5 h-3.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-[11px] truncate leading-tight">
+                  {rItem.title.split(" ")[0]}
+                </div>
+                <div className="text-[9.5px] text-[#A8B7DC]/75 truncate leading-tight mt-0.5">
+                  {rItem.badge}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
@@ -577,61 +635,12 @@ export default function LoginPage() {
   const currentRoleInfo = ROLE_DATA[selectedRole];
   const CurrentRoleIcon = currentRoleInfo.icon;
 
-  // Reusable Role Selector Pill Grid Component
-  const RoleSelectorGrid = () => (
-    <div className="flex flex-col space-y-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-[#C7D2FE] flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-[#57EAB6]" />
-          Select Workspace Role:
-        </span>
-        <span className="text-[11px] text-[#A8B7DC]/80 hidden sm:inline-block">
-          Auto-fills demo credentials
-        </span>
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">
-        {(Object.keys(ROLE_DATA) as LoginRole[]).map((roleKey) => {
-          const rItem = ROLE_DATA[roleKey];
-          const isSel = selectedRole === roleKey;
-          const RIcon = rItem.icon;
-
-          return (
-            <button
-              key={roleKey}
-              type="button"
-              onClick={() => handleRoleSelect(roleKey)}
-              className={`p-2 sm:px-3 sm:py-2 rounded-xl border text-left transition-all duration-150 flex items-center space-x-2 cursor-pointer ${isSel
-                ? "bg-[#1E2B58] border-[#6C88FF] text-white shadow-md ring-1 ring-[#6C88FF]/40"
-                : "bg-[#182348]/60 hover:bg-[#1E2B58]/50 border-[#223164] text-slate-300 hover:text-white"
-                }`}
-            >
-              <div
-                className={`p-1.5 rounded-lg shrink-0 ${isSel ? "bg-[#6C88FF] text-white" : "bg-[#223164] text-[#A8B7DC]"
-                  }`}
-              >
-                <RIcon className="w-4 h-4" />
-              </div>
-              <div className="overflow-hidden">
-                <div className="font-bold text-xs truncate leading-tight">
-                  {rItem.title.split(" ")[0]}
-                </div>
-                <div className="text-[10px] text-[#A8B7DC]/70 truncate">
-                  {rItem.badge}
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-
   return (
-    <div className="min-h-screen w-full bg-[#F4F6FC] font-sans flex items-center justify-center p-2 sm:p-4 lg:p-6 relative overflow-x-hidden select-none">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden w-full bg-[#F4F6FC] font-sans flex items-center justify-center p-3 sm:p-4 lg:p-5 relative overflow-x-hidden select-none">
       {/* Ambient Enterprise Backdrop */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute -top-40 -left-40 w-[750px] h-[750px] rounded-full bg-[#6C88FF]/15 blur-[150px]" />
-        <div className="absolute top-1/2 -right-40 w-[750px] h-[750px] rounded-full bg-[#141D3C]/15 blur-[160px]" />
+        <div className="absolute top-1/2 -right-40 w-[750px] h-[750px] rounded-full bg-[#141D3C]/12 blur-[160px]" />
         <div className="absolute bottom-0 left-1/3 w-[600px] h-[600px] rounded-full bg-[#57EAB6]/12 blur-[130px]" />
 
         {/* Subtle grid pattern overlay */}
@@ -645,88 +654,79 @@ export default function LoginPage() {
       </div>
 
       {/* Main Responsive Container Card */}
-      <div className="relative z-10 w-full max-w-[1560px] min-h-0 lg:min-h-[calc(100vh-3rem)] rounded-2xl sm:rounded-3xl lg:rounded-[36px] shadow-[0_8px_30px_rgb(0,0,0,0.06)] shadow-[#6C88FF]/10 overflow-hidden flex flex-col justify-between">
+      <div className="relative z-10 w-full max-w-[1480px] lg:h-full lg:max-h-[820px] flex flex-col justify-center">
 
         {/* Main Header (Visible on Mobile & Tablet above split, hidden on Desktop left panel) */}
-        <div className="lg:hidden w-full bg-gradient-to-r from-[#141D3C] via-[#1A254B] to-[#0E152E] rounded-xl sm:rounded-2xl p-3 sm:p-3 text-white mb-3 sm:mb-3 border border-[#6C88FF]/30 flex items-center justify-between shadow-xs">
+        <div className="lg:hidden w-full bg-gradient-to-r from-[#141D3C] via-[#1A254B] to-[#0E152E] rounded-2xl p-3.5 text-white mb-3 border border-[#6C88FF]/30 flex items-center justify-between shadow-sm">
           <HomePulseLogo
             variant="horizontal"
-            size="sm"
+            size="md"
             showSubtitle={true}
             subtitleText="Healthcare Enterprise Platform"
             theme="dark"
             animated
           />
-
-          <div className="flex items-center space-x-2 bg-[#1E2B58]/80 text-[#57EAB6] px-3 py-1 rounded-full border border-[#2A3B75]/60 text-[11px] font-semibold">
-            <span className="w-2 h-2 rounded-full bg-[#57EAB6] animate-pulse" />
-            <span className="hidden sm:inline">Systems Operational (99.99%)</span>
-            <span className="sm:hidden">99.99%</span>
-          </div>
         </div>
 
-        {/* MOBILE & TABLET ROLE SELECTOR CONTAINER (Appears directly ABOVE the login form on mobile/tablet) */}
-        <div className="lg:hidden w-full bg-[#141D3C] rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-white mb-3 sm:mb-4 border border-[#6C88FF]/20 shadow-xs">
-          <RoleSelectorGrid />
+        {/* MOBILE & TABLET ROLE SELECTOR CONTAINER */}
+        <div className="lg:hidden w-full bg-[#141D3C] rounded-2xl p-3.5 sm:p-4 text-white mb-3 border border-[#6C88FF]/20 shadow-sm">
+          <RoleSelectorGrid selectedRole={selectedRole} onSelect={handleRoleSelect} />
         </div>
 
         {/* 2-COLUMN SPLIT LAYOUT (Desktop: 70/30 Split | Tablet: 50/50 Side-by-Side Split | Mobile: Stacked) */}
-        <div className="flex-1 flex flex-col md:flex-row lg:flex-row gap-3 sm:gap-4 lg:gap-6 items-stretch">
+        <div className="lg:flex-1 lg:min-h-0 flex flex-col md:flex-row gap-3 sm:gap-4 lg:gap-5 items-stretch">
 
           {/* ========================================================================= */}
-          {/* LEFT PANEL: Enterprise Spotlight & Details (Desktop 70% | Tablet 50% | Mobile Stacked) */}
+          {/* LEFT PANEL: Enterprise Spotlight & Details (Desktop 70% | Tablet 50%) */}
           {/* ========================================================================= */}
-          <div className="order-2 md:order-1 w-full md:w-1/2 lg:w-[67%] xl:w-[70%] bg-gradient-to-br from-[#141D3C] via-[#1A254B] to-[#0E152E] rounded-xl sm:rounded-2xl lg:rounded-[32px] p-4 sm:p-6 lg:p-10 flex flex-col justify-between text-white relative overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-[#2A3B75]/70">
+          <div className="order-2 md:order-1 w-full md:w-1/2 lg:w-[68%] xl:w-[70%] bg-gradient-to-br from-[#141D3C] via-[#1A254B] to-[#0E152E] rounded-2xl lg:rounded-[28px] p-4 sm:p-5 lg:p-6 xl:p-7 flex flex-col justify-between text-white relative overflow-hidden shadow-[0_18px_50px_-14px_rgba(20,29,60,0.28)] border border-[#2A3B75]/75">
             {/* Background Ambient Spotlight Glow */}
-            <div className="absolute -top-20 -right-20 w-96 h-96 bg-[#6C88FF]/15 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-1/4 w-80 h-80 bg-[#57EAB6]/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#57EAB6]/45 to-transparent" />
+            <div className="absolute -top-24 -right-24 w-80 h-80 bg-[#6C88FF]/20 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-16 left-1/4 w-72 h-72 bg-[#57EAB6]/12 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="h-full flex flex-col justify-between lg:gap-4">
-              {/* Desktop Header Bar (Hidden on mobile/tablet as they have top header) */}
-              <div className="hidden lg:flex justify-between w-full gap-4">
-                <HomePulseLogo
-                  variant="horizontal"
-                  size="lg"
-                  showSubtitle={true}
-                  subtitleText="Healthcare Enterprise Platform"
-                  theme="dark"
-                  animated
-                />
-
-                {/* System Telemetry Pill */}
-                <div className="flex items-center space-x-2 bg-[#1E2B58]/80 text-[#57EAB6] px-3.5 py-1.5 rounded-full border border-[#2A3B75]/60 text-xs font-semibold">
-                  <span className="w-2 h-2 rounded-full bg-[#57EAB6] animate-pulse" />
-                  <span>Systems Operational (99.99%)</span>
+            <div className="relative z-10 flex-1 min-h-0 flex flex-col justify-between gap-3">
+              <div>
+                {/* Desktop Header Bar */}
+                <div className="hidden lg:flex items-center justify-between w-full shrink-0 mb-5 xl:mb-6">
+                  <HomePulseLogo
+                    variant="horizontal"
+                    size="xl"
+                    showSubtitle={true}
+                    subtitleText="Healthcare Enterprise Platform"
+                    theme="dark"
+                    animated
+                  />
                 </div>
-              </div>
 
-              {/* Desktop Role Selector Grid (Hidden on mobile/tablet) */}
-              <div className="hidden lg:block mb-2">
-                <RoleSelectorGrid />
+                {/* Desktop Role Selector Grid */}
+                <div className="hidden lg:block shrink-0">
+                  <RoleSelectorGrid selectedRole={selectedRole} onSelect={handleRoleSelect} />
+                </div>
               </div>
 
               {/* Main Role Headline & Description */}
               <AnimatePresence mode="wait">
                 <motion.div
                   key={selectedRole}
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.2 }}
-                  className="mb-4 lg:mb-6"
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.18 }}
+                  className="my-auto py-1"
                 >
-                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#57EAB6]/15 text-[#57EAB6] border border-[#57EAB6]/30 mb-3">
+                  <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#57EAB6]/15 text-[#57EAB6] border border-[#57EAB6]/30 mb-2.5">
                     <CurrentRoleIcon className="w-3.5 h-3.5" />
                     <span>{currentRoleInfo.title}</span>
                   </div>
 
-                  <h1 className="text-xl sm:text-3xl lg:text-5xl font-bold text-white tracking-tight leading-[1.15] mb-2 sm:mb-4">
+                  <h1 className="text-xl sm:text-2xl lg:text-[26px] xl:text-[30px] font-bold text-white tracking-tight leading-[1.18] mb-2">
                     {currentRoleInfo.spotlightTitle}{" "}
                     <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#6C88FF] via-[#57EAB6] to-[#818CF8]">
                       {currentRoleInfo.spotlightHighlight}
                     </span>
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#C7D2FE]/90 max-w-2xl leading-relaxed">
+                  <p className="text-xs sm:text-[13px] text-[#C7D2FE]/85 max-w-2xl leading-relaxed line-clamp-2">
                     {currentRoleInfo.description}
                   </p>
                 </motion.div>
@@ -739,24 +739,24 @@ export default function LoginPage() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4"
+                  transition={{ duration: 0.2 }}
+                  className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:gap-3 shrink-0"
                 >
                   {currentRoleInfo.features.map((feat, idx) => {
                     const FeatIcon = feat.icon;
                     return (
                       <div
                         key={idx}
-                        className="bg-[#182348]/60 border border-[#2A3B75]/70 p-3 rounded-xl flex flex-col lg:flex-row gap-3 lg:gap-4 justify-between space-y-1.5"
+                        className="bg-white/[0.045] backdrop-blur-md border border-white/10 hover:border-[#6C88FF]/45 hover:bg-white/[0.07] transition-all duration-200 p-3 rounded-xl flex items-start gap-2.5"
                       >
-                        <div className="w-7 h-7 rounded-lg bg-[#1E2B58] text-[#57EAB6] flex items-center justify-center shrink-0 border border-[#2A3B75]">
+                        <div className="w-7 h-7 rounded-lg bg-[#1E2B58] text-[#57EAB6] flex items-center justify-center shrink-0 border border-[#6C88FF]/25">
                           <FeatIcon className="w-4 h-4" />
                         </div>
-                        <div>
-                          <div className="font-bold text-xs text-white mb-0.5 leading-snug">
+                        <div className="min-w-0">
+                          <div className="font-bold text-xs text-white mb-0.5 leading-snug truncate">
                             {feat.title}
                           </div>
-                          <div className="text-[10px] sm:text-[11px] text-[#A8B7DC]/80 leading-relaxed line-clamp-2 sm:line-clamp-3">
+                          <div className="text-[11px] text-[#A8B7DC]/80 leading-snug line-clamp-2">
                             {feat.desc}
                           </div>
                         </div>
@@ -766,10 +766,11 @@ export default function LoginPage() {
                 </motion.div>
               </AnimatePresence>
             </div>
+
             {/* Left Panel Footer */}
-            <div className="pt-4 lg:pt-6 mt-6 border-t border-[#223164] flex flex-wrap flex-col lg:flex-row items-center justify-between w-full text-xs text-[#8E9CBE] gap-2">
+            <div className="relative z-10 pt-3 mt-3 border-t border-white/10 flex flex-wrap items-center justify-between w-full text-[11px] text-[#8E9CBE] gap-2 shrink-0">
               <span>&copy; 2026 HomePulse. All rights reserved.</span>
-              <div className="flex items-center space-x-3 text-[11px] text-[#A8B7DC]/70">
+              <div className="flex items-center space-x-3 text-[11px] text-[#A8B7DC]/75">
                 <span className="flex items-center space-x-1">
                   <LockKeyhole className="w-3.5 h-3.5 text-[#57EAB6]" />
                   <span>256-Bit SSL</span>
@@ -779,22 +780,25 @@ export default function LoginPage() {
               </div>
             </div>
           </div>
+
           {/* ========================================================================= */}
-          {/* RIGHT PANEL: Authentication Form (Desktop 30% | Tablet 50% | Mobile Stacked) */}
+          {/* RIGHT PANEL: Authentication Form (Desktop 30% | Tablet 50%) */}
           {/* ========================================================================= */}
-          <div className="order-1 md:order-2 w-full md:w-1/2 lg:w-[33%] xl:w-[30%] bg-white rounded-xl sm:rounded-2xl lg:rounded-[28px] p-4 sm:p-6 lg:p-8 flex flex-col justify-between border border-slate-200 shadow-[0_6px_32px_rgba(0,0,0,0.06)]">
+          <div className="order-1 md:order-2 w-full md:w-1/2 lg:w-[32%] xl:w-[30%] bg-white/95 backdrop-blur-xl rounded-2xl lg:rounded-[28px] p-5 sm:p-6 lg:p-7 flex flex-col justify-between border border-slate-200/90 shadow-[0_18px_48px_-14px_rgba(20,29,60,0.12)] relative overflow-hidden">
+            <div className="pointer-events-none absolute inset-x-8 top-0 h-[2px] bg-gradient-to-r from-[#6C88FF] via-[#57EAB6] to-[#6C88FF] opacity-80" />
+
             <div className="flex flex-col h-full justify-between">
               {/* Form Header */}
-              <div className="mb-3 sm:mb-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#6C88FF]/10 text-[#6C88FF] border border-[#6C88FF]/20">
+              <div className="shrink-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#EEF2FF] text-[#3F5BD9] border border-[#C7D2FE]">
                     <CurrentRoleIcon className="w-3.5 h-3.5" />
-                    <span>{currentRoleInfo.title}</span>
+                    <span className="truncate">{currentRoleInfo.title}</span>
                   </span>
                   <button
                     type="button"
                     onClick={handleResetCredentials}
-                    className="text-xs font-medium text-[#6C88FF] hover:text-[#5371F3] flex items-center space-x-1 bg-[#6C88FF]/5 hover:bg-[#6C88FF]/10 px-2.5 py-1 rounded-full transition-colors border border-[#6C88FF]/15 cursor-pointer"
+                    className="text-xs font-semibold text-slate-600 hover:text-[#3F5BD9] flex items-center space-x-1 bg-slate-50 hover:bg-[#EEF2FF] px-2.5 py-1 rounded-xl transition-colors border border-slate-200 hover:border-[#6C88FF]/40 cursor-pointer shrink-0"
                     title="Reset credentials to role default"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -802,18 +806,19 @@ export default function LoginPage() {
                   </button>
                 </div>
               </div>
-              <div className="flex-1 flex flex-col justify-center gap-3 lg:gap-4">
+
+              <div className="flex-1 flex flex-col justify-center py-4 gap-4">
                 {/* Header Text */}
-                <div className="flex flex-col mb-3">
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#141D3C] tracking-tight">
+                <div className="flex flex-col">
+                  <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
                     Welcome Back
                   </h2>
-                  <p className="text-xs text-[#5E6D8A] mt-1">
-                    Sign-in to your account to continue
+                  <p className="text-xs text-slate-500 mt-1">
+                    Sign-in to your workspace to continue
                   </p>
                 </div>
                 {/* Login Form */}
-                <form onSubmit={handleLogin} className="space-y-4 sm:space-y-5">
+                <form onSubmit={handleLogin} className="space-y-3.5">
                   {/* Email Address */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-[#141D3C] block">
@@ -829,7 +834,7 @@ export default function LoginPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="name@company.com"
-                        className="w-full pl-10 pr-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-[#141D3C] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6C88FF] focus:border-transparent transition-all"
+                        className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-[#141D3C] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6C88FF] focus:border-transparent transition-all"
                       />
                     </div>
                   </div>
@@ -843,7 +848,7 @@ export default function LoginPage() {
                       <button
                         type="button"
                         onClick={() => setShowForgotModal(true)}
-                        className="text-xs font-semibold text-[#6C88FF] hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-[#3F5BD9] hover:underline cursor-pointer"
                       >
                         Forgot Password?
                       </button>
@@ -858,7 +863,7 @@ export default function LoginPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full pl-10 pr-10 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-[#141D3C] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6C88FF] focus:border-transparent transition-all"
+                        className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-[#141D3C] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6C88FF] focus:border-transparent transition-all"
                       />
                       <button
                         type="button"
@@ -871,7 +876,7 @@ export default function LoginPage() {
                   </div>
 
                   {/* Keep Me Signed In Checkbox */}
-                  <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center justify-between pt-0.5">
                     <label className="flex items-center space-x-2 cursor-pointer">
                       <input
                         type="checkbox"
@@ -879,18 +884,18 @@ export default function LoginPage() {
                         onChange={(e) => setRememberMe(e.target.checked)}
                         className="w-4 h-4 text-[#6C88FF] border-gray-300 rounded focus:ring-[#6C88FF] accent-[#6C88FF] cursor-pointer"
                       />
-                      <span className="text-xs text-gray-600 font-medium">Keep me signed in</span>
+                      <span className="text-xs text-slate-600 font-medium">Keep me signed in</span>
                     </label>
                   </div>
 
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full mt-2 bg-[#6C88FF] hover:bg-[#5371F3] active:scale-[0.99] text-white font-bold py-3 sm:py-3.5 px-4 rounded-xl transition-all duration-150 flex items-center justify-center space-x-2 shadow-lg shadow-[#6C88FF]/25 border border-[#6C88FF]/30 disabled:opacity-75 disabled:cursor-not-allowed cursor-pointer"
+                    className="w-full mt-1 bg-gradient-to-r from-[#6C88FF] to-[#5371F3] hover:from-[#5A77FF] hover:to-[#4362E6] active:scale-[0.98] text-white font-semibold py-2.5 px-4 rounded-xl transition-all duration-200 flex items-center justify-center space-x-2 shadow-md shadow-[#6C88FF]/25 hover:shadow-lg disabled:opacity-75 disabled:cursor-not-allowed cursor-pointer text-sm"
                   >
                     {isLoading ? (
                       <>
-                        <Loader2 className="w-5 h-5 animate-spin text-white" />
+                        <Loader2 className="w-4 h-4 animate-spin text-white" />
                         <span>Authenticating...</span>
                       </>
                     ) : (
@@ -903,13 +908,13 @@ export default function LoginPage() {
                 </form>
               </div>
               {/* Form Footer Link */}
-              <div className="mt-6 pt-4 border-t border-slate-100 text-center">
-                <p className="text-xs text-gray-500">
-                  Don't have an account?{" "}
+              <div className="pt-3.5 border-t border-slate-100 text-center shrink-0">
+                <p className="text-xs text-slate-500">
+                  Don&apos;t have an account?{" "}
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(true)}
-                    className="font-bold text-[#6C88FF] hover:underline cursor-pointer"
+                    className="font-semibold text-[#3F5BD9] hover:underline cursor-pointer"
                   >
                     Request Access
                   </button>
